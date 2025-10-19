@@ -232,27 +232,27 @@ I will take responsibility for implementing the parser profile system for log no
 ### References
 
 
-[1] JSON streaming and line-delimited formats
+[1] JSON streaming and line-delimited formats\
 https://en.wikipedia.org/wiki/JSON_streaming
 
 
-[2] LogHub datasets
+[2] LogHub datasets\
 https://github.com/logpai/loghub
 
 
-[3] Apache Kafka
+[3] Apache Kafka\
 https://kafka.apache.org/
 
 
-[3] OpenSearch
+[3] OpenSearch\
 https://opensearch.org/
 
 
-[4] OpenSearch Index Lifecycle Management
+[4] OpenSearch Index Lifecycle Management\
 https://docs.opensearch.org/latest/im-plugin/ism/policies/
 
 
-[5] Spring Boot
+[5] Spring Boot\
 https://spring.io/projects/spring-boot
 
 
@@ -260,11 +260,11 @@ https://spring.io/projects/spring-boot
 https://docs.opensearch.org/latest/clients/java/
 
 
-[7] JSONPath
+[7] JSONPath\
 https://goessner.net/articles/JsonPath/
 
 
-[8] Grok patterns overview
+[8] Grok patterns overview\
 https://www.elastic.co/guide/en/logstash/current/plugins-filters-grok.html
 
 
