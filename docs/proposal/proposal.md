@@ -15,10 +15,10 @@
 ## SECTION B
 
 ### Introduction
-LogSmith is a client and server log intelligence platform for developers, SREs, and small teams. It ingests streaming logs from multiple applications, normalises and redacts them, indexes them for fast search, provides a live view during incidents, and raises dependable alerts on patterns and on silence. Optional anomaly detection can flag unusual events using a simple, explainable model trained on public datasets. The goal is to turn raw logs into quick answers in a single interface so engineers can see what changed, who is affected, and whether action is needed now.
+LogSmith is a client and server log intelligence platform for developers, SREs and small teams. It ingests streaming logs from multiple applications, normalises and redacts them, indexes them for fast search, provides a live view during incidents and raises dependable alerts on patterns and on silence. Optional anomaly detection can flag unusual events using a simple, explainable model trained on public datasets. The goal is to turn raw logs into quick answers in a single interface so engineers can see what changed, who is affected and whether action is needed now.
 
 
-The system is multi-tenant so different teams can share one deployment without mixing data. It is designed for everyday practicality: predictable hot storage for fast queries, compressed newline-delimited JSON files for cold storage, parser profiles with a preview to avoid guesswork, and alert rules that are easy to tune. Everything runs locally with containerised components so the full demo works on student hardware without paid services.
+The system is multi-tenant so different teams can share one deployment without mixing data. It is designed for everyday practicality: predictable hot storage for fast queries, compressed newline-delimited JSON files for cold storage, parser profiles with a preview to avoid guesswork and alert rules that are easy to tune. Everything runs locally with containerised components so the full demo works on student hardware without paid services.
 
 ---
 
@@ -60,7 +60,7 @@ Beyond the practical implementation, the project also serves as a way to deepen 
 - Normalisation of logs from various sources and formats.
 - Indexed search with time and field filters, then text or regex
 - Live tail with server-side sampling
-- Alerts for thresholds, rates, patterns, and absence with cooldowns and delivery
+- Alerts for thresholds, rates, patterns and absence with cooldowns and delivery
 - Hot retention policies and compressed newline-delimited JSON files for cold storage
 - Selective retrieval of archived (cold) logs for temporary rehydration and analysis.
 - Data visualisation dashboards for trends and alert summaries.
@@ -74,19 +74,19 @@ Beyond the practical implementation, the project also serves as a way to deepen 
 ### Justification
 
 **Why**\
-Modern applications generate large volumes of logs, which makes it difficult and time-consuming to analyse manually. Teams need predictable ingestion, consistent fields, and alerts that is accurate and actionable. A small number of well chosen capabilities is more useful than a long feature list that is hard to validate and test.
+Modern applications generate large volumes of logs, which makes it difficult and time-consuming to analyse manually. Teams need predictable ingestion, consistent fields and alerts that is accurate and actionable. A small number of well chosen capabilities is more useful than a long feature list that is hard to validate and test.
 
 **When**\
-During development, testing, incident response, new releases, and load testing.
+During development, testing, incident response, new releases and load testing.
 
 **Where**\
 Any service that emits logs in student projects and small teams. Or environments with multiple applications are generating logs, such as enterprise software or SaaS platforms.
 
 **How**\
-By continuously ingesting logs, normalizing and indexing them, providing search and live tail functionality, and raising alerts for errors, patterns, or anomalies, enabling faster and more efficient incident response.
+By continuously ingesting logs, normalizing and indexing them, providing search and live tail functionality and raising alerts for errors, patterns, or anomalies, enabling faster and more efficient incident response.
 
 **Ethics and data**\
-Redaction at ingest by default, short hot retention by policy, per-tenant isolation, and public datasets for any training or demo content.
+Redaction at ingest by default, short hot retention by policy, per-tenant isolation and public datasets for any training or demo content.
 
 ---
 
@@ -107,27 +107,27 @@ Redaction at ingest by default, short hot retention by policy, per-tenant isolat
 - Compressed newline-delimited JSON files for cold storage, see streaming JSON background [1]
 
 **Backend**
-- Spring Boot with WebFlux for the ingest endpoint, Spring Security for auth, and Spring Data JPA / Hibernate for database access [5]
+- Spring Boot with WebFlux for the ingest endpoint, Spring Security for auth and Spring Data JPA / Hibernate for database access [5]
 - OpenSearch Java client and parser libraries including JSONPath and grok-style patterns [6] [7] [8]
 - JUnit and Mockito for unit and integration testing across microservices [9] [10]
 
 **Control plane**
-- PostgreSQL for tenants, users, memberships, API keys, parser profiles, alerts, and manifests [11]
+- PostgreSQL for tenants, users, memberships, API keys, parser profiles, alerts and manifests [11]
 - MinIO or Amazon S3 for cold storage of archived log files [12] [13].
 
 **Frontend**
-- React, Vite, and Tailwind for a clean search console, live tail, alerts, and settings
+- React, Vite and Tailwind for a clean search console, live tail, alerts and settings
 - Jest and React Testing Library for component and UI integration testing [14] [15]
 - Playwright for end-to-end testing [16]
 
 **Dev and ops**
-- Docker and Docker Compose to run Kafka, Postgres, OpenSearch, and the app locally
+- Docker and Docker Compose to run Kafka, Postgres, OpenSearch and the app locally
 - GitLab CI/CD, for unit, integration tests and linters
 - Pre-commit hooks for code and commit formatting and lint enforcement
 
 **Datasets and Python libraries for the anomaly classifier**
 - LogHub labelled public log datasets such as HDFS and BGL [2]
-- Machine learning libraries including scikit-learn, TensorFlow, Keras, and PyTorch
+- Machine learning libraries including scikit-learn, TensorFlow, Keras and PyTorch
 ---
 ### Hardware
 
@@ -141,7 +141,7 @@ Redaction at ingest by default, short hot retention by policy, per-tenant isolat
 Build small, independent APIs, implement backpressure and batching so WebFlux -> Kafka ingestion stays lossless under bursts.
 
 - **Kafka Streams for real-time ingestion:**\
-Build a pipeline in Kafka Streams: which topics you read from, which steps you run, and which topics you write to.
+Build a pipeline in Kafka Streams: which topics you read from, which steps you run and which topics you write to.
 
 - **OpenSearch indexing & query design:**\
 Define index mappings and analyzers for mixed JSON/text logs; use bulk APIs for throughput and ILM rules for automatic data retention.
@@ -156,7 +156,7 @@ Implement JWT and RBAC; enforce tenant scope on every query and verify isolation
 Stream logs in real time with backpressure and sampling to keep the UI responsive while preserving critical events.
 
 - **Selective retrieval from cold storage:**\
-Rehydrate only the requested time range using manifest tracking, stable IDs, and automatic TTL cleanup.
+Rehydrate only the requested time range using manifest tracking, stable IDs and automatic TTL cleanup.
 
 - **Alerts:**\
 Design alerts for patterns and silence; measure latency and control noise using cooldowns and threshold tuning.
@@ -180,7 +180,7 @@ Train and integrate a simple, explainable ML model to flag unusual log events ba
 - Implement parser profile system for log normalisation and rule definitions
 - Integrate OpenSearch for log indexing and search queries
 - Develop the Alert engine for threshold, pattern and silence-based alerts
-- Build corresponding frontend components for parser profile management, search interface, and alert configuration
+- Build corresponding frontend components for parser profile management, search interface and alert configuration
 
 
 
@@ -201,29 +201,29 @@ Train and integrate a simple, explainable ML model to flag unusual log events ba
 
 | Description | Likelihood | Severity | Mitigation |
 |-------------|------------|----------|------------|
-| Backpressure or batching errors cause dropped ingested logs | Medium | High | Bounded queues, request size and rate limits, retries with backoff, and integration tests with burst traffic. |
+| Backpressure or batching errors cause dropped ingested logs | Medium | High | Bounded queues, request size and rate limits, retries with backoff and integration tests with burst traffic. |
 | Search node slow or out of memory during demo | Medium | High | Tune heap, limit fields indexed by default, prefer field filters before regex, use ILM to keep hot small, test datasets sized for demo. |
-| Parser profile breaks after a log format change | Medium | Medium | Preview with coverage before activation, versioned profiles, quick rollback, and per-source overrides. |
-| Alerts become too noisy or inaccurate | Medium | Medium | Cooldowns (wait before sending the same alert again), min-count thresholds (require a minimum number of events before triggering) , per-service thresholds, and an alert load per hour dashboard ( helps detect if the system is too noisy). |
-| Cold files grow without control | Low | Medium | The risk is that archived log files could grow forever if not managed, filling up disk or object storage. To prevent that, each tenant’s files are tracked in a manifest, rotated and compressed regularly, and automatically cleaned up according to retention limits. |
+| Parser profile breaks after a log format change | Medium | Medium | Preview with coverage before activation, versioned profiles, quick rollback and per-source overrides. |
+| Alerts become too noisy or inaccurate | Medium | Medium | Cooldowns (wait before sending the same alert again), min-count thresholds (require a minimum number of events before triggering) , per-service thresholds and an alert load per hour dashboard ( helps detect if the system is too noisy). |
+| Cold files grow without control | Low | Medium | The risk is that archived log files could grow forever if not managed, filling up disk or object storage. To prevent that, each tenant’s files are tracked in a manifest, rotated and compressed regularly and automatically cleaned up according to retention limits. |
 | Multi-tenant access bug | Low | High | There’s a risk that one customer could accidentally access another customer’s logs. To prevent that, all database and search queries automatically include the tenant ID, some data is stored in separate per-tenant indexes and automated tests confirm no cross-tenant data leaks. |
-| TTL for rehydrated logs from selective retriever not enforced properly | Low | Medium | If temporary rehydrated log data isn’t deleted after its time limit, storage could slowly fill up. To prevent that, each job has an expiry time, a cleanup process deletes old data automatically, and tests verify it works. An ILM policy can provide an extra safety layer.  |
+| TTL for rehydrated logs from selective retriever not enforced properly | Low | Medium | If temporary rehydrated log data isn’t deleted after its time limit, storage could slowly fill up. To prevent that, each job has an expiry time, a cleanup process deletes old data automatically and tests verify it works. An ILM policy can provide an extra safety layer.  |
 | Lack of labeled data for anomaly detection     |  Low  |  High | Synthesise artificial training data, keep ML event-level.   |
 | CI resource limits (college GitLab runners)| Low  | High | The university’s CI servers might not have enough resources to run all tests at once. To handle that, the setup uses lighter configs in CI, schedules heavier tests to run nightly. |
-| PII (Personally Identifiable Information)  handling concerns | Low |  High | Logs might contain personal or sensitive data. The system removes that data automatically during ingestion, and keeps logs only for a limited time. |
+| PII (Personally Identifiable Information)  handling concerns | Low |  High | Logs might contain personal or sensitive data. The system removes that data automatically during ingestion and keeps logs only for a limited time. |
 
 
 ---
 
 
 #### Student 1 - Ali Ahmad
-I will take responsibility for developing the tenant management system and implementing access control and authentication logic. I will also build the log ingestion pipeline using Spring WebFlux and Kafka. In addition, I will handle log normalisation and redaction, as well as develop the cold writer to store per-tenant compressed NDJSON files in cold storage. I will create the search and live tailing API service using Spring Boot for log search and real-time streaming. I will also develop the frontend components for tenant management, search, and live tailing interfaces.
+I will take responsibility for developing the tenant management system and implementing access control and authentication logic. I will also build the log ingestion pipeline using Spring WebFlux and Kafka. In addition, I will handle log normalisation and redaction, as well as develop the cold writer to store per-tenant compressed NDJSON files in cold storage. I will create the search and live tailing API service using Spring Boot for log search and real-time streaming. I will also develop the frontend components for tenant management, search and live tailing interfaces.
 
 
 
 
 #### Student 2 - Kaushal Sambhe
-I will take responsibility for implementing the parser profile system for log normalisation and rule definitions. I will integrate OpenSearch for indexing and executing search queries. I will also develop the alert engine that supports threshold, pattern, and silence-based alerts. Alongside this, I will create the frontend components for parser profile management, the search interface, and alert configuration.
+I will take responsibility for implementing the parser profile system for log normalisation and rule definitions. I will integrate OpenSearch for indexing and executing search queries. I will also develop the alert engine that supports threshold, pattern and silence-based alerts. Alongside this, I will create the frontend components for parser profile management, the search interface and alert configuration.
 
 
 ---
