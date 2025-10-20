@@ -49,8 +49,8 @@ Beyond the practical implementation, the project also serves as a way to deepen 
 ### Achievements
 
 **Target users**
-- Developers and SREs who need to search and tail logs during incidents and tests
-- Assessors who want to evaluate a coherent system with measurable behaviour
+- Developers and SREs who need to search and tail logs during incidents and tests.
+- Assessors who want to evaluate a coherent system with measurable behaviour.
 
 **Planned functions**
 - Multi-tenant support for individual users and organisations.
@@ -58,13 +58,13 @@ Beyond the practical implementation, the project also serves as a way to deepen 
 - Log ingestion through shippers using defined endpoints.
 - Parser profiles with preview for defining and adjusting parsing rules.
 - Normalisation of logs from various sources and formats.
-- Indexed search with time and field filters, then text or regex
-- Live tail with server-side sampling
-- Alerts for thresholds, rates, patterns and absence with cooldowns and delivery
-- Hot retention policies and compressed newline-delimited JSON files for cold storage
+- Indexed search with time and field filters, then text or regex.
+- Live tail with server-side sampling.
+- Alerts for thresholds, rates, patterns and absence with cooldowns and delivery.
+- Hot retention policies and compressed newline-delimited JSON files for cold storage.
 - Selective retrieval of archived (cold) logs for temporary rehydration and analysis.
 - Data visualisation dashboards for trends and alert summaries.
-- Testing/CI: unit + integration tests per microservice; Compose-based end-to-end job
+- Testing/CI: unit + integration tests per microservice; Compose-based end-to-end job.
 
 **Stretch**
 - Event-level supervised anomaly scoring trained on labelled public logs [2].
@@ -113,7 +113,7 @@ Redaction at ingest by default, short hot retention by policy, per-tenant isolat
 
 **Control plane**
 - PostgreSQL for tenants, users, memberships, API keys, parser profiles, alerts and manifests [11]
-- MinIO or Amazon S3 for cold storage of archived log files [12] [13].
+- MinIO or Amazon S3 for cold storage of archived log files [12] [13]
 
 **Frontend**
 - React, Vite and Tailwind for a clean search console, live tail, alerts and settings
