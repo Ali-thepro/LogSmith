@@ -1,0 +1,36 @@
+@startuml
+
+
+actor User
+participant "Web App (Frontend)" as FE
+participant "Auth Service (Spring Security/OAuth2)" as AUTH
+participant "Tenant Service" as TENANT
+participant "Dashboard UI" as DASH
+
+User -> FE: 1. Navigate to login page
+FE -> User: Display login options\n(Google, GitHub, Email/Password)
+
+User -> FE: 2. Submit credentials or select OAuth provider
+
+alt OAuth login
+    FE -> AUTH: Redirect to provider (Google/GitHub)
+    AUTH -> OAuthProvider: Exchange code for token
+    OAuthProvider --> AUTH: Return user profile
+    AUTH -> FE: Auth success + JWT/session token
+else Email/Password
+    FE -> AUTH: POST /login with credentials
+    AUTH -> AUTH: Verify credentials
+    AUTH --> FE: Auth success + JWT/session token
+end
+
+FE -> TENANT: 3. Request tenant context\n(using token)
+TENANT -> TENANT: Resolve user → tenant mapping
+TENANT --> FE: Tenant metadata, roles, permissions
+
+FE -> DASH: 4. Load dashboard\n(with tenant context)
+DASH -> User: Display tenant or personal dashboard
+
+FE <- AUTH: 5. If login fails → return error
+FE -> User: Show “Invalid credentials, please retry”
+
+@enduml

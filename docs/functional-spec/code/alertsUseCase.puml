@@ -1,0 +1,17 @@
+@startuml
+actor "User" as User
+
+rectangle "LogSmith Platform" {
+  usecase "Open Alerts Section" as UC1
+  usecase "Define Alert Rules" as UC2
+  usecase "Save Rules to Postgres" as UC3
+  usecase "Evaluate Logs for Conditions" as UC4
+  usecase "Trigger Alerts" as UC5
+}
+
+User --> UC1
+UC1 --> UC2
+UC2 --> UC3
+UC3 --> UC4
+UC4 --> UC5
+@enduml

@@ -1,0 +1,18 @@
+@startuml
+
+
+actor "User" as User
+
+rectangle "LogSmith Platform" {
+  usecase "Submit Search Query" as UC1
+  usecase "Query OpenSearch Indices" as UC2
+  usecase "Return Search Results" as UC3
+  usecase "Display Logs in Table/JSON View" as UC4
+}
+
+User --> UC1
+UC1 --> UC2
+UC2 --> UC3
+UC3 --> UC4
+
+@enduml

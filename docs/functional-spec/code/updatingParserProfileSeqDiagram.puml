@@ -1,0 +1,23 @@
+@startuml
+
+
+actor User
+participant "Web UI" as UI
+participant "Backend API" as API
+participant "Database (PostgreSQL)" as DB
+
+User -> UI: Open existing parser profile
+User -> UI: Edit regex rules or field mappings
+UI -> API: Send updated parser config (PUT /profiles/{id})
+
+API -> API: Validate new rules (syntax / test sample)
+alt Invalid rules
+    API --> UI: Return error message
+else Valid rules
+    API -> DB: Save as new version (e.g. parser_profile_v2)
+    DB --> API: Confirm saved
+    API --> UI: Return success + new version info
+end
+
+UI --> User: Show confirmation ("Profile updated to v2")
+@enduml

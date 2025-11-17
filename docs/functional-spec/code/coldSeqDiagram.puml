@@ -1,0 +1,21 @@
+@startuml
+
+
+actor User
+participant "UI" as UI
+participant "Search API" as SearchAPI
+participant "Cold Retrieval Service" as ColdService
+participant "Object Storage (S3)" as S3
+participant "OpenSearch" as OS
+
+User -> UI: Submit search for old logs
+UI -> SearchAPI: Send query request
+SearchAPI -> ColdService: Check archive for matching logs
+ColdService -> S3: Fetch compressed log files
+S3 --> ColdService: Return archived data
+ColdService -> OS: Temporarily index results
+OS --> ColdService: Indexing complete
+ColdService --> SearchAPI: Return rehydrated search results
+SearchAPI --> UI: Display archived log results
+
+@enduml

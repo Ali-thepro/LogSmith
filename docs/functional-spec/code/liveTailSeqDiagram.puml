@@ -1,0 +1,47 @@
+@startuml
+
+
+actor "Tenant User " as User
+participant "UI / Dashboard\n(React + WebSocket Client)" as UI
+participant "API Gateway" as Gateway
+participant "Live Tail Service\n(Spring Boot)" as LiveTail
+queue "Kafka\n(Tenant Log Topic)" as Kafka
+participant "WebSocket Channel\n(Session Stream)" as WS
+
+== Start Live Tail ==
+User -> UI : Open Live Tail Dashboard
+UI -> Gateway : GET /live-tail (with JWT)
+Gateway -> LiveTail : Authenticate & Forward request
+LiveTail -> Gateway : Auth validated
+
+== Establish WebSocket ==
+UI -> LiveTail : WebSocket CONNECT (tenant profile)
+LiveTail -> UI : Connection ACK
+
+
+
+== Subscribe to Kafka ==
+LiveTail -> Kafka : SUBSCRIBE tenant_log_topic
+Kafka --> LiveTail : Stream log messages
+
+== Stream to UI ==
+loop While live tail is active
+  LiveTail -> WS : Send new log event (JSON)
+  WS -> UI : Display live log line
+end
+
+== User Interactions ==
+User -> UI : Pause / Filter / Clear
+UI -> LiveTail : WS command (pause/resume/filter)
+
+note over LiveTail
+Filters are applied in-memory
+or on Kafka stream if needed.
+end note
+
+== Stop Live Tail ==
+User -> UI : Close dashboard / Stop stream
+UI -> LiveTail : WebSocket CLOSE
+LiveTail -> Kafka : Unsubscribe consumer
+LiveTail -> WS : Cleanup session
+@enduml

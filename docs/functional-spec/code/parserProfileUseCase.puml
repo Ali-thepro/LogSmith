@@ -1,0 +1,20 @@
+@startuml
+
+
+actor "Tenant Admin" as Admin
+
+rectangle "LogSmith Platform" {
+  usecase "Open Parser Profiles Section" as UC1
+  usecase "Create or Update Parser Profile" as UC2
+  usecase "Define Parsing Rules" as UC3
+  usecase "Save Profile to Database" as UC4
+  usecase "Apply Profile for Normalization" as UC5
+}
+
+Admin --> UC1
+UC1 --> UC2
+UC2 --> UC3
+UC3 --> UC4
+UC4 --> UC5
+
+@enduml

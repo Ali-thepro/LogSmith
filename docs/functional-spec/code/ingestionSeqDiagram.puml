@@ -1,0 +1,28 @@
+@startuml
+
+
+actor "Application (via Shipper)" as APP
+participant "API Gateway (/ingest)" as GATEWAY
+participant "Auth Service" as AUTH
+participant "Kafka Broker" as KAFKA
+participant "Normalizer Service" as NORMALIZER
+participant "Postgres (Tenant Config)" as DB
+
+APP -> GATEWAY: 2. POST /ingest (log batch + ingestion key)
+GATEWAY -> AUTH: 3. Validate ingestion key
+AUTH -> DB: Check key → tenant mapping
+DB --> AUTH: Tenant ID + parser profile ID
+AUTH --> GATEWAY: Valid key (tenant identified)
+
+alt Valid Key
+    GATEWAY -> KAFKA: 4. Publish raw log event\n(topic: logs.raw.<tenant_id>)
+    KAFKA --> NORMALIZER: Consume logs.raw.<tenant_id>
+    NORMALIZER -> DB: 5. Fetch parser profile for tenant
+    DB --> NORMALIZER: Return parsing rules
+    NORMALIZER -> NORMALIZER: Apply normalization + redaction
+    NORMALIZER -> KAFKA: Publish to logs.normalized.<tenant_id>
+else Invalid Key
+    GATEWAY --> APP: 403 Unauthorized\n("Invalid ingestion key")
+end
+
+@enduml
