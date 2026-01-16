@@ -35,13 +35,9 @@ services:
 
   flog:
     image: mingrammer/flog
-    command: ["-f", "json", "-n", "10"]
-    logging:
-      driver: fluentd
-      options:
-        fluentd-address: localhost:24224
-        tag: flog.logs
-    
+    command: ["-f", "json", "-o", "/logs/app.log", "-t", "log", "-w", "-n", "2"]
+    volumes:
+      - ./logs:/logs
 
   fluent-bit:
     image: fluent/fluent-bit:latest
@@ -49,3 +45,6 @@ services:
       - "24224:24224"
     volumes:
       - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
+      - ./logs:/logs
+    depends_on:
+      - flog
