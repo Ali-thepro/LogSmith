@@ -45,6 +45,7 @@ services:
       - "24224:24224"
     volumes:
       - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
+      - ./parsers.conf:/fluent-bit/etc/parsers.conf
       - ./logs:/logs
     depends_on:
       - flog
