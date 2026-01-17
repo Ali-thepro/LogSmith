@@ -36,11 +36,16 @@ class LogIngestControllerTest {
         logEntry.put("log", jsonLogMessage);
 
         List<Map<String, Object>> logs = Collections.singletonList(logEntry);
+
         controller.ingestJsonLogs(logs);
+
         ArgumentCaptor<LogWrapper> captor = ArgumentCaptor.forClass(LogWrapper.class);
+
+        verify(kafkaTemplate, times(1))
+                .send(eq("logs.raw"), captor.capture());
+
         LogWrapper sent = captor.getValue();
 
-        verify(kafkaTemplate, times(1)).send(eq("logs.raw"), captor.capture());
         assertEquals("admin", sent.getTenantId());
         assertEquals(jsonLogMessage, sent.getPayload());
     }
@@ -49,11 +54,16 @@ class LogIngestControllerTest {
     void ingestTextLog_sendsWrappedTextLogToKafka() throws JsonProcessingException {
 
         String logMessage = "plain-text-log";
+
         controller.ingestTextLog(logMessage);
+
         ArgumentCaptor<LogWrapper> captor = ArgumentCaptor.forClass(LogWrapper.class);
+
+        verify(kafkaTemplate, times(1))
+                .send(eq("logs.raw"), captor.capture());
+
         LogWrapper sent = captor.getValue();
 
-        verify(kafkaTemplate, times(1)).send(eq("logs.raw"), captor.capture());
         assertEquals("admin", sent.getTenantId());
         assertEquals(logMessage, sent.getPayload());
     }
