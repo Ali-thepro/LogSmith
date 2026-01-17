@@ -1,8 +1,9 @@
 package com.logsmith.ingest;
 
-import org.junit.jupiter.api.BeforeEach;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -13,38 +14,47 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class LogIngestControllerTest {
 
     @Mock
-    private KafkaTemplate<String, String> kafkaTemplate;
+    private KafkaTemplate<String, LogWrapper> kafkaTemplate;
 
     @InjectMocks
     private LogIngestController controller;
 
     @Test
-    void testIngestJsonLogs() {
+    void ingestJsonLogs_sendsWrappedLogToKafka() throws JsonProcessingException {
 
-        String jsonLogMessage = "{\"timestamp\": \"2023-10-27T10:00:00Z\", \"level\": \"INFO\", \"message\": \"User logged in\"}";
+        String jsonLogMessage =
+                "{\"timestamp\":\"2023-10-27T10:00:00Z\",\"level\":\"INFO\",\"message\":\"User logged in\"}";
 
         Map<String, Object> logEntry = new HashMap<>();
         logEntry.put("log", jsonLogMessage);
+
         List<Map<String, Object>> logs = Collections.singletonList(logEntry);
-
         controller.ingestJsonLogs(logs);
+        ArgumentCaptor<LogWrapper> captor = ArgumentCaptor.forClass(LogWrapper.class);
+        LogWrapper sent = captor.getValue();
 
-        verify(kafkaTemplate, times(1)).send("logs.raw", jsonLogMessage);
+        verify(kafkaTemplate, times(1)).send(eq("logs.raw"), captor.capture());
+        assertEquals("admin", sent.getTenantId());
+        assertEquals(jsonLogMessage, sent.getPayload());
     }
 
     @Test
-    void testIngestTextLog() {
+    void ingestTextLog_sendsWrappedTextLogToKafka() throws JsonProcessingException {
 
         String logMessage = "plain-text-log";
-
         controller.ingestTextLog(logMessage);
+        ArgumentCaptor<LogWrapper> captor = ArgumentCaptor.forClass(LogWrapper.class);
+        LogWrapper sent = captor.getValue();
 
-        verify(kafkaTemplate, times(1)).send("logs.raw", logMessage);
+        verify(kafkaTemplate, times(1)).send(eq("logs.raw"), captor.capture());
+        assertEquals("admin", sent.getTenantId());
+        assertEquals(logMessage, sent.getPayload());
     }
 }
