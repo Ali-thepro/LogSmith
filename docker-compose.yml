@@ -35,7 +35,7 @@ services:
 
   flog:
     image: mingrammer/flog
-    command: ["-f", "json", "-o", "/logs/app.log", "-t", "log", "-w", "-n", "2"]
+    command: ["-f", "json", "-o", "/logs/flog.log", "-t", "log", "-w", "-n", "10"]
     volumes:
       - ./logs:/logs
 
@@ -44,8 +44,8 @@ services:
     ports:
       - "24224:24224"
     volumes:
-      - ./fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
-      - ./parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
       - ./logs:/logs
     depends_on:
       - flog
