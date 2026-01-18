@@ -39,13 +39,24 @@ services:
     volumes:
       - ./logs:/logs
 
-  fluent-bit:
-    image: fluent/fluent-bit:latest
+  # fluent-bit:
+  #   image: fluent/fluent-bit:latest
+  #   ports:
+  #     - "24224:24224"
+  #   volumes:
+  #     - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
+  #     - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+  #     - ./logs:/logs
+  #   depends_on:
+  #     - flog
+
+  vector:
+    image: timberio/vector:latest-alpine
     ports:
-      - "24224:24224"
+      - "8686:8686"
     volumes:
-      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
-      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./shipper-configuration/vector.toml:/etc/vector/vector.toml:ro
       - ./logs:/logs
     depends_on:
       - flog
+    command: ["--config", "/etc/vector/vector.toml"]
