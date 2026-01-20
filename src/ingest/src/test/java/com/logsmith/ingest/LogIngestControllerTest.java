@@ -1,6 +1,5 @@
 package com.logsmith.ingest;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -27,7 +26,7 @@ class LogIngestControllerTest {
     private LogIngestController controller;
 
     @Test
-    void ingestJsonLogs_sendsWrappedLogToKafka() throws JsonProcessingException {
+    void ingestJsonLogs_sendsWrappedLogToKafka() {
 
         String jsonLogMessage =
                 "{\"timestamp\":\"2023-10-27T10:00:00Z\",\"level\":\"INFO\",\"message\":\"User logged in\"}";
@@ -51,7 +50,7 @@ class LogIngestControllerTest {
     }
 
     @Test
-    void ingestTextLog_sendsWrappedTextLogToKafka() throws JsonProcessingException {
+    void ingestTextLog_sendsWrappedTextLogToKafka(){
 
         String logMessage = "plain-text-log";
 
