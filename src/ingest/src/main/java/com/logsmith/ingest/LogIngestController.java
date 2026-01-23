@@ -27,7 +27,6 @@ public class LogIngestController {
                                RetryRegistry retryRegistry) {
         this.kafkaTemplate = kafkaTemplate;
         this.circuitBreaker = circuitBreakerRegistry.circuitBreaker("kafka-producer");
-        // Retry is INSIDE circuit breaker: all retries count as 1 CB failure if they all fail
         this.retry = retryRegistry.retry("kafka-producer");
     }
 
@@ -51,7 +50,6 @@ public class LogIngestController {
 
         }
 
-        // Check if circuit breaker allows the call
         if (!circuitBreaker.tryAcquirePermission()) {
             System.err.println("Circuit is OPEN - rejecting request");
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Service temporarily unavailable");
@@ -64,19 +62,16 @@ public class LogIngestController {
                 LogWrapper wrapper = new LogWrapper("admin", logData);
                 System.out.println("Sending to Kafka: " + logData);
 
-                // Retry wraps the Kafka send - all retries count as 1 CB failure if they all fail
                 Retry.decorateCheckedRunnable(retry, () ->
                     kafkaTemplate.send("logs.raw", wrapper).get(5, TimeUnit.SECONDS)
                 ).run();
             }
 
-            // Record success (only counted once after all retries succeed)
             long duration = System.nanoTime() - start;
             circuitBreaker.onSuccess(duration, TimeUnit.NANOSECONDS);
             return ResponseEntity.accepted().build();
 
         } catch (Throwable e) {
-            // Record failure (only counted once even if retried multiple times)
             long duration = System.nanoTime() - start;
             circuitBreaker.onError(duration, TimeUnit.NANOSECONDS, e);
             System.err.println("Kafka failed after retries: " + e.getMessage());
@@ -103,7 +98,6 @@ public class LogIngestController {
             LogWrapper wrapper = new LogWrapper("admin", logEntry);
             System.out.println("Sending to Kafka: " + logEntry);
 
-            // Retry wraps the Kafka send - all retries count as 1 CB failure if they all fail
             Retry.decorateCheckedRunnable(retry, () ->
                 kafkaTemplate.send("logs.raw", wrapper).get(5, TimeUnit.SECONDS)
             ).run();

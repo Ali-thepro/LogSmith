@@ -6,11 +6,10 @@ spring:
       bootstrap-servers: localhost:9092
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
-      # Fail faster when Kafka is down
       properties:
-        max.block.ms: 5000  # Wait max 5 seconds for metadata
-        request.timeout.ms: 5000  # Request timeout
-        delivery.timeout.ms: 10000  # Total delivery timeout
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
 
 management:
   endpoints:
@@ -34,9 +33,9 @@ resilience4j:
   retry:
     instances:
       kafka-producer:
-        maxAttempts: 3                    # Original + 2 retries
-        waitDuration: 500ms               # Wait between retries
-        enableExponentialBackoff: true    # Increase wait time each retry
-        exponentialBackoffMultiplier: 2   # Double the wait each time
+        maxAttempts: 3
+        waitDuration: 500ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
         retryExceptions:
-          - java.lang.Exception           # Retry on any exception
+          - java.lang.Exception
