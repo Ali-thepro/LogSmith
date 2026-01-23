@@ -6,9 +6,7 @@ import org.apache.kafka.common.serialization.StringDeserializer;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
-// Correct import for TestRestTemplate in Spring Boot 4
 import org.springframework.boot.resttestclient.TestRestTemplate;
-// REQUIRED annotation to create the TestRestTemplate bean
 import org.springframework.boot.resttestclient.autoconfigure.AutoConfigureTestRestTemplate;
 import org.springframework.boot.test.web.server.LocalServerPort;
 import org.springframework.http.HttpEntity;
@@ -35,7 +33,7 @@ import static org.testcontainers.shaded.org.awaitility.Awaitility.await;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
 @Testcontainers
-@AutoConfigureTestRestTemplate // <--- THIS IS THE FIX
+@AutoConfigureTestRestTemplate
 class LogIngestControllerIntegrationTest {
 
     @Container

@@ -23,6 +23,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 import static java.util.concurrent.TimeUnit.SECONDS;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.testcontainers.shaded.org.awaitility.Awaitility.await;
+import static org.testcontainers.shaded.org.hamcrest.MatcherAssert.assertThat;
 
 @Testcontainers
 public class KafkaTestContainerTest {
