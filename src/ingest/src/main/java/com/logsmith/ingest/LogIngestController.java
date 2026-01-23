@@ -32,8 +32,6 @@ public class LogIngestController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> ingestJsonLogs(@RequestBody List<Map<String, Object>> logEntries) {
-
-        // Validation
         if (logEntries == null || logEntries.isEmpty()) {
             return ResponseEntity.badRequest().body("Log entries cannot be null or empty");
         }
@@ -47,9 +45,16 @@ public class LogIngestController {
             if (!(logObj instanceof String logData) || logData.isBlank()) {
                 return ResponseEntity.badRequest().body("Entry " + i + " has invalid or empty 'log' field");
             }
-
         }
 
+        List<LogWrapper> wrappers = logEntries.stream()
+                .map(entry -> new LogWrapper("admin", entry.get("log")))
+                .toList();
+
+        return sendWithResilience(wrappers);
+    }
+
+    private ResponseEntity<String> sendWithResilience(List<LogWrapper> wrappers) {
         if (!circuitBreaker.tryAcquirePermission()) {
             System.err.println("Circuit is OPEN - rejecting request");
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Service temporarily unavailable");
@@ -57,60 +62,20 @@ public class LogIngestController {
 
         long start = System.nanoTime();
         try {
-            for (Map<String, Object> entry : logEntries) {
-                String logData = (String) entry.get("log");
-                LogWrapper wrapper = new LogWrapper("admin", logData);
-                System.out.println("Sending to Kafka: " + logData);
-
+            for (LogWrapper wrapper : wrappers) {
+                System.out.println("Sending to Kafka: " + wrapper.getPayload());
                 Retry.decorateCheckedRunnable(retry, () ->
                     kafkaTemplate.send("logs.raw", wrapper).get(5, TimeUnit.SECONDS)
                 ).run();
             }
 
-            long duration = System.nanoTime() - start;
-            circuitBreaker.onSuccess(duration, TimeUnit.NANOSECONDS);
+            circuitBreaker.onSuccess(System.nanoTime() - start, TimeUnit.NANOSECONDS);
             return ResponseEntity.accepted().build();
 
         } catch (Throwable e) {
-            long duration = System.nanoTime() - start;
-            circuitBreaker.onError(duration, TimeUnit.NANOSECONDS, e);
+            circuitBreaker.onError(System.nanoTime() - start, TimeUnit.NANOSECONDS, e);
             System.err.println("Kafka failed after retries: " + e.getMessage());
             return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Failed to process logs");
-        }
-    }
-
-    @PostMapping(consumes = MediaType.TEXT_PLAIN_VALUE)
-    public ResponseEntity<String> ingestTextLog(@RequestBody String logEntry) {
-
-        // Validation
-        if (logEntry == null || logEntry.isBlank()) {
-            return ResponseEntity.badRequest().body("Log entry cannot be null or empty");
-        }
-
-
-        if (!circuitBreaker.tryAcquirePermission()) {
-            System.err.println("Circuit is OPEN - rejecting request");
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Service temporarily unavailable");
-        }
-
-        long start = System.nanoTime();
-        try {
-            LogWrapper wrapper = new LogWrapper("admin", logEntry);
-            System.out.println("Sending to Kafka: " + logEntry);
-
-            Retry.decorateCheckedRunnable(retry, () ->
-                kafkaTemplate.send("logs.raw", wrapper).get(5, TimeUnit.SECONDS)
-            ).run();
-
-            long duration = System.nanoTime() - start;
-            circuitBreaker.onSuccess(duration, TimeUnit.NANOSECONDS);
-            return ResponseEntity.accepted().build();
-
-        } catch (Throwable e) {
-            long duration = System.nanoTime() - start;
-            circuitBreaker.onError(duration, TimeUnit.NANOSECONDS, e);
-            System.err.println("Kafka failed after retries: " + e.getMessage());
-            return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body("Failed to process log");
         }
     }
 }

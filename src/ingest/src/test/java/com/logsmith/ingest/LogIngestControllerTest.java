@@ -71,27 +71,6 @@ class LogIngestControllerTest {
         verify(kafkaTemplate, times(1)).send(eq("logs.raw"), any(LogWrapper.class));
     }
 
-    @Test
-    void ingestTextLog_sendsWrappedTextLogToKafka() {
-        when(circuitBreaker.tryAcquirePermission()).thenReturn(true);
-        when(kafkaTemplate.send(any(), any())).thenReturn(CompletableFuture.completedFuture(null));
-
-        String logMessage = "plain-text-log";
-        controller.ingestTextLog(logMessage);
-
-        verify(kafkaTemplate, times(1)).send(eq("logs.raw"), any(LogWrapper.class));
-    }
-
-    @Test
-    void ingestTextLog_circuitOpen_returns503() {
-        when(circuitBreaker.tryAcquirePermission()).thenReturn(false);
-
-        var response = controller.ingestTextLog("test");
-
-        assertEquals(503, response.getStatusCode().value());
-        verify(kafkaTemplate, never()).send(any(), any());
-    }
-
     // Validation tests
 
     @Test
@@ -124,15 +103,6 @@ class LogIngestControllerTest {
 
         assertEquals(400, response.getStatusCode().value());
         assertTrue(response.getBody().contains("invalid or empty"));
-        verify(kafkaTemplate, never()).send(any(), any());
-    }
-
-    @Test
-    void ingestTextLog_emptyLog_returns400() {
-        var response = controller.ingestTextLog("   ");
-
-        assertEquals(400, response.getStatusCode().value());
-        assertTrue(response.getBody().contains("cannot be null or empty"));
         verify(kafkaTemplate, never()).send(any(), any());
     }
 }
