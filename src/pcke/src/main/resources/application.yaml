@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: pcke
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/logsmith
+
+server:
+  port: 9999

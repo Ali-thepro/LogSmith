@@ -1,0 +1,32 @@
+package com.logsmith.core.exception;
+
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
+
+@Getter
+@RequiredArgsConstructor
+public enum ErrorCode {
+    // Auth
+    UNAUTHORIZED(HttpStatus.UNAUTHORIZED, "Unauthorized"),
+    FORBIDDEN(HttpStatus.FORBIDDEN, "Access denied"),
+
+    // Resources
+    USER_NOT_FOUND(HttpStatus.NOT_FOUND, "User not found"),
+    TENANT_NOT_FOUND(HttpStatus.NOT_FOUND, "Tenant not found"),
+    INVITATION_NOT_FOUND(HttpStatus.NOT_FOUND, "Invitation not found"),
+    MEMBER_ALREADY_EXISTS(HttpStatus.CONFLICT, "User is already a member"),
+    INVITATION_ALREADY_EXISTS(HttpStatus.CONFLICT, "Invitation already sent to this email"),
+    USER_EXISTS(HttpStatus.CONFLICT, "User already exists"),
+    TENANT_EXISTS(HttpStatus.CONFLICT, "Tenant already exists"),
+
+    // Keycloak
+    KEYCLOAK_ERROR(HttpStatus.SERVICE_UNAVAILABLE, "Identity service unavailable"),
+
+    // Validation & General
+    VALIDATION_ERROR(HttpStatus.BAD_REQUEST, "Validation failed"),
+    INTERNAL_ERROR(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error");
+
+    private final HttpStatus status;
+    private final String message;
+}
