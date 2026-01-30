@@ -1,0 +1,32 @@
+plugins {
+    id 'java'
+}
+
+group = 'com.logsmith'
+version = '1.0.0'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly platform('org.keycloak:keycloak-parent:26.5.2')
+    compileOnly 'org.keycloak:keycloak-server-spi'
+    compileOnly 'org.keycloak:keycloak-server-spi-private'
+    compileOnly 'org.keycloak:keycloak-services'
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
+    implementation 'com.google.code.gson:gson:2.11.0'
+}
+
+jar {
+    archiveBaseName = 'logsmith-spi'
+    from {
+        configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) }
+    }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+}

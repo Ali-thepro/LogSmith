@@ -1,0 +1,27 @@
+# Vector configuration for log shipping
+
+[sources.flog_logs]
+type = "file"
+include = ["/logs/flog.log"]
+read_from = "beginning"
+data_dir = "/var/lib/vector"
+
+# Used to match Fluent Bit format (log field)
+[transforms.format_for_api]
+type = "remap"
+inputs = ["flog_logs"]
+source = '''.log = .message'''
+
+[sinks.http_endpoint]
+type = "http"
+inputs = ["format_for_api"]
+uri = "http://host.docker.internal:8080/ingest"
+encoding.codec = "json"
+
+batch.max_events = 10
+batch.timeout_secs = 1
+
+method = "post"
+
+[sinks.http_endpoint.headers]
+Content-Type = "application/json"
