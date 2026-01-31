@@ -1,0 +1,60 @@
+package com.logsmith.core.entity;
+
+import jakarta.persistence.*;
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+import org.hibernate.type.SqlTypes;
+
+@Entity
+@Table(name = "parser_profiles")
+@Getter
+@Setter
+@Builder
+@NoArgsConstructor
+@AllArgsConstructor
+public class ParserProfile extends BaseEntity {
+    //https://www.baeldung.com/hibernate-lazy-eager-loading
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "tenant_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
+    private Tenant tenant;
+
+    @Column(nullable = false)
+    private String name;
+
+    @Column
+    private String description;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "parsing_rules", columnDefinition = "jsonb")
+    private String parsingRules;
+    
+    @Enumerated(EnumType.STRING)
+    @Column(name = "format", nullable = false)
+    private LogFormat format;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "sample_logs", columnDefinition = "jsonb")
+    private String sampleLogs;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "format_details", columnDefinition = "jsonb")
+    private String formatDetails;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer version = 1;
+
+    @Column(name = "timestamp_field", nullable = false)
+    private String timestampField;
+
+    @Column(name = "timestamp_format", nullable = false)
+    private String timestampFormat;
+
+}

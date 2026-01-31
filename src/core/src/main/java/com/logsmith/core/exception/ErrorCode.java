@@ -19,6 +19,9 @@ public enum ErrorCode {
     INVITATION_ALREADY_EXISTS(HttpStatus.CONFLICT, "Invitation already sent to this email"),
     USER_EXISTS(HttpStatus.CONFLICT, "User already exists"),
     TENANT_EXISTS(HttpStatus.CONFLICT, "Tenant already exists"),
+    PARSER_PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "Parser profile not found"),
+    PARSER_PROFILE_EXISTS(HttpStatus.CONFLICT, "Parser profile with this name already exists"),
+    PARSER_PROFILE_VERSION_NOT_FOUND(HttpStatus.NOT_FOUND, "Parser profile version not found"),
 
     // Keycloak
     KEYCLOAK_ERROR(HttpStatus.SERVICE_UNAVAILABLE, "Identity service unavailable"),
