@@ -36,11 +36,10 @@
 
       unzip -o artifacts.zip
 
-      # The path inside the artifact zip is src/core/build/reports/jacoco/merged/jacocoMerged.xml
-      JACOCO_HTML_FILE="src/core/build/reports/jacoco/merged/index.html"
+      JACOCO_HTML_FILE=$(find . -path "*/jacoco/merged/html/index.html" | head -n 1)
 
-      if [ ! -f "$JACOCO_HTML_FILE" ]; then
-          echo "Error: File not found at '$JACOCO_HTML_FILE' inside artifacts."
+      if [ -z "$JACOCO_HTML_FILE" ]; then
+          echo "Error: Could not find 'jacoco/merged/html/index.html' in the downloaded artifacts."
           ls -R
           exit 1
       fi

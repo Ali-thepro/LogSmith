@@ -8,32 +8,20 @@ core-coverage:
   needs:
     - core
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-      changes:
-        - src/core/**/*
-    - if: '$CI_COMMIT_BRANCH == "main"'
-      changes:
-        - src/core/**/*
-    - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - src/core/**/*
 
-# ingest-coverage:
-#   extends: .jacoco_coverage
-#   variables:
-#     PIPELINE_NAME: "ingest"
-#   needs:
-#     - ingest
-#   rules:
-#     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-#       changes:
-#         - src/ingest/**/*
-#     - if: '$CI_COMMIT_BRANCH == "main"'
-#       changes:
-#         - src/ingest/**/*
-#     - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
-#       changes:
-#         - src/ingest/**/*
+ingest-coverage:
+  extends: .jacoco_coverage
+  variables:
+    PIPELINE_NAME: "ingest"
+  needs:
+    - ingest
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/ingest/**/*
 
 # gateway-coverage:
 #   extends: .jacoco_coverage
@@ -42,12 +30,6 @@ core-coverage:
 #   needs:
 #     - gateway
 #   rules:
-#     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-#       changes:
-#         - src/gateway/**/*
-#     - if: '$CI_COMMIT_BRANCH == "main"'
-#       changes:
-#         - src/gateway/**/*
-#     - if: '$CI_COMMIT_BRANCH && $CI_PIPELINE_SOURCE == "push"'
+#     - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
 #       changes:
 #         - src/gateway/**/*
