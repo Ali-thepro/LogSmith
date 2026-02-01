@@ -29,7 +29,7 @@ public class KafkaTestContainerTest {
 
     @Container
     static ConfluentKafkaContainer kafka =
-            new ConfluentKafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.6.1"));
+            new ConfluentKafkaContainer(DockerImageName.parse("confluentinc/cp-kafka:7.8.0"));
 
     @Test
     void simpleKafkaTest() {

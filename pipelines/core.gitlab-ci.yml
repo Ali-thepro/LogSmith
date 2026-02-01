@@ -90,7 +90,7 @@ coverage-report:
   script:
     - cd ${SERVICE_DIR}
     - ./gradlew jacocoMergedReport
-    - cat build/reports/jacoco/merged/index.html
+    - cat build/reports/jacoco/merged/html/index.html
   coverage: '/Total.*?([0-9]{1,3})%/'
   artifacts:
     when: always
