@@ -105,12 +105,13 @@ coverage-report:
     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline" && ($CI_MERGE_REQUEST_ID || $CI_COMMIT_BRANCH == "main")'
 
 
-debug-variables:
+debug-parent:
   stage: .pre
   script:
     - echo "CI_PIPELINE_SOURCE = $CI_PIPELINE_SOURCE"
     - echo "CI_COMMIT_BRANCH = $CI_COMMIT_BRANCH"
     - echo "CI_MERGE_REQUEST_ID = $CI_MERGE_REQUEST_ID"
-    - env | sort
+    - echo "CI_OPEN_MERGE_REQUESTS = $CI_OPEN_MERGE_REQUESTS"
+    - env | grep CI_
   rules:
     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
