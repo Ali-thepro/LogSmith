@@ -1,0 +1,171 @@
+# =============================================================================
+# Ingest Service Pipeline
+# =============================================================================
+# This pipeline runs tests for the ingest service.
+#
+# Current Status:
+#   - build: ✅ Active
+#   - unit-test: ✅ Active
+#   - integration-test: ⏸️ Commented out (waiting for Kafka Testcontainers PR)
+#   - coverage-report: ⏸️ Commented out (waiting for Jacoco setup)
+#
+# To enable integration tests:
+#   1. Merge the Kafka Testcontainers PR
+#   2. Add integrationTest source set to build.gradle (like core)
+#   3. Add Jacoco plugin and tasks to build.gradle
+#   4. Uncomment the integration-test and coverage-report jobs below
+# =============================================================================
+
+stages:
+  - build
+  - test
+  - report
+
+# =============================================================================
+# Variables & Caching
+# =============================================================================
+variables:
+  # Redirect Gradle user home INTO the service directory for proper caching
+  GRADLE_USER_HOME: "${CI_PROJECT_DIR}/src/ingest/.gradle-home"
+  GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.caching=true -Dorg.gradle.configuration-cache=true"
+  SERVICE_DIR: "src/ingest"
+
+# Cache configuration for Gradle (independent project)
+cache:
+  - key: "gradle-ingest-deps-v1"
+    paths:
+      - src/ingest/.gradle-home/wrapper/
+      - src/ingest/.gradle-home/caches/modules-2/
+      - src/ingest/.gradle-home/caches/jars-*/
+    policy: pull-push
+  - key: "gradle-ingest-build-${CI_COMMIT_REF_SLUG}"
+    paths:
+      - src/ingest/.gradle-home/caches/build-cache-1/
+      - src/ingest/.gradle-home/configuration-cache/
+      - src/ingest/build/
+    policy: pull-push
+
+default:
+  image: eclipse-temurin:21-jdk
+
+# =============================================================================
+# Build Job
+# =============================================================================
+build:
+  stage: build
+  script:
+    - cd ${SERVICE_DIR}
+    - ./gradlew classes testClasses --parallel
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
+
+# =============================================================================
+# Unit Test Job
+# =============================================================================
+# Runs unit tests (currently no coverage - Jacoco not yet configured)
+# =============================================================================
+unit-test:
+  stage: test
+  needs:
+    - build
+  script:
+    - cd ${SERVICE_DIR}
+    - ./gradlew test --parallel
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - ${SERVICE_DIR}/build/test-results/test/
+      - ${SERVICE_DIR}/build/reports/tests/test/
+    reports:
+      junit: ${SERVICE_DIR}/build/test-results/test/TEST-*.xml
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
+
+# =============================================================================
+# Integration Test Job (COMMENTED OUT - Enable after Kafka Testcontainers PR)
+# =============================================================================
+# Prerequisites:
+#   1. Add integrationTest source set to build.gradle (copy from core)
+#   2. Add Testcontainers Kafka dependency
+#   3. Merge the PR with Kafka integration tests
+#
+# Note: Uses Docker-in-Docker for Testcontainers (Kafka)
+# =============================================================================
+# integration-test:
+#   stage: test
+#   needs:
+#     - build
+#   image: eclipse-temurin:21-jdk
+#   services:
+#     - docker:dind
+#   variables:
+#     DOCKER_HOST: "tcp://docker:2375"
+#     DOCKER_TLS_CERTDIR: ""
+#     TESTCONTAINERS_RYUK_DISABLED: "true"
+#     TESTCONTAINERS_HOST_OVERRIDE: "docker"
+#   script:
+#     - cd ${SERVICE_DIR}
+#     - ./gradlew integrationTest jacocoIntegrationTestReport
+#   artifacts:
+#     when: always
+#     expire_in: 7 days
+#     paths:
+#       - ${SERVICE_DIR}/build/test-results/integrationTest/
+#       - ${SERVICE_DIR}/build/jacoco/integrationTest.exec
+#       - ${SERVICE_DIR}/build/reports/jacoco/integrationTest/
+#     reports:
+#       junit: ${SERVICE_DIR}/build/test-results/integrationTest/TEST-*.xml
+#   rules:
+#     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline" && $CI_MERGE_REQUEST_IID'
+#     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline" && $CI_COMMIT_BRANCH == "main"'
+
+# =============================================================================
+# Coverage Report Job (COMMENTED OUT - Enable after Jacoco is configured)
+# =============================================================================
+# Prerequisites:
+#   1. Add Jacoco plugin to build.gradle
+#   2. Add jacocoTestReport task
+#   3. Add jacocoIntegrationTestReport task (after integration tests)
+#   4. Add jacocoMergedReport task (after integration tests)
+#
+# See src/core/build.gradle for reference implementation
+# =============================================================================
+# coverage-report:
+#   stage: report
+#   needs:
+#     - job: unit-test
+#       artifacts: true
+#     - job: integration-test
+#       artifacts: true
+#       optional: true
+#   script:
+#     - cd ${SERVICE_DIR}
+#     - |
+#       if [ -f "build/jacoco/integrationTest.exec" ]; then
+#         echo "Merging unit and integration coverage..."
+#         ./gradlew jacocoMergedReport
+#         COVERAGE_FILE="build/reports/jacoco/merged/jacocoMerged.xml"
+#       else
+#         echo "Using unit test coverage only..."
+#         ./gradlew jacocoTestReport
+#         COVERAGE_FILE="build/reports/jacoco/test/jacocoTestReport.xml"
+#       fi
+#     - |
+#       if [ -f "$COVERAGE_FILE" ]; then
+#         COVERAGE=$(grep -o 'INSTRUCTION" missed="[0-9]*" covered="[0-9]*"' "$COVERAGE_FILE" | head -1 | \
+#           awk -F'"' '{missed=$2; covered=$4; total=missed+covered; if(total>0) printf "%.2f", (covered/total)*100; else print "0"}')
+#         echo "Coverage: ${COVERAGE}%"
+#       fi
+#   coverage: '/Coverage: (\d+\.\d+)%/'
+#   artifacts:
+#     when: always
+#     expire_in: 30 days
+#     paths:
+#       - ${SERVICE_DIR}/build/reports/jacoco/
+#     reports:
+#       coverage_report:
+#         coverage_format: jacoco
+#         path: ${SERVICE_DIR}/build/reports/jacoco/merged/jacocoMerged.xml
+#   rules:
+#     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'

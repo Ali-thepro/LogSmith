@@ -1,0 +1,39 @@
+spring:
+  application:
+    name: core
+
+  datasource:
+    url: jdbc:postgresql://localhost:5432/logsmith
+    username: logsmith
+    password: logsmith
+    driver-class-name: org.postgresql.Driver
+
+  jpa:
+    hibernate:
+      ddl-auto: update
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        format_sql: true
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/logsmith
+
+server:
+  port: 8081
+
+keycloak:
+  admin:
+    server-url: http://localhost:8180
+    realm: logsmith
+    client-id: admin-cli
+    username: admin
+    password: admin
+
+logsmith:
+  webhook:
+    secret: ${WEBHOOK_SECRET:dev-secret}

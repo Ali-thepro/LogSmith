@@ -1,3 +1,11 @@
+volumes:
+  postgres-data:
+  pgadmin:
+
+networks:
+  logsmith:
+    driver: bridge
+
 services:
   kafka:
     image: confluentinc/cp-kafka:7.8.0
@@ -60,3 +68,72 @@ services:
     depends_on:
       - flog
     command: ["--config", "/etc/vector/vector.toml"]
+
+  postgres:
+    image: postgres:18.1-alpine
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: logsmith
+      POSTGRES_PASSWORD: logsmith
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+      - ./db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - logsmith
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logsmith"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+
+  pgadmin:
+    container_name: pgadmin_container
+    image: dpage/pgadmin4
+    ports:
+      - "5050:80"
+    environment:
+      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-pgadmin4@pgadmin.org}
+      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+      PGADMIN_CONFIG_SERVER_MODE: 'False'
+    volumes:
+      - pgadmin:/var/lib/pgadmin
+    networks:
+      - logsmith
+    restart: unless-stopped
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.5.2
+    container_name: keycloak
+    ports:
+      - "8180:8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: logsmith
+      KC_DB_PASSWORD: logsmith
+      KC_HOSTNAME: localhost
+      KC_HOSTNAME_PORT: 8180
+      KC_HOSTNAME_STRICT: false
+      KC_HOSTNAME_STRICT_HTTPS: false
+      KC_HTTP_ENABLED: true
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_URL: http://host.docker.internal:8081/internal/webhook/user-org-sync
+      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_SECRET: ${WEBHOOK_SECRET:-dev-secret}
+    volumes:
+      - ./src/logsmith-spi/build/libs:/opt/keycloak/providers
+    command: start-dev
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - logsmith
+#    healthcheck:
+#      test: ["CMD-SHELL", "curl -f http://localhost:8180/realms/master || exit 1"]
+#      interval: 30s
+#      timeout: 10s
+#      retries: 5
+#      start_period: 60s

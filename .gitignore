@@ -1,5 +1,7 @@
 # IDE & EDITOR FILES
 
+!**/keycloak-spi/build/libs/logsmith-spi-1.0.0.jar
+
 # JetBrains IDEs (IntelliJ, WebStorm, PyCharm, etc.)
 **/.idea/
 **/*.iml
