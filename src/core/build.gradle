@@ -80,11 +80,10 @@ tasks.named('test') {
 }
 
 jacocoTestReport {
-	dependsOn test
+    dependsOn test
 	reports {
 		html.required = true
 		xml.required = true
-		csv.required = false
 	}
 }
 
@@ -98,7 +97,35 @@ tasks.register('integrationTest', Test) {
 	testLogging {
 		events "passed", "skipped", "failed"
 	}
+
 }
+
+
+tasks.register('jacocoIntegrationTestReport', JacocoReport) {
+    dependsOn integrationTest
+    sourceSets sourceSets.main
+    executionData integrationTest
+    reports {
+        html.required = true
+        html.outputLocation = layout.buildDirectory.dir('reports/jacoco/integrationTest')
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file('reports/jacoco/integrationTest/jacocoIntegrationTest.xml')
+    }
+}
+
+tasks.register('jacocoMergedReport', JacocoReport) {
+    dependsOn test, integrationTest
+    sourceSets sourceSets.main
+    executionData test, integrationTest
+    reports {
+        html.required = true
+        html.outputLocation = layout.buildDirectory.dir('reports/jacoco/merged')
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file('reports/jacoco/merged/jacocoMerged.xml')
+    }
+}
+
+integrationTest.finalizedBy jacocoIntegrationTestReport
 
 tasks.withType(Copy).configureEach {
 	duplicatesStrategy = DuplicatesStrategy.EXCLUDE

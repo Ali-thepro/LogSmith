@@ -1,0 +1,59 @@
+.jacoco_coverage:
+  stage: report
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache jq curl bc
+  script:
+    - |
+      echo "Fetching child pipeline ID for bridge job: $PIPELINE_NAME"
+      # Find the downstream pipeline triggered by the bridge job named $PIPELINE_NAME
+      CHILD_ID=$(curl --header "PRIVATE-TOKEN: $GITLAB_API_TOKEN" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/pipelines/$CI_PIPELINE_ID/bridges" | \
+        jq --arg name "$PIPELINE_NAME" '.[] | select(.name==$name) | .downstream_pipeline.id')
+
+      if [ -z "$CHILD_ID" ] || [ "$CHILD_ID" == "null" ]; then
+        echo "Error: No successful child pipeline found for bridge job '$PIPELINE_NAME'."
+        exit 1
+      fi
+
+      echo "Found child pipeline ID: $CHILD_ID"
+      echo "Finding 'coverage-report' job in child pipeline..."
+      # Find the specific 'coverage-report' job from the child pipeline
+      JOB_ID=$(curl --header "PRIVATE-TOKEN: $GITLAB_API_TOKEN" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/pipelines/$CHILD_ID/jobs" | \
+        jq '.[] | select(.name=="coverage-report" and .status=="success") | .id' | head -n 1)
+
+      if [ -z "$JOB_ID" ]; then
+        echo "Error: No successful 'coverage-report' job found in child pipeline $CHILD_ID."
+        exit 1
+      fi
+
+      echo "Found 'coverage-report' job ID: $JOB_ID. Downloading artifacts..."
+      # Download the artifacts from that specific job
+      curl --location --header "PRIVATE-TOKEN: $GITLAB_API_TOKEN" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/jobs/$JOB_ID/artifacts" \
+        --output artifacts.zip
+
+      unzip -o artifacts.zip
+
+      # The path inside the artifact zip is src/core/build/reports/jacoco/merged/jacocoMerged.xml
+      JACOCO_HTML_FILE="src/core/build/reports/jacoco/merged/index.html"
+
+      if [ ! -f "$JACOCO_HTML_FILE" ]; then
+          echo "Error: File not found at '$JACOCO_HTML_FILE' inside artifacts."
+          ls -R
+          exit 1
+      fi
+
+      echo "Processing coverage from HTML report: $JACOCO_HTML_FILE"
+      # This script parses the percentage directly from the HTML file's footer.
+      COVERAGE_PERCENT=$(grep '<tfoot>' "$JACOCO_HTML_FILE" | awk -F'[<>]' '{for(i=1;i<=NF;i++) if($i ~ /%$/) {print $i; exit}}' | sed 's/%//')
+
+      if [ -z "$COVERAGE_PERCENT" ]; then
+        echo "Failed to extract coverage percentage from the HTML report!"
+        exit 1
+      fi
+
+      echo "Coverage: $COVERAGE_PERCENT%"
+  # This regex extracts the final percentage for GitLab
+  coverage: '/Coverage: (\d+\.?\d*)%/'

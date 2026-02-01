@@ -88,14 +88,14 @@ class InfrastructureIntegrationTest extends BaseIntegrationTest {
     @Test
     @DisplayName("Security: Unauthenticated request should return 401")
     void unauthenticatedRequestShouldReturn401() {
-        getUnauthenticated("/api/users/me")
+        getUnauthenticated("/users/me")
                 .expectStatus().isUnauthorized();
     }
 
     @Test
     @DisplayName("Security: Authenticated request should return user with email")
     void authenticatedRequestShouldReturnUserWithEmail() {
-        get("/api/users/me")
+        get("/users/me")
                 .expectStatus().isOk()
                 .expectBody()
                 .jsonPath("$.email").isEqualTo(testUser.getEmail());
@@ -127,7 +127,7 @@ class InfrastructureIntegrationTest extends BaseIntegrationTest {
         String token = getAccessToken(transactionalUserEmail, password);
         assertThat(token).isNotBlank();
 
-        getAs(transactionalUserEmail, password, "/api/users/me")
+        getAs(transactionalUserEmail, password, "/users/me")
                 .expectStatus().isOk()
                 .expectBody()
                 .jsonPath("$.email").isEqualTo(transactionalUserEmail);
