@@ -5,29 +5,8 @@ stages:
 include:
   - local: 'pipelines/code-coverage.gitlab-ci.yml'
 
-debug-mr-pipeline:
-  stage: .pre
-  script:
-    - echo "CI_PIPELINE_SOURCE = $CI_PIPELINE_SOURCE"
-    - echo "CI_COMMIT_BRANCH = $CI_COMMIT_BRANCH"
-    - echo "CI_MERGE_REQUEST_ID = $CI_MERGE_REQUEST_ID"
-    - echo "CI_MERGE_REQUEST_IID = $CI_MERGE_REQUEST_IID"
-    - |
-      if [[ -n "$CI_MERGE_REQUEST_ID" ]]; then
-        echo "This is a merge request pipeline. MR ID = $CI_MERGE_REQUEST_ID"
-      else
-        echo "This is NOT a merge request pipeline."
-      fi
-    - env | grep CI_MERGE_REQUEST
-  rules:
-    - when: always
-
 workflow:
   rules:
-    # - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
-    #   changes:
-    #     - docs/**/*
-    #   when: never
     - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
     - if: '$CI_COMMIT_BRANCH == "main"'
     - if: '$CI_PIPELINE_SOURCE == "push"'
