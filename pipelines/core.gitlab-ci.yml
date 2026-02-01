@@ -78,7 +78,7 @@ integration-test:
     reports:
       junit: ${SERVICE_DIR}/build/test-results/integrationTest/TEST-*.xml
   rules:
-    - if: '$CI_MERGE_REQUEST_ID || $CI_COMMIT_BRANCH == "main"'
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline" && ($CI_MERGE_REQUEST_ID || $CI_COMMIT_BRANCH == "main")'
 
 coverage-report:
   stage: report
