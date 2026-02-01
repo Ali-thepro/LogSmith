@@ -14,6 +14,7 @@ import org.keycloak.representations.idm.OrganizationDomainRepresentation;
 import org.keycloak.representations.idm.OrganizationInvitationRepresentation;
 import org.keycloak.representations.idm.OrganizationRepresentation;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -58,12 +59,12 @@ public class KeycloakOrganizationService {
             }
 
             try (Response response = orgsResource.create(org)) {
-                if (response.getStatus() == 201) {
+                if (response.getStatus() == HttpStatus.CREATED.value()) {
                     String location = response.getHeaderString("Location");
                     String orgId = location.substring(location.lastIndexOf("/") + 1);
                     log.info("Created Keycloak organization: {} with domains: {}", name, domains);
                     return orgId;
-                } else if (response.getStatus() == 409) {
+                } else if (response.getStatus() == HttpStatus.CONFLICT.value()) {
                     throw new ApiException(ErrorCode.TENANT_EXISTS, "Tenant already exists: " + name);
                 } else {
                     String error = response.readEntity(String.class);
@@ -83,11 +84,11 @@ public class KeycloakOrganizationService {
         try {
             RealmResource realmResource = keycloakAdminClient.realm(realm);
             try (Response response = realmResource.organizations().get(orgId).members().addMember(userId)) {
-                if (response.getStatus() == 201 || response.getStatus() == 204) {
+                if (response.getStatus() == HttpStatus.CREATED.value() || response.getStatus() == HttpStatus.NO_CONTENT.value()) {
                     log.info("Added user {} to organization {}", userId, orgId);
-                } else if (response.getStatus() == 409) {
+                } else if (response.getStatus() == HttpStatus.CONFLICT.value()) {
                     throw new ApiException(ErrorCode.MEMBER_ALREADY_EXISTS, "User is already a member of this organization");
-                } else if (response.getStatus() == 400) {
+                } else if (response.getStatus() == HttpStatus.BAD_REQUEST.value()) {
                     String error = response.readEntity(String.class);
                     log.error("Failed to add member: orgId={}, userId={}, error={}", orgId, userId, error);
                     throw new ApiException(ErrorCode.VALIDATION_ERROR, "Invalid request to add member");
@@ -110,9 +111,9 @@ public class KeycloakOrganizationService {
         try {
             RealmResource realmResource = keycloakAdminClient.realm(realm);
             try (Response response = realmResource.organizations().get(orgId).members().member(userId).delete()) {
-                if (response.getStatus() == 204) {
+                if (response.getStatus() == HttpStatus.NO_CONTENT.value()) {
                     log.info("Removed user {} from organization {}", userId, orgId);
-                } else if (response.getStatus() == 400) {
+                } else if (response.getStatus() == HttpStatus.BAD_REQUEST.value()) {
                     String error = response.readEntity(String.class);
                     log.error("Failed to remove member: orgId={}, userId={}, error={}", orgId, userId, error);
                     throw new ApiException(ErrorCode.VALIDATION_ERROR, "Invalid request to remove member");
@@ -136,11 +137,11 @@ public class KeycloakOrganizationService {
             RealmResource realmResource = keycloakAdminClient.realm(realm);
             try (Response response = realmResource.organizations().get(orgId).members()
                     .inviteUser(email, firstName, lastName)) {
-                if (response.getStatus() == 204) {
+                if (response.getStatus() == HttpStatus.NO_CONTENT.value()) {
                     log.info("Invitation sent to {} for organization {}", email, orgId);
-                } else if (response.getStatus() == 409) {
+                } else if (response.getStatus() == HttpStatus.CONFLICT.value()) {
                     throw new ApiException(ErrorCode.INVITATION_ALREADY_EXISTS, "Invitation already sent to this email");
-                } else if (response.getStatus() == 400) {
+                } else if (response.getStatus() == HttpStatus.BAD_REQUEST.value()) {
                     String error = response.readEntity(String.class);
                     log.error("Failed to invite member: orgId={}, email={}, error={}", orgId, email, error);
                     throw new ApiException(ErrorCode.VALIDATION_ERROR, "Invalid request to invite user");
@@ -199,7 +200,7 @@ public class KeycloakOrganizationService {
         try {
             RealmResource realmResource = keycloakAdminClient.realm(realm);
             try (Response response = realmResource.organizations().get(orgId).invitations().delete(invitationId)) {
-                if (response.getStatus() == 204) {
+                if (response.getStatus() == HttpStatus.NO_CONTENT.value()) {
                     log.info("Deleted invitation {} for organization {}", invitationId, orgId);
                 } else if (response.getStatus() == 404) {
                     throw new ApiException(ErrorCode.INVITATION_NOT_FOUND, "Invitation not found");
@@ -222,7 +223,7 @@ public class KeycloakOrganizationService {
         try {
             RealmResource realmResource = keycloakAdminClient.realm(realm);
             try (Response response = realmResource.organizations().get(orgId).invitations().resend(invitationId)) {
-                if (response.getStatus() == 204) {
+                if (response.getStatus() == HttpStatus.NO_CONTENT.value()) {
                     log.info("Resent invitation {} for organization {}", invitationId, orgId);
                 } else if (response.getStatus() == 404) {
                     throw new ApiException(ErrorCode.INVITATION_NOT_FOUND, "Invitation not found");

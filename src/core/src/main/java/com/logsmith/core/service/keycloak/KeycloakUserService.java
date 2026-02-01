@@ -11,6 +11,7 @@ import org.keycloak.admin.client.resource.UsersResource;
 import org.keycloak.representations.idm.CredentialRepresentation;
 import org.keycloak.representations.idm.UserRepresentation;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 
 import java.util.Collections;
@@ -53,12 +54,12 @@ public class KeycloakUserService {
             user.setCredentials(Collections.singletonList(credential));
 
             try (Response response = usersResource.create(user)) {
-                if (response.getStatus() == 201) {
+                if (response.getStatus() == HttpStatus.CREATED.value()) {
                     String location = response.getHeaderString("Location");
                     String userId = location.substring(location.lastIndexOf("/") + 1);
                     log.info("Created Keycloak user: {}", email);
                     return userId;
-                } else if (response.getStatus() == 409) {
+                } else if (response.getStatus() == HttpStatus.CONFLICT.value()) {
                     throw new ApiException(ErrorCode.USER_EXISTS, "User already exists: " + email);
                 } else {
                     throw new ApiException(ErrorCode.KEYCLOAK_ERROR, "Failed to create user");

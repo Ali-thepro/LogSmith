@@ -85,7 +85,7 @@ integration-test:
     reports:
       junit: ${SERVICE_DIR}/build/test-results/integrationTest/TEST-*.xml
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline" && ($CI_MERGE_REQUEST_ID || $CI_COMMIT_BRANCH == "main")'
 
 coverage-report:
   stage: report
@@ -109,4 +109,4 @@ coverage-report:
         coverage_format: jacoco
         path: ${SERVICE_DIR}/build/reports/jacoco/merged/jacocoMerged.xml
   rules:
-    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline" && ($CI_MERGE_REQUEST_ID || $CI_COMMIT_BRANCH == "main")'
