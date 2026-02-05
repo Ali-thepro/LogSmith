@@ -17,7 +17,7 @@ import java.util.UUID;
 public class ParserProfileResponse {
 
     private UUID id;
-    private UUID tenantId;
+    private UUID serviceId;
     private String name;
     private String description;
     private String parsingRules;
@@ -33,7 +33,7 @@ public class ParserProfileResponse {
     public static ParserProfileResponse fromEntity(ParserProfile profile) {
         return ParserProfileResponse.builder()
                 .id(profile.getId())
-                .tenantId(profile.getTenant().getId())
+                .serviceId(profile.getLogService().getId())
                 .name(profile.getName())
                 .description(profile.getDescription())
                 .parsingRules(profile.getParsingRules())

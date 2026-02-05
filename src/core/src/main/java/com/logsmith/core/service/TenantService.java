@@ -44,6 +44,18 @@ public class TenantService {
     }
 
     @Transactional(readOnly = true)
+    public Tenant getCurrentTenantEntity() {
+        String keycloakOrgId = TenantContextHolder.getTenantId();
+        if (keycloakOrgId == null) {
+            throw new ApiException(ErrorCode.TENANT_NOT_FOUND);
+        }
+
+        return tenantRepository.findByKeycloakOrgId(keycloakOrgId)
+                .orElseThrow(() -> new ApiException(ErrorCode.TENANT_NOT_FOUND));
+    }
+
+
+    @Transactional(readOnly = true)
     public TenantResponse getTenantById(UUID tenantId) {
         Tenant tenant = tenantRepository.findById(tenantId)
                 .orElseThrow(() -> new ApiException(ErrorCode.TENANT_NOT_FOUND));

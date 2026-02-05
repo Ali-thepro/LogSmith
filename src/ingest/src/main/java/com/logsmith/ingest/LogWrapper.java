@@ -1,29 +1,41 @@
 package com.logsmith.ingest;
 
+import java.util.UUID;
 
 public class LogWrapper {
-    private String tenantId;
+    private UUID serviceId;
+    private UUID parserProfileId;
     private Object payload;
 
-    public LogWrapper(String tenantId, Object payload) {
-        setTenantId(tenantId);
-        setPayload(payload);
+    public LogWrapper() {}
+
+    public LogWrapper(UUID serviceId, UUID parserProfileId, Object payload) {
+        this.serviceId = serviceId;
+        this.parserProfileId = parserProfileId;
+        this.payload = payload;
     }
 
-    public String getTenantId() {
-        return tenantId;
+    public UUID getServiceId() {
+        return serviceId;
+    }
+
+    public UUID getParserProfileId() {
+        return parserProfileId;
     }
 
     public Object getPayload() {
         return payload;
     }
 
-    public void setTenantId(String tenantId) {
-        this.tenantId = tenantId;
+    public void setServiceId(UUID serviceId) {
+        this.serviceId = serviceId;
+    }
+
+    public void setParserProfileId(UUID parserProfileId) {
+        this.parserProfileId = parserProfileId;
     }
 
     public void setPayload(Object payload) {
         this.payload = payload;
     }
 }
-

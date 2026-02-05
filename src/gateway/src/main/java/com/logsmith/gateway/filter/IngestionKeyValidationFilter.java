@@ -1,0 +1,96 @@
+package com.logsmith.gateway.filter;
+
+import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NullMarked;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.cloud.gateway.filter.GatewayFilter;
+import org.springframework.cloud.gateway.filter.factory.AbstractGatewayFilterFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.server.reactive.ServerHttpRequest;
+import org.springframework.http.server.reactive.ServerHttpResponse;
+import org.springframework.stereotype.Component;
+import org.springframework.web.reactive.function.client.WebClient;
+import org.springframework.web.server.ServerWebExchange;
+import reactor.core.publisher.Mono;
+
+import java.util.UUID;
+
+@Slf4j
+@Component
+public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<IngestionKeyValidationFilter.Config> {
+
+    private static final String X_INGESTION_KEY_HEADER = "X-INGESTION-KEY";
+    private static final String VALIDATED_SERVICE_ID_HEADER = "X-SERVICE-ID";
+    private static final String VALIDATED_PARSER_PROFILE_ID_HEADER = "X-PARSER-PROFILE-ID";
+
+    private final WebClient webClient;
+
+    public IngestionKeyValidationFilter(@Value("${logsmith.core.url:http://localhost:8081}") String coreBaseUrl) {
+        super(Config.class);
+        this.webClient = WebClient.builder()
+                .baseUrl(coreBaseUrl)
+                .build();
+    }
+
+    @Override
+    @NullMarked
+    public GatewayFilter apply(Config config) {
+        return (exchange, chain) -> {
+            ServerHttpRequest request = exchange.getRequest();
+
+            String ingestionKey = request.getHeaders().getFirst(X_INGESTION_KEY_HEADER);
+
+            if (ingestionKey == null || ingestionKey.isBlank()) {
+                return unauthorized(exchange, "Missing or empty X-INGESTION-KEY header");
+            }
+
+            return validateKey(ingestionKey)
+                    .flatMap(validationResult -> {
+                        if (validationResult == null) {
+                            return unauthorized(exchange, "Invalid or inactive ingestion key");
+                        }
+
+                        var requestBuilder = request.mutate()
+                                .header(VALIDATED_SERVICE_ID_HEADER, validationResult.serviceId().toString());
+                        if (validationResult.parserProfileId() != null) {
+                            requestBuilder.header(VALIDATED_PARSER_PROFILE_ID_HEADER, validationResult.parserProfileId().toString());
+                        }
+                        ServerHttpRequest modifiedRequest = requestBuilder.build();
+                        log.debug("Validated ingestion key for service ID: {}, parser profile ID: {}", validationResult.serviceId(), validationResult.parserProfileId());
+                        return chain.filter(exchange.mutate().request(modifiedRequest).build());
+                    })
+                    .onErrorResume(e -> {
+                        log.error("Error validating ingestion key", e);
+                        return unauthorized(exchange, "Ingestion key validation failed");
+                    });
+        };
+    }
+
+    private Mono<ValidationResult> validateKey(String ingestionKey) {
+        return webClient.get()
+                .uri("/internal/ingestion-keys/validate")
+                .header(X_INGESTION_KEY_HEADER, ingestionKey)
+                .retrieve()
+                .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(),
+                        response -> Mono.error(new RuntimeException("Validation failed")))
+                .bodyToMono(CoreValidationResponse.class)
+                .map(resp -> new ValidationResult(resp.serviceId(), resp.parserProfileId()));
+    }
+
+    private Mono<Void> unauthorized(ServerWebExchange exchange, String message) {
+        ServerHttpResponse response = exchange.getResponse();
+        response.setStatusCode(HttpStatus.UNAUTHORIZED);
+        response.getHeaders().add(HttpHeaders.CONTENT_TYPE, "text/plain");
+        return response.writeWith(Mono.just(response.bufferFactory().wrap(message.getBytes())));
+    }
+
+    public static class Config {
+        // SCG requires a config class in file
+    }
+
+    /** Matches core service GET /internal/ingestion-keys/validate response body. */
+    private record CoreValidationResponse(UUID tenantId, UUID serviceId, UUID parserProfileId) {}
+
+    private record ValidationResult(UUID serviceId, UUID parserProfileId) {}
+}

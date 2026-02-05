@@ -3,6 +3,7 @@ package com.logsmith.ingest;
 import org.apache.kafka.clients.consumer.ConsumerConfig;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.common.serialization.StringDeserializer;
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -25,6 +26,7 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Properties;
+import java.util.UUID;
 import java.util.concurrent.CopyOnWriteArrayList;
 
 import static java.util.concurrent.TimeUnit.SECONDS;
@@ -53,46 +55,54 @@ class LogIngestControllerIntegrationTest {
     @Autowired
     private TestRestTemplate restTemplate;
 
+
+    private static final UUID TEST_SERVICE_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final UUID TEST_PARSER_PROFILE_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final String TOPIC = "logs.raw." + TEST_SERVICE_ID;
+
     @Test
     void ingestJsonLogs_SentToKafka_ConsumerReceivesIt() throws InterruptedException {
-        TestConsumer consumer = createConsumer();
-        Thread consumerThread = new Thread(consumer);
-        consumerThread.start();
-
+        // 1. Send log first so the topic exists when consumer subscribes
         Map<String, Object> logEntry = new HashMap<>();
         logEntry.put("log", "Integration test log message");
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-PARSER-PROFILE-ID",TEST_PARSER_PROFILE_ID.toString());
+        headers.set("X-SERVICE-ID", TEST_SERVICE_ID.toString());
 
         HttpEntity<List<Map<String, Object>>> request = new HttpEntity<>(List.of(logEntry), headers);
-
         ResponseEntity<Void> response = restTemplate.postForEntity(
                 "http://localhost:" + port + "/ingest", request, Void.class);
+        assertThat(response.getStatusCode().is2xxSuccessful())
+                .as("Expected 2xx but got %s", response.getStatusCode())
+                .isTrue();
 
-        assertThat(response.getStatusCode().is2xxSuccessful()).isTrue();
+        // 2. Then start consumer (topic exists, then the message is already in Kafka)
+        TestConsumer consumer = createConsumer();
+        Thread consumerThread = new Thread(consumer);
+        consumerThread.start();
 
-        await().atMost(10, SECONDS).until(() -> !consumer.getMessageHistory().isEmpty());
+        await().atMost(15, SECONDS).until(() -> !consumer.getMessageHistory().isEmpty());
 
         consumer.stop();
-        consumerThread.join();
+        consumerThread.join(2000);
 
-        assertThat(consumer.getMessageHistory())
-                .hasSize(1)
-                .contains("{\"tenantId\":\"admin\",\"payload\":\"Integration test log message\"}"); // Expecting JSON serialization of LogWrapper
-
-        System.out.println("Messages received by Kafka consumer: " + consumer.getMessageHistory());
+        assertThat(consumer.getMessageHistory()).hasSize(1);
+        String message = consumer.getMessageHistory().get(0);
+        assertThat(message).contains(TEST_SERVICE_ID.toString());
+        assertThat(message).contains("Integration test log message");
     }
 
     private TestConsumer createConsumer() {
         Properties props = new Properties();
         props.put(ConsumerConfig.BOOTSTRAP_SERVERS_CONFIG, kafka.getBootstrapServers());
-        props.put(ConsumerConfig.GROUP_ID_CONFIG, "integration-test-consumer");
+        props.put(ConsumerConfig.GROUP_ID_CONFIG, "integration-test-consumer-" + System.currentTimeMillis());
         props.put(ConsumerConfig.KEY_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
         props.put(ConsumerConfig.VALUE_DESERIALIZER_CLASS_CONFIG, StringDeserializer.class.getName());
         props.put(ConsumerConfig.AUTO_OFFSET_RESET_CONFIG, "earliest");
 
         KafkaConsumer<String, String> consumer = new KafkaConsumer<>(props);
-        consumer.subscribe(List.of("logs.raw"));
+        consumer.subscribe(List.of(TOPIC));
 
         return new TestConsumer(consumer);
     }

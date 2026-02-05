@@ -12,11 +12,15 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.TimeUnit;
 
 @RestController
 @RequestMapping("/ingest")
 public class LogIngestController {
+
+    private static final String X_SERVICE_ID_HEADER = "X-SERVICE-ID";
+    private static final String X_PARSER_PROFILE_ID_HEADER = "X-PARSER-PROFILE-ID";
 
     private final KafkaTemplate<String, LogWrapper> kafkaTemplate;
     private final CircuitBreaker circuitBreaker;
@@ -31,7 +35,11 @@ public class LogIngestController {
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
-    public ResponseEntity<String> ingestJsonLogs(@RequestBody List<Map<String, Object>> logEntries) {
+    public ResponseEntity<String> ingestJsonLogs(
+            @RequestHeader(X_SERVICE_ID_HEADER) String serviceIdStr,
+            @RequestHeader(X_PARSER_PROFILE_ID_HEADER) String parserProfileIdStr,
+            @RequestBody List<Map<String, Object>> logEntries) {
+
         if (logEntries == null || logEntries.isEmpty()) {
             return ResponseEntity.badRequest().body("Log entries cannot be null or empty");
         }
@@ -47,8 +55,17 @@ public class LogIngestController {
             }
         }
 
+        final UUID serviceId;
+        final UUID parserProfileId;
+        try {
+            serviceId = UUID.fromString(serviceIdStr);
+            parserProfileId = UUID.fromString(parserProfileIdStr);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body("Invalid UUID in X-SERVICE-ID or X-PARSER-PROFILE-ID");
+        }
+
         List<LogWrapper> wrappers = logEntries.stream()
-                .map(entry -> new LogWrapper("admin", entry.get("log")))
+                .map(entry -> new LogWrapper(serviceId, parserProfileId, entry.get("log")))
                 .toList();
 
         return sendWithResilience(wrappers);
@@ -63,9 +80,10 @@ public class LogIngestController {
         long start = System.nanoTime();
         try {
             for (LogWrapper wrapper : wrappers) {
-                System.out.println("Sending to Kafka: " + wrapper.getPayload());
+                String topic = "logs.raw." + wrapper.getServiceId();
+                System.out.println("Sending to Kafka topic '" + topic + "': " + wrapper.getPayload());
                 Retry.decorateCheckedRunnable(retry, () ->
-                    kafkaTemplate.send("logs.raw", wrapper).get(5, TimeUnit.SECONDS)
+                    kafkaTemplate.send(topic, wrapper).get(5, TimeUnit.SECONDS)
                 ).run();
             }
 

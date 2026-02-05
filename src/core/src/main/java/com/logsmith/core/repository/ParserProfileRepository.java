@@ -1,7 +1,7 @@
 package com.logsmith.core.repository;
 
+import com.logsmith.core.entity.LogService;
 import com.logsmith.core.entity.ParserProfile;
-import com.logsmith.core.entity.Tenant;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.stereotype.Repository;
 
@@ -12,9 +12,9 @@ import java.util.UUID;
 @Repository
 public interface ParserProfileRepository extends JpaRepository<ParserProfile, UUID> {
 
-    List<ParserProfile> findByTenant(Tenant tenant);
+    List<ParserProfile> findByLogService(LogService logService);
 
-    Optional<ParserProfile> findByIdAndTenant(UUID id, Tenant tenant);
+    Optional<ParserProfile> findByIdAndLogService(UUID id, LogService logService);
 
-    boolean existsByNameAndTenant(String name, Tenant tenant);
+    boolean existsByNameAndLogService(String name, LogService logService);
 }

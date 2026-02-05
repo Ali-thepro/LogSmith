@@ -22,6 +22,9 @@ public enum ErrorCode {
     PARSER_PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "Parser profile not found"),
     PARSER_PROFILE_EXISTS(HttpStatus.CONFLICT, "Parser profile with this name already exists"),
     PARSER_PROFILE_VERSION_NOT_FOUND(HttpStatus.NOT_FOUND, "Parser profile version not found"),
+    INGESTION_KEY_NOT_FOUND(HttpStatus.NOT_FOUND, "Ingestion key not found"),
+    SERVICE_NOT_FOUND(HttpStatus.NOT_FOUND, "Service not found"),
+    SERVICE_EXISTS(HttpStatus.CONFLICT, "Service with this name already exists"),
 
     // Keycloak
     KEYCLOAK_ERROR(HttpStatus.SERVICE_UNAVAILABLE, "Identity service unavailable"),
