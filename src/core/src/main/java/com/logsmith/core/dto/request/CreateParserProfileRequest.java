@@ -8,11 +8,16 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.UUID;
+
 @Data
 @Builder
 @NoArgsConstructor
 @AllArgsConstructor
 public class CreateParserProfileRequest {
+
+    @NotNull(message = "Service ID is required")
+    private UUID serviceId;
 
     @NotBlank(message = "Name is required")
     private String name;

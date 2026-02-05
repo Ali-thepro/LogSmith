@@ -4,11 +4,13 @@ import com.logsmith.core.dto.request.CreateParserProfileRequest;
 import com.logsmith.core.dto.request.UpdateParserProfileRequest;
 import com.logsmith.core.dto.response.ParserProfileHistoryResponse;
 import com.logsmith.core.dto.response.ParserProfileResponse;
+import com.logsmith.core.entity.LogService;
 import com.logsmith.core.entity.ParserProfile;
 import com.logsmith.core.entity.ParserProfileHistory;
 import com.logsmith.core.entity.Tenant;
 import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
+import com.logsmith.core.repository.LogServiceRepository;
 import com.logsmith.core.repository.ParserProfileHistoryRepository;
 import com.logsmith.core.repository.ParserProfileRepository;
 import com.logsmith.core.repository.TenantRepository;
@@ -28,28 +30,27 @@ public class ParserProfileService {
 
     private final ParserProfileRepository parserProfileRepository;
     private final ParserProfileHistoryRepository parserProfileHistoryRepository;
-    private final TenantRepository tenantRepository;
+    private final LogServiceRepository logServiceRepository;
+    private final TenantService tenantService;
 
-    private Tenant getCurrentTenant() {
-        String keycloakOrgId = TenantContextHolder.getTenantId();
-        if (keycloakOrgId == null) {
-            throw new ApiException(ErrorCode.TENANT_NOT_FOUND, "No tenant associated with current user");
-        }
-        return tenantRepository.findByKeycloakOrgId(keycloakOrgId)
-                .orElseThrow(() -> new ApiException(ErrorCode.TENANT_NOT_FOUND));
-    }
+
 
     @Transactional
     public ParserProfileResponse createProfile(CreateParserProfileRequest request) {
-        Tenant tenant = getCurrentTenant();
+
+        Tenant tenant = tenantService.getCurrentTenantEntity();
         String currentUserEmail = TenantContextHolder.getEmail();
 
-        if (parserProfileRepository.existsByNameAndTenant(request.getName(), tenant)) {
+        // Get and validate log service belongs to current tenant
+        LogService logService = logServiceRepository.findByIdAndTenant(request.getServiceId(), tenant)
+                .orElseThrow(() -> new ApiException(ErrorCode.SERVICE_NOT_FOUND));
+
+        if (parserProfileRepository.existsByNameAndLogService(request.getName(), logService)) {
             throw new ApiException(ErrorCode.PARSER_PROFILE_EXISTS);
         }
 
         ParserProfile profile = ParserProfile.builder()
-                .tenant(tenant)
+                .logService(logService)
                 .name(request.getName())
                 .description(request.getDescription())
                 .parsingRules(request.getParsingRules())
@@ -61,7 +62,7 @@ public class ParserProfileService {
                 .build();
 
         profile = parserProfileRepository.save(profile);
-        log.info("Created parser profile: {} for tenant: {}", profile.getId(), tenant.getId());
+        log.info("Created parser profile: {} for log service: {}", profile.getId(), logService.getId());
 
 
         ParserProfileHistory history = ParserProfileHistory.fromProfile(profile, currentUserEmail);
@@ -73,33 +74,45 @@ public class ParserProfileService {
 
     @Transactional(readOnly = true)
     public List<ParserProfileResponse> getProfiles() {
-        Tenant tenant = getCurrentTenant();
+        Tenant tenant = tenantService.getCurrentTenantEntity();
 
-        return parserProfileRepository.findByTenant(tenant).stream()
+        // Get all log services for tenant, then get all parser profiles for those log services
+        return logServiceRepository.findByTenant(tenant).stream()
+                .flatMap(logService -> parserProfileRepository.findByLogService(logService).stream())
                 .map(ParserProfileResponse::fromEntity)
                 .toList();
     }
 
     @Transactional(readOnly = true)
     public ParserProfileResponse getProfileById(UUID profileId) {
-        Tenant tenant = getCurrentTenant();
+        Tenant tenant = tenantService.getCurrentTenantEntity();
 
-        ParserProfile profile = parserProfileRepository.findByIdAndTenant(profileId, tenant)
+        // Find profile and verify it belongs to a log service owned by current tenant
+        ParserProfile profile = parserProfileRepository.findById(profileId)
                 .orElseThrow(() -> new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND));
+
+        if (!profile.getLogService().getTenant().getId().equals(tenant.getId())) {
+            throw new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND);
+        }
 
         return ParserProfileResponse.fromEntity(profile);
     }
 
     @Transactional
     public ParserProfileResponse updateProfile(UUID profileId, UpdateParserProfileRequest request) {
-        Tenant tenant = getCurrentTenant();
+        Tenant tenant = tenantService.getCurrentTenantEntity();
         String currentUserEmail = TenantContextHolder.getEmail();
 
-        ParserProfile profile = parserProfileRepository.findByIdAndTenant(profileId, tenant)
+        // Find profile and verify it belongs to a log service owned by current tenant
+        ParserProfile profile = parserProfileRepository.findById(profileId)
                 .orElseThrow(() -> new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND));
 
+        if (!profile.getLogService().getTenant().getId().equals(tenant.getId())) {
+            throw new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND);
+        }
+
         if (request.getName() != null && !request.getName().equals(profile.getName())) {
-            if (parserProfileRepository.existsByNameAndTenant(request.getName(), tenant)) {
+            if (parserProfileRepository.existsByNameAndLogService(request.getName(), profile.getLogService())) {
                 throw new ApiException(ErrorCode.PARSER_PROFILE_EXISTS);
             }
         }
@@ -137,10 +150,15 @@ public class ParserProfileService {
 
     @Transactional
     public void deleteProfile(UUID profileId) {
-        Tenant tenant = getCurrentTenant();
+        Tenant tenant = tenantService.getCurrentTenantEntity();
 
-        ParserProfile profile = parserProfileRepository.findByIdAndTenant(profileId, tenant)
+        // Find profile and verify it belongs to a log service owned by current tenant
+        ParserProfile profile = parserProfileRepository.findById(profileId)
                 .orElseThrow(() -> new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND));
+
+        if (!profile.getLogService().getTenant().getId().equals(tenant.getId())) {
+            throw new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND);
+        }
 
         parserProfileRepository.delete(profile);
 
@@ -149,10 +167,15 @@ public class ParserProfileService {
 
     @Transactional(readOnly = true)
     public List<ParserProfileHistoryResponse> getProfileHistory(UUID profileId) {
-        Tenant tenant = getCurrentTenant();
+        Tenant tenant = tenantService.getCurrentTenantEntity();
 
-        ParserProfile profile = parserProfileRepository.findByIdAndTenant(profileId, tenant)
+        // Find profile and verify it belongs to a log service owned by current tenant
+        ParserProfile profile = parserProfileRepository.findById(profileId)
                 .orElseThrow(() -> new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND));
+
+        if (!profile.getLogService().getTenant().getId().equals(tenant.getId())) {
+            throw new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND);
+        }
 
         return parserProfileHistoryRepository.findByParserProfileOrderByVersionDesc(profile)
                 .stream()
@@ -162,11 +185,16 @@ public class ParserProfileService {
 
     @Transactional
     public ParserProfileResponse rollbackToVersion(UUID profileId, Integer targetVersion) {
-        Tenant tenant = getCurrentTenant();
+        Tenant tenant = tenantService.getCurrentTenantEntity();
         String currentUserEmail = TenantContextHolder.getEmail();
 
-        ParserProfile profile = parserProfileRepository.findByIdAndTenant(profileId, tenant)
+        // Find profile and verify it belongs to a log service owned by current tenant
+        ParserProfile profile = parserProfileRepository.findById(profileId)
                 .orElseThrow(() -> new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND));
+
+        if (!profile.getLogService().getTenant().getId().equals(tenant.getId())) {
+            throw new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND);
+        }
 
         ParserProfileHistory targetHistory = parserProfileHistoryRepository
                 .findByParserProfileAndVersion(profile, targetVersion)
