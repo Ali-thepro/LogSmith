@@ -127,6 +127,7 @@ public class WebhookService {
                 .email(event.email() != null ? event.email() : "unknown@unknown.com")
                 .firstName(event.firstName())
                 .lastName(event.lastName())
+                .displayName(event.firstName() + " " + event.lastName())
                 .build();
         user = userRepository.save(user);
         log.info("Created user from webhook: email={}, keycloakId={}",

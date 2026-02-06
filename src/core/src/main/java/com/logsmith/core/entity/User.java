@@ -31,14 +31,30 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     private String email;
 
-    @Column(name = "display_name")
+    @Column(name = "display_name", nullable = false)
     private String displayName;
 
-    @Column(name = "first_name")
+    @Column(name = "first_name", nullable = false)
     private String firstName;
 
-    @Column(name = "last_name")
+    @Column(name = "last_name", nullable = false)
     private String lastName;
+
+    public void setFirstName(String firstName) {
+        if (firstName == null || firstName.isEmpty()) {
+            this.firstName = firstName;
+        } else {
+            this.firstName = Character.toUpperCase(firstName.charAt(0)) + firstName.substring(1);
+        }
+    }
+
+    public void setLastName(String lastName) {
+        if (lastName == null || lastName.isEmpty()) {
+            this.lastName = lastName;
+        } else {
+            this.lastName = Character.toUpperCase(lastName.charAt(0)) + lastName.substring(1);
+        }
+    }
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(
