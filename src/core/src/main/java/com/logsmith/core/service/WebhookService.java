@@ -107,6 +107,7 @@ public class WebhookService {
         if (event.lastName() != null) {
             user.setLastName(event.lastName());
         }
+        user.setDisplayName(user.getFirstName() + " " + user.getLastName());
     }
 
     private Tenant createTenant(KeycloakSyncWebhookEvent event) {
