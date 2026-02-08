@@ -71,11 +71,18 @@ public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<I
         return webClient.get()
                 .uri("/internal/ingestion-keys/validate")
                 .header(X_INGESTION_KEY_HEADER, ingestionKey)
-                .retrieve()
-                .onStatus(status -> status.is4xxClientError() || status.is5xxServerError(),
-                        response -> Mono.error(new RuntimeException("Validation failed")))
-                .bodyToMono(CoreValidationResponse.class)
-                .map(resp -> new ValidationResult(resp.serviceId(), resp.parserProfileId()));
+                .exchangeToMono(response -> {
+                    if (response.statusCode().is2xxSuccessful()) {
+                        return response.bodyToMono(CoreValidationResponse.class)
+                                .map(resp -> new ValidationResult(resp.serviceId(), resp.parserProfileId()));
+                    }
+                    return response.bodyToMono(String.class)
+                            .defaultIfEmpty("")
+                            .flatMap(body -> {
+                                log.warn("Ingestion key validation failed: status={}, body={}", response.statusCode(), body);
+                                return Mono.error(new RuntimeException("Validation failed: " + response.statusCode() + (body.isBlank() ? "" : " " + body)));
+                            });
+                });
     }
 
     private Mono<Void> unauthorized(ServerWebExchange exchange, String message) {

@@ -1,16 +1,22 @@
-# Vector configuration for log shipping
+# Vector: read log files and POST to gateway /ingest.
+# Set INGESTION_KEY in .env; docker-compose passes it into the container.
 
 [sources.flog_logs]
 type = "file"
 include = ["/logs/flog.log"]
 read_from = "beginning"
 data_dir = "/var/lib/vector"
+# Merge multiline: new event = line starting with ISO timestamp; everything else = continuation.
+[sources.flog_logs.multiline]
+start_pattern = "^\\d{4}-\\d{2}-\\d{2}T"
+mode = "halt_before"
+condition_pattern = "^\\d{4}-\\d{2}-\\d{2}T"
+timeout_ms = 1000
 
-# Used to match Fluent Bit format (log field)
 [transforms.format_for_api]
 type = "remap"
 inputs = ["flog_logs"]
-source = '''.log = .message'''
+source = '''.log = .log || .message || ""'''
 
 [sinks.http_endpoint]
 type = "http"
@@ -23,5 +29,6 @@ batch.timeout_secs = 1
 
 method = "post"
 
-[sinks.http_endpoint.headers]
+[sinks.http_endpoint.request.headers]
 Content-Type = "application/json"
+X-INGESTION-KEY = "${INGESTION_KEY}"

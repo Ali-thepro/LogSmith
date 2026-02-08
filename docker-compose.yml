@@ -47,27 +47,33 @@ services:
     volumes:
       - ./logs:/logs
 
-  # fluent-bit:
-  #   image: fluent/fluent-bit:latest
-  #   ports:
-  #     - "24224:24224"
-  #   volumes:
-  #     - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf
-  #     - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
-  #     - ./logs:/logs
-  #   depends_on:
-  #     - flog
-
-  vector:
-    image: timberio/vector:latest-alpine
+  fluent-bit:
+    image: fluent/fluent-bit:latest-debug
+    entrypoint: []
     ports:
       - "8686:8686"
     volumes:
-      - ./shipper-configuration/vector.toml:/etc/vector/vector.toml:ro
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
       - ./logs:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY}
     depends_on:
       - flog
-    command: ["--config", "/etc/vector/vector.toml"]
+    command: ["/bin/sh", "-c", "sed \"s|$${INGESTION_KEY}|$$INGESTION_KEY|g\" /fluent-bit/etc/fluent-bit.conf > /tmp/fluent-bit.conf && exec /fluent-bit/bin/fluent-bit -c /tmp/fluent-bit.conf"]
+
+#  vector:
+#    image: timberio/vector:latest-alpine
+#    ports:
+#      - "8686:8686"
+#    volumes:
+#      - ./shipper-configuration/vector.toml:/etc/vector/vector.toml:ro
+#      - ./logs:/logs
+#    environment:
+#      INGESTION_KEY: ${INGESTION_KEY}
+#    depends_on:
+#      - flog
+#    command: ["--config", "/etc/vector/vector.toml"]
 
   postgres:
     image: postgres:18.1-alpine

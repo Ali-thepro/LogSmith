@@ -37,7 +37,7 @@ public class LogIngestController {
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> ingestJsonLogs(
             @RequestHeader(X_SERVICE_ID_HEADER) String serviceIdStr,
-            @RequestHeader(X_PARSER_PROFILE_ID_HEADER) String parserProfileIdStr,
+            @RequestHeader(value = X_PARSER_PROFILE_ID_HEADER, required = false) String parserProfileIdStr,
             @RequestBody List<Map<String, Object>> logEntries) {
 
         if (logEntries == null || logEntries.isEmpty()) {
@@ -59,13 +59,16 @@ public class LogIngestController {
         final UUID parserProfileId;
         try {
             serviceId = UUID.fromString(serviceIdStr);
-            parserProfileId = UUID.fromString(parserProfileIdStr);
+            parserProfileId = (parserProfileIdStr != null && !parserProfileIdStr.isBlank())
+                    ? UUID.fromString(parserProfileIdStr)
+                    : null;
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body("Invalid UUID in X-SERVICE-ID or X-PARSER-PROFILE-ID");
         }
 
+        final UUID profileId = parserProfileId;
         List<LogWrapper> wrappers = logEntries.stream()
-                .map(entry -> new LogWrapper(serviceId, parserProfileId, entry.get("log")))
+                .map(entry -> new LogWrapper(serviceId, profileId, entry.get("log")))
                 .toList();
 
         return sendWithResilience(wrappers);
