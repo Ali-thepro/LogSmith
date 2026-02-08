@@ -22,7 +22,11 @@ public class GatewayConfig {
     public RouteLocator routeLocator(RouteLocatorBuilder builder) {
         return builder.routes()
                 .route("core", r -> r
-                        .path("/api/users/**", "/api/auth/**", "/api/tenants/**", "/api/parser-profiles/**","/api/services/**")
+                        .path("/api/users/**", "/api/auth/**", "/api/tenants/**", "/api/parser-profiles/**", "/api/services/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri(CORE_SERVICE))
+                .route("core-internal", r -> r
+                        .path("/api/internal/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri(CORE_SERVICE))
                 .route("ingest", r -> r
