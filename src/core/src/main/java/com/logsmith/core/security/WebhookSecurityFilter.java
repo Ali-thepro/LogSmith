@@ -31,7 +31,7 @@ public class WebhookSecurityFilter extends OncePerRequestFilter {
     private static final String TIMESTAMP_HEADER = "X-Webhook-Timestamp";
     private static final long MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
 
-    @Value("${logsmith.webhook.secret:change-me}")
+    @Value("${logsmith.webhook.secret:dev-secret}")
     private String webhookSecret;
 
     @Override
