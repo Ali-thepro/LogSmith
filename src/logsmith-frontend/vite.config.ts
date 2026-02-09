@@ -27,7 +27,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['cobertura', 'text', 'json', 'html'],
       include: ['src/**/*.{ts,tsx}'],
-      exclude: ['src/**/*.d.ts', 'src/main.tsx', 'src/vite-env.d.ts', 'tests/**/*'],
+      exclude: ['src/**/*.d.ts', 'src/main.tsx', 'src/vite-env.d.ts', 'tests/**/*', 'src/types/**/*'],
     },
   },
 })

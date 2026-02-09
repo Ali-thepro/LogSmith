@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react'
 import { useForm, FormProvider } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { Loader2 } from 'lucide-react'
+import { Loader2, LogOut } from 'lucide-react'
 import { toast } from 'sonner'
 import { useAuth } from '@/hooks/useAuth'
 import { useAppDispatch } from '@/store'
@@ -17,7 +17,7 @@ import type { Tenant } from '@/types'
 
 export function ProfilePage() {
   const dispatch = useAppDispatch()
-  const { user } = useAuth()
+  const { user, logOut } = useAuth()
   const [userTenants, setUserTenants] = useState<Tenant[]>([])
   const [tenantsLoading, setTenantsLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -186,6 +186,20 @@ export function ProfilePage() {
               ))}
             </ul>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Sign Out */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Session</CardTitle>
+          <CardDescription>Sign out of your account</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button variant="destructive" onClick={logOut} className="gap-2">
+            <LogOut className="h-4 w-4" />
+            Sign Out
+          </Button>
         </CardContent>
       </Card>
     </div>
