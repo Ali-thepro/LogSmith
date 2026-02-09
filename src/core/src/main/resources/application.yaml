@@ -37,3 +37,9 @@ keycloak:
 logsmith:
   webhook:
     secret: ${WEBHOOK_SECRET:dev-secret}
+  storage:
+    bucket: ${LOGSMITH_STORAGE_BUCKET:logsmith-archives}
+    endpoint: ${MINIO_ENDPOINT:http://localhost:9002}
+    region: ${MINIO_REGION:us-east-1}
+    access-key: ${MINIO_ACCESS_KEY:logsmith}
+    secret-key: ${MINIO_SECRET_KEY:logsmith}
