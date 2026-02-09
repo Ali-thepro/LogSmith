@@ -5,14 +5,12 @@ export interface UserState {
   data: User | null
   status: 'idle' | 'loading' | 'succeeded' | 'failed'
   error: string | null
-  tokenExpiry: number | null
 }
 
 const initialState: UserState = {
   data: null,
   status: 'idle',
   error: null,
-  tokenExpiry: null,
 }
 
 export const fetchCurrentUser = createAsyncThunk(

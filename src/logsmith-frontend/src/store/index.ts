@@ -13,7 +13,6 @@ import {
 import storage from 'redux-persist/lib/storage'
 
 import userReducer from './slices/userSlice'
-import { authTransform } from './transforms/authTransform'
 import tenantReducer from './slices/tenantSlice'
 
 const rootReducer = combineReducers({
@@ -28,7 +27,6 @@ const persistConfig: PersistConfig<RootReducerState> = {
   version: 1,
   storage,
   whitelist: ['tenant', 'user'],
-  transforms: [authTransform],
 }
 
 const persistedReducer = persistReducer(persistConfig, rootReducer)
