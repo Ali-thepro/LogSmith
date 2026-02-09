@@ -33,3 +33,7 @@ keycloak:
     client-id: admin-cli
     username: admin
     password: admin
+
+logsmith:
+  webhook:
+    secret: ${WEBHOOK_SECRET:dev-secret}

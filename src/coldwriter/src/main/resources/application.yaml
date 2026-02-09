@@ -5,8 +5,6 @@ server:
   port: 8083
 
 logsmith:
-  webhook:
-    secret: ${WEBHOOK_SECRET:dev-secret}
   storage:
     bucket: ${LOGSMITH_STORAGE_BUCKET:logsmith-archives}
     endpoint: ${MINIO_ENDPOINT:http://localhost:9002}
