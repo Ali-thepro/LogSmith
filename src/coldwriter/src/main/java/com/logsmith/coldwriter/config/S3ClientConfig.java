@@ -1,4 +1,4 @@
-package com.logsmith.coldwriter.Config;
+package com.logsmith.coldwriter.config;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;

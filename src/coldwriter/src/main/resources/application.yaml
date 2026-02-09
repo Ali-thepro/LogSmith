@@ -1,6 +1,17 @@
 spring:
   application:
     name: coldwriter
+  kafka:
+    consumer:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+      group-id: coldwriter-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+      properties:
+        spring.json.trusted.packages: com.logsmith.coldwriter
+        spring.json.value.default.type: com.logsmith.coldwriter.dto.LogMessage
+
+
 server:
   port: 8083
 
