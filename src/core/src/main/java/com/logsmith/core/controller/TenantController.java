@@ -1,5 +1,6 @@
 package com.logsmith.core.controller;
 
+import com.logsmith.core.dto.request.CreateTenantRequest;
 import com.logsmith.core.dto.request.InviteUserRequest;
 import com.logsmith.core.dto.request.UpdateTenantRequest;
 import com.logsmith.core.dto.response.InvitationResponse;
@@ -8,6 +9,7 @@ import com.logsmith.core.service.TenantService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -21,6 +23,13 @@ import java.util.UUID;
 public class TenantController {
 
     private final TenantService tenantService;
+
+    @PostMapping
+    public ResponseEntity<TenantResponse> createTenant(@Valid @RequestBody CreateTenantRequest request) {
+        log.info("Creating new tenant: {}", request.getName());
+        TenantResponse response = tenantService.createTenant(request);
+        return ResponseEntity.status(HttpStatus.CREATED).body(response);
+    }
 
     @GetMapping("/current")
     public ResponseEntity<TenantResponse> getCurrentTenant() {

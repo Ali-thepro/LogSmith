@@ -1,0 +1,82 @@
+import {
+  LayoutDashboard,
+  ScrollText,
+  Settings,
+  Users,
+  User,
+  type LucideIcon,
+} from 'lucide-react'
+
+export interface RouteEntry {
+  path: string
+  label: string
+  icon: LucideIcon
+  keywords?: string[]
+  shortcut?: string
+  group: 'Navigation' | 'Settings'
+  children?: RouteEntry[]
+}
+
+export interface FlatRouteEntry extends RouteEntry {
+  parentLabel?: string
+  parentPath?: string
+}
+
+export const routeRegistry: RouteEntry[] = [
+  {
+    path: '/',
+    label: 'Dashboard',
+    icon: LayoutDashboard,
+    group: 'Navigation',
+    keywords: ['home', 'overview'],
+  },
+  {
+    path: '/logs',
+    label: 'Logs',
+    icon: ScrollText,
+    group: 'Navigation',
+    keywords: ['entries', 'log'],
+  },
+  {
+    path: '/settings',
+    label: 'Settings',
+    icon: Settings,
+    group: 'Settings',
+    children: [
+      {
+        path: '/settings/general',
+        label: 'General',
+        icon: Settings,
+        group: 'Settings',
+        keywords: ['organization', 'org'],
+      },
+      {
+        path: '/settings/team',
+        label: 'Team',
+        icon: Users,
+        group: 'Settings',
+        keywords: ['members', 'invite'],
+      },
+      {
+        path: '/settings/profile',
+        label: 'Profile',
+        icon: User,
+        group: 'Settings',
+        keywords: ['account', 'user'],
+      },
+    ],
+  },
+]
+
+export function flattenRoutes(routes: RouteEntry[], parent?: RouteEntry): FlatRouteEntry[] {
+  return routes.flatMap((route) => {
+    if (route.children) {
+      return flattenRoutes(route.children, route)
+    }
+    return [{
+      ...route,
+      parentLabel: parent?.label,
+      parentPath: parent?.path,
+    }]
+  })
+}
