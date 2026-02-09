@@ -79,7 +79,6 @@ const tenantSlice = createSlice({
       })
       .addCase(fetchUserTenants.fulfilled, (state, action) => {
         const tenants = action.payload
-        // Auto-select first tenant if none selected
         const currentTenant = state.currentTenant ?? tenants[0] ?? null
         return {
           ...state,

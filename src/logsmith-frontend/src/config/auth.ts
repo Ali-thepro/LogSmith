@@ -11,7 +11,6 @@ export const authConfig: TAuthConfig = {
   redirectUri: typeof window !== 'undefined' ? window.location.origin : '',
   scope: 'openid profile email roles organization:*',
 
-  // Token management
   storage: 'local',
   decodeToken: true,
   autoLogin: false,
