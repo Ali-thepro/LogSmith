@@ -1,0 +1,61 @@
+image: node:22.20.0
+
+
+stages:
+  - lint
+  - check-types
+  - build
+  - test
+
+variables:
+  SERVICE_DIR: "src/logsmith-frontend"
+
+cache:
+  key: ${CI_PROJECT_NAME}
+  paths:
+    - src/logsmith-frontend/node_modules/
+
+before_script:
+  - cd ${SERVICE_DIR}
+  - npm install
+
+lint:
+  stage: lint
+  script:
+    - npm run lint
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
+
+check-types:
+  stage: check-types
+  script:
+    - npm run check-types
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
+
+build:
+  stage: build
+  script:
+    - npm run build
+    - test -d dist
+    - test -f dist/index.html
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
+
+test:
+  stage: test
+  script:
+    - npm run test:coverage
+  coverage: '/All files[^|]*\|\s*([\d.]+)\s*%?/'
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - ${SERVICE_DIR}/coverage/
+    reports:
+      junit: ${SERVICE_DIR}/coverage/junit.xml
+      coverage_report:
+        coverage_format: cobertura
+        path: ${SERVICE_DIR}/coverage/cobertura-coverage.xml
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'

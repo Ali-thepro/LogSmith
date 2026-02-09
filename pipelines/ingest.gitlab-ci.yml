@@ -3,16 +3,11 @@ stages:
   - test
   - report
 
-# =============================================================================
-# Variables & Caching
-# =============================================================================
 variables:
-  # Redirect Gradle user home INTO the service directory for proper caching
   GRADLE_USER_HOME: "${CI_PROJECT_DIR}/src/ingest/.gradle-home"
   GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.caching=true -Dorg.gradle.configuration-cache=true"
   SERVICE_DIR: "src/ingest"
 
-# Cache configuration for Gradle (independent project)
 cache:
   - key: "gradle-ingest-deps-v1"
     paths:

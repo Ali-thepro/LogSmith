@@ -54,5 +54,63 @@
       fi
 
       echo "Coverage: $COVERAGE_PERCENT%"
-  # This regex extracts the final percentage for GitLab
   coverage: '/Coverage: (\d+\.?\d*)%/'
+
+
+.frontend_coverage:
+  stage: report
+  image: alpine:latest
+  before_script:
+    - apk add --no-cache jq curl bc
+  script:
+    - |
+      # Download artifacts first
+      echo "Fetching child pipeline ID for $PIPELINE_NAME"
+      CHILD_ID=$(curl --header "PRIVATE-TOKEN: $GITLAB_API_TOKEN" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/pipelines/$CI_PIPELINE_ID/bridges" | \
+        jq -r --arg name "$PIPELINE_NAME" '.[] | select(.name==$name) | .downstream_pipeline.id')
+
+      if [ -z "$CHILD_ID" ]; then
+        echo "No child pipeline found for $PIPELINE_NAME"
+        exit 1
+      fi
+
+      echo "Fetching jobs for child pipeline $CHILD_ID"
+      curl --header "PRIVATE-TOKEN: $GITLAB_API_TOKEN" \
+        "$CI_API_V4_URL/projects/$CI_PROJECT_ID/pipelines/$CHILD_ID/jobs" | \
+        jq -r '.[] | select(.status=="success") | .id' > job_ids.txt
+
+      mkdir -p artifacts
+      while IFS= read -r job_id; do
+        echo "Downloading artifacts for job $job_id"
+        curl --header "PRIVATE-TOKEN: $GITLAB_API_TOKEN" \
+          --fail \
+          "$CI_API_V4_URL/projects/$CI_PROJECT_ID/jobs/$job_id/artifacts" \
+          --output artifact_${job_id}.zip || continue
+
+        unzip -qo artifact_${job_id}.zip -d artifacts/ || echo "Failed to extract artifact_${job_id}.zip"
+      done < job_ids.txt
+    - |
+      # Process coverage
+      echo "Looking for cobertura-coverage.xml file..."
+      COBERTURA_FILE=$(find ./artifacts -name 'cobertura-coverage.xml' -type f | head -n 1)
+
+      if [ -z "$COBERTURA_FILE" ]; then
+        echo "No cobertura-coverage.xml file found in artifacts!"
+        find ./artifacts -type f
+        exit 1
+      fi
+
+      echo "Processing coverage from $COBERTURA_FILE"
+      COVERAGE_DECIMAL=$(grep -m1 '<coverage' "$COBERTURA_FILE" | awk -F'line-rate="' '{print $2}' | awk -F'"' '{print $1}')
+
+      if [ -z "$COVERAGE_DECIMAL" ]; then
+        echo "Failed to extract line-rate from coverage report!"
+        echo "Content of coverage file:"
+        cat "$COBERTURA_FILE"
+        exit 1
+      fi
+
+      COVERAGE_PERCENT=$(awk -v coverage="$COVERAGE_DECIMAL" 'BEGIN {printf "%.2f%%", coverage * 100}')
+      echo "Coverage: $COVERAGE_PERCENT"
+  coverage: '/Coverage: (\d+\.\d+)%/'

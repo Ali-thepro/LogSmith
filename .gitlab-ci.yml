@@ -43,3 +43,13 @@ ingest:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - src/ingest/**/*
+
+frontend:
+  stage: trigger
+  trigger:
+    include: pipelines/frontend.gitlab-ci.yml
+    strategy: depend
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/logsmith-frontend/**/*
