@@ -1,5 +1,6 @@
 package com.logsmith.core.service;
 
+import com.logsmith.core.dto.request.CreateTenantRequest;
 import com.logsmith.core.dto.request.InviteUserRequest;
 import com.logsmith.core.dto.request.UpdateTenantRequest;
 import com.logsmith.core.dto.response.InvitationResponse;
@@ -17,18 +18,92 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.text.Normalizer;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import java.util.regex.Pattern;
 
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class TenantService {
 
+    private static final Pattern NONLATIN = Pattern.compile("[^\\w-]");
+    private static final Pattern WHITESPACE = Pattern.compile("\\s");
+
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
     private final KeycloakOrganizationService keycloakOrganizationService;
+
+    @Transactional
+    public TenantResponse createTenant(CreateTenantRequest request) {
+        log.info("Creating new tenant: {}", request.getName());
+
+        String tenantAlias = generateAlias(request.getName());
+
+        if (tenantRepository.existsByAlias(tenantAlias)) {
+            throw new ApiException(ErrorCode.TENANT_EXISTS, "Tenant already exists: " + tenantAlias);
+        }
+
+        String currentUserId = TenantContextHolder.getUserId();
+        User currentUser = userRepository.findByKeycloakId(currentUserId)
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND, "Current user not found"));
+
+        String keycloakOrgId = null;
+
+        try {
+            keycloakOrgId = keycloakOrganizationService.createOrganization(
+                    request.getName(),
+                    tenantAlias,
+                    request.getDomains()
+            );
+
+            keycloakOrganizationService.addMember(keycloakOrgId, currentUserId);
+
+            Tenant tenant = Tenant.builder()
+                    .keycloakOrgId(keycloakOrgId)
+                    .name(request.getName())
+                    .alias(tenantAlias)
+                    .domains(request.getDomains() != null ? new ArrayList<>(request.getDomains()) : new ArrayList<>())
+                    .build();
+            tenant = tenantRepository.save(tenant);
+
+            currentUser.addTenant(tenant);
+            userRepository.save(currentUser);
+
+            log.info("Created tenant: {} with alias: {}", tenant.getId(), tenantAlias);
+
+            return TenantResponse.fromEntity(tenant);
+
+        } catch (ApiException e) {
+            rollbackKeycloakOrganization(keycloakOrgId);
+            throw e;
+        } catch (Exception e) {
+            log.error("Failed to create tenant: {}", request.getName(), e);
+            rollbackKeycloakOrganization(keycloakOrgId);
+            throw new ApiException(ErrorCode.INTERNAL_ERROR, "Failed to create tenant");
+        }
+    }
+
+    private void rollbackKeycloakOrganization(String orgId) {
+        if (orgId != null) {
+            try {
+                keycloakOrganizationService.deleteOrganization(orgId);
+            } catch (Exception ignored) {
+                log.warn("Failed to rollback Keycloak organization: {}", orgId);
+            }
+        }
+    }
+
+    private String generateAlias(String name) {
+        String nowhitespace = WHITESPACE.matcher(name).replaceAll("-");
+        String normalized = Normalizer.normalize(nowhitespace, Normalizer.Form.NFD);
+        String slug = NONLATIN.matcher(normalized).replaceAll("");
+        return slug.toLowerCase(Locale.ENGLISH).replaceAll("-+", "-").replaceAll("^-|-$", "");
+    }
+
 
     @Transactional(readOnly = true)
     public TenantResponse getCurrentTenant() {
