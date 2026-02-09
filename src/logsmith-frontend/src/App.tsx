@@ -15,8 +15,6 @@ import { ThemeShortcuts } from '@/components/theme/ThemeShortcuts'
 import { useEffect } from 'react'
 
 
-
-
 function App() {
   const { isAuthenticated, error } = useAuth()
   const navigate = useNavigate()

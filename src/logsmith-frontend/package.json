@@ -12,7 +12,7 @@
     "check-types": "tsc --noEmit",
     "test": "vitest",
     "test:run": "vitest run",
-    "test:coverage": "vitest run --coverage"
+    "test:coverage": "vitest run --coverage --reporter=default --reporter=junit --outputFile=./coverage/junit.xml"
   },
   "dependencies": {
     "@hookform/resolvers": "^5.2.2",

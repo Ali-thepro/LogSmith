@@ -33,3 +33,14 @@ ingest-coverage:
 #     - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
 #       changes:
 #         - src/gateway/**/*
+
+frontend-coverage:
+  extends: .frontend_coverage
+  variables:
+    PIPELINE_NAME: "frontend"
+  needs:
+    - frontend
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/logsmith-frontend/**/*
