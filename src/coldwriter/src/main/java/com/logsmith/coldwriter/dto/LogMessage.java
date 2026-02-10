@@ -13,8 +13,8 @@ import lombok.Setter;
 @NoArgsConstructor
 public class LogMessage {
     // Matches the shape of ingest's LogWrapper to deserialize Kafka messages.
+    private UUID tenantId;
     private UUID serviceId;
     private UUID parserProfileId;
     private Object payload;
-
 }

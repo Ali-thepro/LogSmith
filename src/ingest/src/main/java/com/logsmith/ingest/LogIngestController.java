@@ -21,6 +21,7 @@ public class LogIngestController {
 
     private static final String X_SERVICE_ID_HEADER = "X-SERVICE-ID";
     private static final String X_PARSER_PROFILE_ID_HEADER = "X-PARSER-PROFILE-ID";
+    private static final String X_TENANT_ID_HEADER = "X-TENANT-ID";
 
     private final KafkaTemplate<String, LogWrapper> kafkaTemplate;
     private final CircuitBreaker circuitBreaker;
@@ -36,6 +37,7 @@ public class LogIngestController {
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<String> ingestJsonLogs(
+            @RequestHeader(X_TENANT_ID_HEADER) String tenantIdStr,
             @RequestHeader(X_SERVICE_ID_HEADER) String serviceIdStr,
             @RequestHeader(value = X_PARSER_PROFILE_ID_HEADER, required = false) String parserProfileIdStr,
             @RequestBody List<Map<String, Object>> logEntries) {
@@ -55,20 +57,22 @@ public class LogIngestController {
             }
         }
 
+        final UUID tenantId;
         final UUID serviceId;
         final UUID parserProfileId;
         try {
+            tenantId = UUID.fromString(tenantIdStr);
             serviceId = UUID.fromString(serviceIdStr);
             parserProfileId = (parserProfileIdStr != null && !parserProfileIdStr.isBlank())
                     ? UUID.fromString(parserProfileIdStr)
                     : null;
         } catch (IllegalArgumentException e) {
-            return ResponseEntity.badRequest().body("Invalid UUID in X-SERVICE-ID or X-PARSER-PROFILE-ID");
+            return ResponseEntity.badRequest().body("Invalid UUID in X-TENANT-ID, X-SERVICE-ID or X-PARSER-PROFILE-ID");
         }
 
         final UUID profileId = parserProfileId;
         List<LogWrapper> wrappers = logEntries.stream()
-                .map(entry -> new LogWrapper(serviceId, profileId, entry.get("log")))
+                .map(entry -> new LogWrapper(tenantId, serviceId, profileId, entry.get("log")))
                 .toList();
 
         return sendWithResilience(wrappers);

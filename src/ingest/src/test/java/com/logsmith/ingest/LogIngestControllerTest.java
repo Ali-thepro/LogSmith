@@ -28,8 +28,10 @@ import static org.mockito.Mockito.*;
 @ExtendWith(MockitoExtension.class)
 class LogIngestControllerTest {
 
+    private static final UUID TENANT_ID = UUID.randomUUID();
     private static final UUID SERVICE_ID = UUID.randomUUID();
     private static final UUID PARSER_PROFILE_ID = UUID.randomUUID();
+    private static final String TENANT_ID_STR = TENANT_ID.toString();
     private static final String SERVICE_ID_STR = SERVICE_ID.toString();
     private static final String PARSER_PROFILE_ID_STR = PARSER_PROFILE_ID.toString();
 
@@ -71,14 +73,14 @@ class LogIngestControllerTest {
         Map<String, Object> logEntry = new HashMap<>();
         logEntry.put("log", jsonLogMessage);
         List<Map<String, Object>> logs = Collections.singletonList(logEntry);
-        controller.ingestJsonLogs(SERVICE_ID_STR, PARSER_PROFILE_ID_STR, logs);
+        controller.ingestJsonLogs(TENANT_ID_STR, SERVICE_ID_STR, PARSER_PROFILE_ID_STR, logs);
 
         verify(kafkaTemplate, times(1)).send(eq("logs.raw." + SERVICE_ID.toString()), any(LogWrapper.class));
     }
 
     @Test
     void ingestJsonLogs_invalidServiceId_returns400() {
-        var response = controller.ingestJsonLogs("invalid-uuid", PARSER_PROFILE_ID_STR, Collections.singletonList(Map.of("log", "msg")));
+        var response = controller.ingestJsonLogs(TENANT_ID_STR, "invalid-uuid", PARSER_PROFILE_ID_STR, Collections.singletonList(Map.of("log", "msg")));
 
         assertEquals(400, response.getStatusCode().value());
         verify(kafkaTemplate, never()).send(any(), any());
@@ -86,7 +88,7 @@ class LogIngestControllerTest {
 
     @Test
     void ingestJsonLogs_emptyList_returns400() {
-        var response = controller.ingestJsonLogs(SERVICE_ID_STR, PARSER_PROFILE_ID_STR, Collections.emptyList());
+        var response = controller.ingestJsonLogs(TENANT_ID_STR, SERVICE_ID_STR, PARSER_PROFILE_ID_STR, Collections.emptyList());
 
         assertEquals(400, response.getStatusCode().value());
         assertTrue(response.getBody().contains("cannot be null or empty"));
@@ -98,7 +100,7 @@ class LogIngestControllerTest {
         Map<String, Object> entry = new HashMap<>();
         entry.put("other", "value");
 
-        var response = controller.ingestJsonLogs(SERVICE_ID_STR, PARSER_PROFILE_ID_STR, Collections.singletonList(entry));
+        var response = controller.ingestJsonLogs(TENANT_ID_STR, SERVICE_ID_STR, PARSER_PROFILE_ID_STR, Collections.singletonList(entry));
 
         assertEquals(400, response.getStatusCode().value());
         assertTrue(response.getBody().contains("missing required 'log' field"));
@@ -110,7 +112,7 @@ class LogIngestControllerTest {
         Map<String, Object> entry = new HashMap<>();
         entry.put("log", "   ");
 
-        var response = controller.ingestJsonLogs(SERVICE_ID_STR, PARSER_PROFILE_ID_STR, Collections.singletonList(entry));
+        var response = controller.ingestJsonLogs(TENANT_ID_STR, SERVICE_ID_STR, PARSER_PROFILE_ID_STR, Collections.singletonList(entry));
 
         assertEquals(400, response.getStatusCode().value());
         assertTrue(response.getBody().contains("invalid or empty"));
