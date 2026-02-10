@@ -87,7 +87,7 @@ public class LogIngestController {
         long start = System.nanoTime();
         try {
             for (LogWrapper wrapper : wrappers) {
-                String topic = "logs.raw." + wrapper.getServiceId();
+                String topic = "logs.raw." + wrapper.getTenantId() + "." + wrapper.getServiceId();;
                 System.out.println("Sending to Kafka topic '" + topic + "': " + wrapper.getPayload());
                 Retry.decorateCheckedRunnable(retry, () ->
                     kafkaTemplate.send(topic, wrapper).get(5, TimeUnit.SECONDS)
