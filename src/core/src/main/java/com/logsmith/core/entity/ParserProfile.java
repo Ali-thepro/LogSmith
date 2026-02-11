@@ -20,8 +20,8 @@ import org.hibernate.type.SqlTypes;
 @AllArgsConstructor
 public class ParserProfile extends BaseEntity {
     //https://www.baeldung.com/hibernate-lazy-eager-loading
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "service_id", nullable = false)
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "service_id", nullable = false, unique = true)
     @OnDelete(action = OnDeleteAction.CASCADE)
     private LogService logService;
 
