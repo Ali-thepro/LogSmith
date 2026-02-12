@@ -1,0 +1,13 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://localhost:8180/realms/logsmith
+          jwk-set-uri: http://keycloak:8080/realms/logsmith/protocol/openid-connect/certs
+
+logsmith:
+  core:
+    url: http://core:8081
+  ingest:
+    url: http://ingest:8082
