@@ -64,6 +64,80 @@ class ParserProfileServiceTest extends BaseUnitTest {
         createRequest = createTestCreateRequest(testLogService.getId());
     }
 
+    @Nested
+    @DisplayName("createProfile()")
+    class CreateProfileTests {
+
+        @Test
+        @DisplayName("should create parser profile successfully")
+        void createProfile_Success_CreatesProfile() {
+            // Given
+            ParserProfile savedProfile = createTestParserProfile(testLogService);
+            ParserProfileHistory savedHistory = createTestHistory(savedProfile);
+
+            when(tenantService.getCurrentTenantEntity()).thenReturn(testTenant);
+            when(logServiceRepository.findByIdAndTenant(createRequest.getServiceId(), testTenant)).thenReturn(Optional.of(testLogService));
+            when(parserProfileRepository.existsByLogService(testLogService)).thenReturn(false);
+            when(parserProfileRepository.save(any(ParserProfile.class))).thenReturn(savedProfile);
+            when(parserProfileHistoryRepository.save(any(ParserProfileHistory.class))).thenReturn(savedHistory);
+
+            // When
+            ParserProfileResponse response = parserProfileService.createProfile(createRequest);
+
+            // Then
+            assertThat(response).isNotNull();
+            assertThat(response.getId()).isEqualTo(savedProfile.getId());
+            assertThat(response.getName()).isEqualTo(createRequest.getName());
+            assertThat(response.getServiceId()).isEqualTo(testLogService.getId());
+            assertThat(response.getFormat()).isEqualTo(createRequest.getFormat());
+            assertThat(response.getVersion()).isEqualTo(1);
+
+            ArgumentCaptor<ParserProfile> profileCaptor = ArgumentCaptor.forClass(ParserProfile.class);
+            verify(parserProfileRepository).save(profileCaptor.capture());
+            ParserProfile capturedProfile = profileCaptor.getValue();
+            assertThat(capturedProfile.getName()).isEqualTo(createRequest.getName());
+            assertThat(capturedProfile.getLogService()).isEqualTo(testLogService);
+            verify(parserProfileHistoryRepository).save(any(ParserProfileHistory.class));
+        }
+
+        @Test
+        @DisplayName("should throw exception when log service not found")
+        void createProfile_ServiceNotFound_ThrowsApiException() {
+            // Given
+            when(tenantService.getCurrentTenantEntity()).thenReturn(testTenant);
+            when(logServiceRepository.findByIdAndTenant(createRequest.getServiceId(), testTenant)).thenReturn(Optional.empty());
+
+            // When/Then
+            assertThatThrownBy(() -> parserProfileService.createProfile(createRequest))
+                    .isInstanceOf(ApiException.class)
+                    .satisfies(ex -> {
+                        ApiException apiEx = (ApiException) ex;
+                        assertThat(apiEx.getErrorCode()).isEqualTo(ErrorCode.SERVICE_NOT_FOUND);
+                    });
+
+            verify(parserProfileRepository, never()).save(any());
+        }
+
+        @Test
+        @DisplayName("should throw exception when parser profile already exists for log service")
+        void createProfile_ProfileExists_ThrowsApiException() {
+            // Given
+            when(tenantService.getCurrentTenantEntity()).thenReturn(testTenant);
+            when(logServiceRepository.findByIdAndTenant(createRequest.getServiceId(), testTenant)).thenReturn(Optional.of(testLogService));
+            when(parserProfileRepository.existsByLogService(testLogService)).thenReturn(true);
+
+            // When/Then
+            assertThatThrownBy(() -> parserProfileService.createProfile(createRequest))
+                    .isInstanceOf(ApiException.class)
+                    .satisfies(ex -> {
+                        ApiException apiEx = (ApiException) ex;
+                        assertThat(apiEx.getErrorCode()).isEqualTo(ErrorCode.PARSER_PROFILE_EXISTS);
+                    });
+
+            verify(parserProfileRepository, never()).save(any());
+        }
+    }
+
     // Helper methods
     private Tenant createTestTenant() {
         Tenant tenant = Tenant.builder()
