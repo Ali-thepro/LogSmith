@@ -108,5 +108,11 @@ end-to-end-tests:
     - docker compose -f docker-compose-ci.yml --profile test run --rm playwright
   after_script:
     - docker compose -f docker-compose-ci.yml --profile test down -v --remove-orphans
+  artifacts:
+    when: always
+    reports:
+      junit: src/logsmith-e2e/reports/**/*.xml
+    paths:
+      - src/logsmith-e2e/reports/**/*.xml
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
