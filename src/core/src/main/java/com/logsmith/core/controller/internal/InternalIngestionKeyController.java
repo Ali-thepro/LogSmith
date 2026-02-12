@@ -11,7 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/internal/ingestion-keys")
 @RequiredArgsConstructor
-public class IngestionKeyController {
+public class InternalIngestionKeyController {
 
     private static final String INGESTION_KEY_HEADER = "X-INGESTION-KEY";
     private final IngestionKeyService ingestionKeyService;

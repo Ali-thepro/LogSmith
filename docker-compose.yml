@@ -31,7 +31,8 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
       - ./data:/var/lib/kafka/data
-
+    networks:
+      - logsmith
 
   kafdrop:
     image: obsidiandynamics/kafdrop
@@ -41,16 +42,19 @@ services:
       KAFKA_BROKERCONNECT: "kafka:29092"
     depends_on:
       - "kafka"
+    networks:
+      - logsmith
 
   flog:
     image: mingrammer/flog
-    command: ["-f", "json", "-o", "/logs/flog.log", "-t", "log", "-w", "-n", "10"]
+    command: ["-f", "json", "-o", "/logs/flog.log", "-t", "log", "-w", "-n", "20", "-d", "2s"]
     volumes:
       - ./logs:/logs
+    networks:
+      - logsmith
 
   fluent-bit:
-    image: fluent/fluent-bit:latest-debug
-    entrypoint: []
+    image: fluent/fluent-bit:latest
     ports:
       - "8686:8686"
     volumes:
@@ -61,7 +65,8 @@ services:
       INGESTION_KEY: ${INGESTION_KEY}
     depends_on:
       - flog
-    command: ["/bin/sh", "-c", "sed \"s|$${INGESTION_KEY}|$$INGESTION_KEY|g\" /fluent-bit/etc/fluent-bit.conf > /tmp/fluent-bit.conf && exec /fluent-bit/bin/fluent-bit -c /tmp/fluent-bit.conf"]
+    networks:
+      - logsmith
 
 #  vector:
 #    image: timberio/vector:latest-alpine
@@ -75,6 +80,8 @@ services:
 #    depends_on:
 #      - flog
 #    command: ["--config", "/etc/vector/vector.toml"]
+#    network:
+#      - logsmith
 
   postgres:
     image: postgres:18.1-alpine
@@ -102,8 +109,8 @@ services:
     ports:
       - "5050:80"
     environment:
-      PGADMIN_DEFAULT_EMAIL: ${PGADMIN_DEFAULT_EMAIL:-pgadmin4@pgadmin.org}
-      PGADMIN_DEFAULT_PASSWORD: ${PGADMIN_DEFAULT_PASSWORD:-admin}
+      PGADMIN_DEFAULT_EMAIL: pgadmin4@pgadmin.org
+      PGADMIN_DEFAULT_PASSWORD: admin
       PGADMIN_CONFIG_SERVER_MODE: 'False'
     volumes:
       - pgadmin:/var/lib/pgadmin
@@ -118,8 +125,8 @@ services:
       - "9002:9000"
       - "9003:9001"
     environment:
-      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-logsmith}
-      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-logsmith}
+      MINIO_ROOT_USER: logsmith
+      MINIO_ROOT_PASSWORD: logsmith
     volumes:
       - minio-data:/data
     command: server /data --console-address ":9001"
@@ -143,19 +150,16 @@ services:
       KC_HTTP_ENABLED: true
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
-      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_URL: http://host.docker.internal:8081/internal/webhook/user-org-sync
-      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_SECRET: ${WEBHOOK_SECRET:-dev-secret}
+      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_URL: http://host.docker.internal:8080/api/internal/webhook/user-org-sync
+      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_SECRET: dev-secret
     volumes:
       - ./src/logsmith-spi/build/libs:/opt/keycloak/providers
-    command: start-dev
+      - ./res/logsmith/logsmith-realm.json:/opt/keycloak/data/import/realm.json
+    command:
+      - start-dev
+      - --import-realm
     depends_on:
       postgres:
         condition: service_healthy
     networks:
       - logsmith
-#    healthcheck:
-#      test: ["CMD-SHELL", "curl -f http://localhost:8180/realms/master || exit 1"]
-#      interval: 30s
-#      timeout: 10s
-#      retries: 5
-#      start_period: 60s
