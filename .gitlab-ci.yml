@@ -55,7 +55,38 @@ frontend:
       changes:
         - src/logsmith-frontend/**/*
 
-docker-compose-smoke-test:
+# docker-compose-smoke-test:
+#   stage: e2e
+#   image: docker:29
+#   services:
+#     - docker:29-dind
+#   variables:
+#     DOCKER_TLS_CERTDIR: "/certs"
+#     DOCKER_HOST: "tcp://docker:2376"
+#     DOCKER_CERT_PATH: "/certs/client"
+#     DOCKER_TLS_VERIFY: "1"
+#   before_script:
+#     - apk add --no-cache curl
+#     - docker compose version
+#   script:
+#     - echo "Starting all services with docker-compose-ci.yml..."
+#     - docker compose -f docker-compose-ci.yml up -d --build
+#     - echo "Waiting for services to start..."
+#     - sleep 30
+#     - echo "Checking running containers..."
+#     - docker ps
+#     - echo "Checking frontend availability..."
+#     - curl -f http://localhost:5173 || echo "Frontend not responding"
+#     - echo "Checking gateway health..."
+#     - curl -f http://localhost:8080/actuator/health || echo "Gateway not responding"
+#     - curl -f http://docker:5173 || echo "Frontend not responding"
+#     - curl -f http://docker:8080/actuator/health || echo "Gateway not responding"
+#   after_script:
+#     - docker compose -f docker-compose-ci.yml down -v --remove-orphans
+#   rules:
+#     - if: '$CI_PIPELINE_SOURCE == "push"'
+
+end-to-end-tests:
   stage: e2e
   image: docker:29
   services:
@@ -69,19 +100,13 @@ docker-compose-smoke-test:
     - apk add --no-cache curl
     - docker compose version
   script:
-    - echo "Starting all services with docker-compose-ci.yml..."
     - docker compose -f docker-compose-ci.yml up -d --build
-    - echo "Waiting for services to start..."
     - sleep 30
-    - echo "Checking running containers..."
-    - docker ps
-    - echo "Checking frontend availability..."
-    - curl -f http://localhost:5173 || echo "Frontend not responding"
-    - echo "Checking gateway health..."
-    - curl -f http://localhost:8080/actuator/health || echo "Gateway not responding"
     - curl -f http://docker:5173 || echo "Frontend not responding"
     - curl -f http://docker:8080/actuator/health || echo "Gateway not responding"
+    # Run playwright container on the same network
+    - docker compose -f docker-compose-ci.yml --profile test run --rm playwright
   after_script:
-    - docker compose -f docker-compose-ci.yml down -v --remove-orphans
+    - docker compose -f docker-compose-ci.yml --profile test down -v --remove-orphans
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'

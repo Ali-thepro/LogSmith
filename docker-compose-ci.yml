@@ -94,3 +94,23 @@ services:
       - keycloak
     networks:
       - logsmith
+
+  playwright:
+      image: mcr.microsoft.com/playwright:v1.52.0-noble
+      container_name: playwright
+      working_dir: /app
+      volumes:
+        - ./src/logsmith-frontend:/app
+      environment:
+        BASE_URL: http://frontend:5173
+      extra_hosts:
+        - "localhost:host-gateway"
+      command: bash -c "npm ci && npx playwright test --project=chromium"
+      depends_on:
+        - frontend
+        - gateway
+        - keycloak
+      networks:
+        - logsmith
+      profiles:
+        - test
