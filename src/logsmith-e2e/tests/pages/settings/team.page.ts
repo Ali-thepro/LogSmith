@@ -12,8 +12,4 @@ export class TeamSettingsPage extends BasePage {
   get url(): string {
     return '/settings/team'
   }
-
-  async isReady(): Promise<boolean> {
-    return this.heading.isVisible()
-  }
 }

@@ -27,10 +27,6 @@ export class RegisterPage extends BasePage {
     return '/register'
   }
 
-  async isReady(): Promise<boolean> {
-    return this.submitButton.isVisible()
-  }
-
   async fillForm(data: {
     email: string
     password: string

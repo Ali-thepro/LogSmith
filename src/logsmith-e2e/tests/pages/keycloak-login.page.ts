@@ -22,7 +22,4 @@ export class KeycloakLoginPage {
     await this.loginButton.click()
   }
 
-  async isReady(): Promise<boolean> {
-    return this.loginButton.isVisible()
-  }
 }

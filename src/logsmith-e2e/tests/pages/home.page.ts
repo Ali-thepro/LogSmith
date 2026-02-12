@@ -22,8 +22,4 @@ export class HomePage extends BasePage {
   get url(): string {
     return '/'
   }
-
-  async isReady(): Promise<boolean> {
-    return this.heroHeading.isVisible()
-  }
 }

@@ -12,8 +12,4 @@ export class ProfileSettingsPage extends BasePage {
   get url(): string {
     return '/settings/profile'
   }
-
-  async isReady(): Promise<boolean> {
-    return this.heading.isVisible()
-  }
 }

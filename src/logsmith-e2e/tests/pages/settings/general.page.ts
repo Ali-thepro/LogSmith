@@ -14,10 +14,4 @@ export class GeneralSettingsPage extends BasePage {
   get url(): string {
     return '/settings/general'
   }
-
-  async isReady(): Promise<boolean> {
-    const hasHeading = await this.heading.isVisible().catch(() => false)
-    const hasNoOrg = await this.noOrgMessage.isVisible().catch(() => false)
-    return hasHeading || hasNoOrg
-  }
 }

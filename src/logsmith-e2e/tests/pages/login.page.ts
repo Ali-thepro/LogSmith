@@ -14,8 +14,4 @@ export class LoginPage extends BasePage {
   get url(): string {
     return '/login'
   }
-
-  async isReady(): Promise<boolean> {
-    return this.redirectingText.isVisible()
-  }
 }

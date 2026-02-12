@@ -10,24 +10,8 @@ export abstract class BasePage {
   }
 
   abstract get url(): string
-  abstract isReady(): Promise<boolean>
 
-  async navigate(path?: string) {
-    await this.page.goto(path ?? this.url)
-    await this.waitForPageLoad()
-  }
-
-  async waitForPageLoad() {
-    await this.page.waitForLoadState('domcontentloaded')
-  }
-
-  async toggleTheme() {
-    await this.themeToggle.click()
-  }
-
-  async isDarkMode(): Promise<boolean> {
-    return this.page.evaluate(() =>
-      document.documentElement.classList.contains('dark')
-    )
+  async navigate() {
+    await this.page.goto(this.url)
   }
 }
