@@ -23,6 +23,7 @@ public class SecurityConfig {
                 .csrf(ServerHttpSecurity.CsrfSpec::disable)
                 .authorizeExchange(exchange -> exchange
                         .pathMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
+                        .pathMatchers("/api/internal/webhook/**").permitAll()
                         .pathMatchers("/ingest").permitAll()
                         .pathMatchers("/actuator/health").permitAll()
                         .pathMatchers("/error").permitAll()
