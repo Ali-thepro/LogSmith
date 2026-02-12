@@ -62,6 +62,9 @@ docker-compose-smoke-test:
     - docker:29-dind
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_CERT_PATH: "/certs/client"
+    DOCKER_TLS_VERIFY: "1"
   before_script:
     - apk add --no-cache curl
     - docker compose version
@@ -76,6 +79,8 @@ docker-compose-smoke-test:
     - curl -f http://localhost:5173 || echo "Frontend not responding"
     - echo "Checking gateway health..."
     - curl -f http://localhost:8080/actuator/health || echo "Gateway not responding"
+    - curl -f http://docker:5173 || echo "Frontend not responding"
+    - curl -f http://docker:8080/actuator/health || echo "Gateway not responding"
   after_script:
     - docker compose -f docker-compose-ci.yml down -v --remove-orphans
   rules:
