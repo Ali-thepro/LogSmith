@@ -1,6 +1,7 @@
 package com.logsmith.gateway;
 
 import com.logsmith.gateway.filter.IngestionKeyValidationFilter;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.route.RouteLocator;
 import org.springframework.cloud.gateway.route.builder.RouteLocatorBuilder;
 import org.springframework.context.annotation.Bean;
@@ -9,12 +10,16 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class GatewayConfig {
 
-    private static final String CORE_SERVICE = "http://localhost:8081";
-    private static final String INGEST_SERVICE = "http://localhost:8082";
-
+    private final String coreServiceUrl;
+    private final String ingestServiceUrl;
     private final IngestionKeyValidationFilter ingestionKeyValidationFilter;
 
-    public GatewayConfig(IngestionKeyValidationFilter ingestionKeyValidationFilter) {
+    public GatewayConfig(
+            @Value("${logsmith.core.url}") String coreServiceUrl,
+            @Value("${logsmith.ingest.url}") String ingestServiceUrl,
+            IngestionKeyValidationFilter ingestionKeyValidationFilter) {
+        this.coreServiceUrl = coreServiceUrl;
+        this.ingestServiceUrl = ingestServiceUrl;
         this.ingestionKeyValidationFilter = ingestionKeyValidationFilter;
     }
 
@@ -22,17 +27,18 @@ public class GatewayConfig {
     public RouteLocator routeLocator(RouteLocatorBuilder builder) {
         return builder.routes()
                 .route("core", r -> r
-                        .path("/api/users/**", "/api/auth/**", "/api/tenants/**", "/api/parser-profiles/**", "/api/services/**")
+                        .path("/api/users/**", "/api/auth/**", "/api/tenants/**", 
+                              "/api/parser-profiles/**", "/api/services/**", "/api/ingestion-keys/**")
                         .filters(f -> f.stripPrefix(1))
-                        .uri(CORE_SERVICE))
+                        .uri(coreServiceUrl))
                 .route("core-internal", r -> r
                         .path("/api/internal/**")
                         .filters(f -> f.stripPrefix(1))
-                        .uri(CORE_SERVICE))
+                        .uri(coreServiceUrl))
                 .route("ingest", r -> r
                         .path("/ingest")
                         .filters(f -> f.filter(ingestionKeyValidationFilter.apply(new IngestionKeyValidationFilter.Config())))
-                        .uri(INGEST_SERVICE))
+                        .uri(ingestServiceUrl))
                 .build();
     }
 }

@@ -13,3 +13,5 @@ server:
 logsmith:
   core:
     url: ${LOGSMITH_CORE_URL:http://localhost:8081}
+  ingest:
+    url: ${LOGSMITH_INGEST_URL:http://localhost:8082}
