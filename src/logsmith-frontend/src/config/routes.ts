@@ -24,7 +24,7 @@ export interface FlatRouteEntry extends RouteEntry {
 
 export const routeRegistry: RouteEntry[] = [
   {
-    path: '/',
+    path: '/dashboard',
     label: 'Dashboard',
     icon: LayoutDashboard,
     group: 'Navigation',

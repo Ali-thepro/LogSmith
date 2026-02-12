@@ -1,90 +1,179 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ScrollText, Zap, Shield, Users, Menu } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
-import { useTenant } from '@/hooks/useTenant'
-import { Header } from '@/components/layout/Header'
+import { Button } from '@/components/ui/button'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import {
+  Sheet,
+  SheetContent,
+  SheetTrigger,
+} from '@/components/ui/sheet'
 
-export function HomePage() {
-  const { user, userStatus, token, tokenData, error: authError } = useAuth()
-  const { tenants, currentTenant, status: tenantStatus, error: tenantError } = useTenant()
+const features = [
+  {
+    icon: Zap,
+    title: 'Real-Time Ingestion',
+    description:
+      'Stream logs in real-time with sub-second latency powered by Kafka and resilient circuit breakers.',
+  },
+  {
+    icon: Users,
+    title: 'Multi-Tenant',
+    description:
+      'Isolate data per organization with built-in tenant management, team invitations, and role-based access.',
+  },
+  {
+    icon: Shield,
+    title: 'Secure by Default',
+    description:
+      'OAuth2/OIDC authentication via Keycloak with PKCE flows, webhook validation, and encrypted transport.',
+  },
+] as const
+
+function PublicHeader() {
+  const { isAuthenticated, logIn } = useAuth()
+  const [open, setOpen] = useState(false)
 
   return (
-    <div className="min-h-screen bg-background">
-      <Header />
-
-      <main className="container mx-auto px-4 py-8">
-        <div className="text-center mb-8">
-          <h2 className="text-3xl font-bold mb-4">
-            Welcome{user?.firstName ? `, ${user.firstName}` : ''}!
-          </h2>
-          <p className="text-muted-foreground">
-            Your log ingestion dashboard is being built.
-          </p>
-        </div>
-
-        {/* Debug Panel - Remove in production */}
-        <div className="mt-8 p-4 border rounded-lg bg-muted/50 max-w-2xl mx-auto">
-          <h3 className="font-semibold mb-4">Debug Info (remove in production)</h3>
-
-          <div className="space-y-3 text-sm">
-            <div>
-              <strong>Auth Status:</strong>
-              <ul className="ml-4 mt-1 space-y-1">
-                <li>Token: {token ? `${token.substring(0, 20)}...` : 'None'}</li>
-                <li>User Status: {userStatus}</li>
-                {authError && <li className="text-destructive">Auth Error: {authError}</li>}
-              </ul>
-            </div>
-
-            <div>
-              <strong>User:</strong>
-              {user ? (
-                <pre className="ml-4 mt-1 text-xs bg-background p-2 rounded overflow-auto">
-                  {JSON.stringify(user, null, 2)}
-                </pre>
-              ) : (
-                <span className="ml-2 text-muted-foreground">Not loaded</span>
-              )}
-            </div>
-
-            <div>
-              <strong>Token Data (decoded JWT):</strong>
-              {tokenData ? (
-                <pre className="ml-4 mt-1 text-xs bg-background p-2 rounded overflow-auto">
-                  {JSON.stringify(tokenData, null, 2)}
-                </pre>
-              ) : (
-                <span className="ml-2 text-muted-foreground">Not available</span>
-              )}
-            </div>
-
-            <div>
-              <strong>Tenant Status:</strong> {tenantStatus}
-              {tenantError && <span className="text-destructive ml-2">Error: {tenantError}</span>}
-            </div>
-
-            <div>
-              <strong>Tenants ({tenants.length}):</strong>
-              {tenants.length > 0 ? (
-                <pre className="ml-4 mt-1 text-xs bg-background p-2 rounded overflow-auto">
-                  {JSON.stringify(tenants, null, 2)}
-                </pre>
-              ) : (
-                <span className="ml-2 text-muted-foreground">None loaded</span>
-              )}
-            </div>
-
-            <div>
-              <strong>Current Tenant:</strong>
-              {currentTenant ? (
-                <pre className="ml-4 mt-1 text-xs bg-background p-2 rounded overflow-auto">
-                  {JSON.stringify(currentTenant, null, 2)}
-                </pre>
-              ) : (
-                <span className="ml-2 text-muted-foreground">None selected</span>
-              )}
-            </div>
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-backdrop-filter:bg-background/60">
+      <div className="container mx-auto flex h-16 items-center justify-between px-4">
+        <Link to="/" className="flex items-center gap-2">
+          <div className="flex h-8 w-8 items-center justify-center rounded-md bg-primary">
+            <ScrollText className="h-4 w-4 text-primary-foreground" />
           </div>
+          <span className="text-xl font-bold">LogSmith</span>
+        </Link>
+
+        <nav className="hidden items-center gap-2 md:flex">
+          {isAuthenticated ? (
+            <Button asChild variant="default">
+              <Link to="/dashboard">Go to Dashboard</Link>
+            </Button>
+          ) : (
+            <>
+              <Button variant="ghost" onClick={() => logIn()}>
+                Log In
+              </Button>
+              <Button asChild>
+                <Link to="/register">Sign Up</Link>
+              </Button>
+            </>
+          )}
+          <ThemeToggle />
+        </nav>
+
+        <div className="flex items-center gap-2 md:hidden">
+          <ThemeToggle />
+          <Sheet open={open} onOpenChange={setOpen}>
+            <SheetTrigger asChild>
+              <Button variant="ghost" size="icon">
+                <Menu className="h-5 w-5" />
+                <span className="sr-only">Toggle menu</span>
+              </Button>
+            </SheetTrigger>
+            <SheetContent side="left" className="w-60 sm:w-75">
+              <nav className="flex flex-col space-y-4 mt-12 px-2">
+                {isAuthenticated ? (
+                  <Button asChild variant="default" onClick={() => setOpen(false)}>
+                    <Link to="/dashboard">Go to Dashboard</Link>
+                  </Button>
+                ) : (
+                  <>
+                    <Button
+                      variant="ghost"
+                      className="justify-start"
+                      onClick={() => {
+                        setOpen(false)
+                        logIn()
+                      }}
+                    >
+                      Log In
+                    </Button>
+                    <Button asChild className="justify-start" onClick={() => setOpen(false)}>
+                      <Link to="/register">Sign Up</Link>
+                    </Button>
+                  </>
+                )}
+              </nav>
+            </SheetContent>
+          </Sheet>
         </div>
-      </main>
+      </div>
+    </header>
+  )
+}
+
+function HeroSection() {
+  const { logIn, isAuthenticated } = useAuth()
+
+  return (
+    <section className="container mx-auto flex flex-col items-center gap-8 px-4 py-24 text-center md:py-32">
+      <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+        Log ingestion, simplified
+      </h1>
+      <p className="max-w-2xl text-lg text-muted-foreground md:text-xl">
+        LogSmith is a multi-tenant log ingestion and processing platform. Collect, route, and
+        analyze your logs in real-time with enterprise-grade reliability.
+      </p>
+      <div className="flex flex-col gap-3 sm:flex-row">
+        <Button size="lg" asChild>
+          <Link to="/register">Get Started</Link>
+        </Button>
+        {!isAuthenticated ? (
+          <Button size="lg" variant="outline" onClick={() => logIn()}>
+            Log In
+          </Button>
+        ): (
+          <>
+            <Button size="lg" variant="outline" asChild>
+              <Link to="/dashboard">Go to Dashboard</Link>
+            </Button>
+          </>
+        )}
+      </div>
+    </section>
+  )
+}
+
+function FeaturesSection() {
+  return (
+    <section className="container mx-auto px-4 py-16">
+      <div className="grid gap-6 md:grid-cols-3">
+        {features.map((feature) => (
+          <Card key={feature.title}>
+            <CardHeader>
+              <feature.icon className="mb-2 h-8 w-8 text-primary" />
+              <CardTitle className="text-lg">{feature.title}</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <p className="text-sm text-muted-foreground">{feature.description}</p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+    </section>
+  )
+}
+
+function Footer() {
+  return (
+    <footer className="border-t py-8">
+      <div className="container mx-auto px-4 text-center text-sm text-muted-foreground">
+        &copy; {new Date().getFullYear()} LogSmith. All rights reserved.
+      </div>
+    </footer>
+  )
+}
+
+export function HomePage() {
+  return (
+    <div className="min-h-screen bg-background">
+      <PublicHeader />
+      <HeroSection />
+      <FeaturesSection />
+      <Footer />
     </div>
   )
 }
