@@ -60,8 +60,6 @@ docker-compose-smoke-test:
   image: docker:29
   services:
     - docker:29-dind
-  tags:
-    - docker
   variables:
     DOCKER_TLS_CERTDIR: "/certs"
   before_script:
