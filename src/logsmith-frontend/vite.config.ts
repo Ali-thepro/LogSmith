@@ -13,7 +13,7 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': {
-        target: 'http://localhost:8080',
+        target: process.env.LOGSMITH_API_GATEWAY || 'http://localhost:8080',
         changeOrigin: true,
       },
     },
