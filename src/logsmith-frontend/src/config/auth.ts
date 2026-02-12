@@ -8,7 +8,7 @@ export const authConfig: TAuthConfig = {
     'http://localhost:8180/realms/logsmith/protocol/openid-connect/token',
   logoutEndpoint:
     'http://localhost:8180/realms/logsmith/protocol/openid-connect/logout',
-  redirectUri: typeof window !== 'undefined' ? window.location.origin : '',
+  redirectUri: typeof window !== 'undefined' ? `${window.location.origin}/dashboard` : '',
   scope: 'openid profile email roles organization:*',
 
   storage: 'local',

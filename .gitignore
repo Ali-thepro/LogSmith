@@ -211,3 +211,14 @@
 # Gradle wrapper (keep these)
 !**/gradle-wrapper.jar
 !**/gradle-wrapper.properties
+
+
+# Playwright
+**/test-results/
+**/playwright-report/
+**/blob-report/
+**/playwright/.cache/
+**/playwright/.auth/
+**/reports/
+**/tests/.cache/
+**/tests/.auth/

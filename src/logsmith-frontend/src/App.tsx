@@ -1,5 +1,6 @@
 import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
 import { AuthGuard } from '@/components/auth/AuthGuard'
+import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { DashboardPage } from '@/pages/DashboardPage'
@@ -21,7 +22,7 @@ function App() {
 
   useEffect(() => {
     if (error && !isAuthenticated) {
-      navigate('/login', {
+      navigate('/', {
         state: {},
         replace: true,
       })
@@ -34,6 +35,7 @@ function App() {
       <Toaster />
       <ThemeShortcuts />
       <Routes>
+        <Route path="/" element={<HomePage />} />
         <Route path="/login" element={<LoginPage />} />
         <Route path="/register" element={<RegisterPage />} />
         <Route
@@ -42,13 +44,14 @@ function App() {
             <AuthGuard>
               <MainLayout>
                 <Routes>
-                  <Route path="/" element={<DashboardPage />} />
+                  <Route path="/dashboard" element={<DashboardPage />} />
                   <Route path="/settings" element={<SettingsLayout />}>
                     <Route index element={<Navigate to="general" replace />} />
                     <Route path="general" element={<GeneralSettingsPage />} />
                     <Route path="team" element={<TeamPage />} />
                     <Route path="profile" element={<ProfilePage />} />
                   </Route>
+                  <Route path="*" element={<Navigate to="/dashboard" replace />} />
                 </Routes>
               </MainLayout>
             </AuthGuard>
