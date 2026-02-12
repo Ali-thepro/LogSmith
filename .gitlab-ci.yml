@@ -82,3 +82,4 @@ docker-compose-smoke-test:
     - docker compose -f docker-compose-ci.yml down -v --remove-orphans
   rules:
     - if: '$CI_PIPELINE_SOURCE == "push"'
+
