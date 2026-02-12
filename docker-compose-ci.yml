@@ -46,8 +46,7 @@ services:
       - start-dev
       - --import-realm
     depends_on:
-      postgres:
-        condition: service_healthy
+      - postgres
     networks:
       - logsmith
 
