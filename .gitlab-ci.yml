@@ -55,7 +55,6 @@ frontend:
       changes:
         - src/logsmith-frontend/**/*
 
-
 end-to-end-tests:
   stage: e2e
   image: docker:29
