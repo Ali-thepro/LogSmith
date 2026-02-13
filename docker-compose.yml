@@ -150,6 +150,7 @@ services:
       KC_HTTP_ENABLED: true
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: true
       KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_URL: http://host.docker.internal:8080/api/internal/webhook/user-org-sync
       KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_SECRET: dev-secret
     volumes:
@@ -163,3 +164,9 @@ services:
         condition: service_healthy
     networks:
       - logsmith
+    healthcheck:
+      test: ["CMD-SHELL", "{ printf 'HEAD /health/ready HTTP/1.0\\r\\n\\r\\n' >&0; grep 'HTTP/1.0 200'; } 0<>/dev/tcp/localhost/9000"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
