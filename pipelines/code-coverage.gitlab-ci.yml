@@ -6,7 +6,8 @@ core-coverage:
   variables:
     PIPELINE_NAME: "core"
   needs:
-    - core
+    - job: core
+      optional: true
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
@@ -17,7 +18,8 @@ ingest-coverage:
   variables:
     PIPELINE_NAME: "ingest"
   needs:
-    - ingest
+    - job: ingest
+      optional: true
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
@@ -28,7 +30,9 @@ ingest-coverage:
 #   variables:
 #     PIPELINE_NAME: "gateway"
 #   needs:
-#     - gateway
+#     - job: gateway
+#       optional: true
+#
 #   rules:
 #     - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
 #       changes:
@@ -39,7 +43,8 @@ frontend-coverage:
   variables:
     PIPELINE_NAME: "frontend"
   needs:
-    - frontend
+    - job: frontend
+      optional: true
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
