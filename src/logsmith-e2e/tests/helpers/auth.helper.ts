@@ -11,7 +11,6 @@ export async function authenticateViaUI(
   await expect(page.getByRole('heading', { level: 1 })).toBeVisible()
 
   await page.getByRole('button', { name: /log in/i }).first().click()
-  await page.waitForTimeout(3000)
 
   const keycloakLogin = new KeycloakLoginPage(page)
   await keycloakLogin.loginButton.waitFor({ state: 'visible', timeout: 15000 })
