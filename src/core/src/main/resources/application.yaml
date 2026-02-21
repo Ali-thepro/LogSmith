@@ -36,4 +36,4 @@ keycloak:
 
 logsmith:
   webhook:
-    secret: ${WEBHOOK_SECRET:dev-secret}
+    secret: dev-secret

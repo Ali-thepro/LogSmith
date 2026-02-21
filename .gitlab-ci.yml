@@ -1,5 +1,6 @@
 stages:
   - trigger
+  - e2e
   - report
 
 include:
@@ -53,3 +54,27 @@ frontend:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - src/logsmith-frontend/**/*
+
+end-to-end-tests:
+  stage: e2e
+  image: docker:29
+  services:
+    - docker:29-dind
+  variables:
+    DOCKER_TLS_CERTDIR: "/certs"
+    DOCKER_HOST: "tcp://docker:2376"
+    DOCKER_CERT_PATH: "/certs/client"
+    DOCKER_TLS_VERIFY: "1"
+  script:
+      - docker compose -f docker-compose-ci.yml up -d --build
+      - docker compose -f docker-compose-ci.yml --profile test run --rm playwright
+  after_script:
+    - docker compose -f docker-compose-ci.yml --profile test down -v --remove-orphans
+  artifacts:
+    when: always
+    reports:
+      junit: src/logsmith-e2e/reports/**/*.xml
+    paths:
+      - src/logsmith-e2e/reports/**/*.xml
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "schedule"'
