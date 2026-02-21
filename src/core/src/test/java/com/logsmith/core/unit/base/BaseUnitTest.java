@@ -43,15 +43,6 @@ public abstract class BaseUnitTest {
         TenantContextHolder.setContext(context);
     }
 
-    protected void setTenantContextWithRbac(String tenantId, String tenantAlias,
-            String userId, String email, List<TenantInfo> tenants,
-            List<String> roles, Set<String> permissions) {
-        TenantContext context = new TenantContext(
-            tenantId, tenantAlias, userId, email, tenants, roles, permissions
-        );
-        TenantContextHolder.setContext(context);
-    }
-
     protected void clearContext() {
         TenantContextHolder.clear();
     }
