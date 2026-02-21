@@ -1,5 +1,6 @@
 package com.logsmith.core.util;
 
+import com.logsmith.core.dto.request.CreateTenantRequest;
 import com.logsmith.core.dto.request.InviteUserRequest;
 import com.logsmith.core.dto.request.RegistrationRequest;
 import com.logsmith.core.dto.request.UpdateTenantRequest;
@@ -41,6 +42,13 @@ public final class TestDataFactory {
     public static User createUserWithTenant(Tenant tenant) {
         User user = createUser();
         user.addTenant(tenant);
+        return user;
+    }
+
+    public static User createUserWithMultipleTenants(Tenant tenant1, Tenant tenant2) {
+        User user = createUser();
+        user.addTenant(tenant1);
+        user.addTenant(tenant2);
         return user;
     }
 
@@ -98,6 +106,25 @@ public final class TestDataFactory {
                 .hotRetentionDays(14)
                 .coldRetentionDays(180)
                 .domains(List.of("updated.com"))
+                .build();
+    }
+
+    // Create tenant request factory methods
+    public static CreateTenantRequest createCreateTenantRequest() {
+        return createCreateTenantRequest("New Organization");
+    }
+
+    public static CreateTenantRequest createCreateTenantRequest(String name) {
+        return CreateTenantRequest.builder()
+                .name(name)
+                .domains(List.of("neworg.com"))
+                .build();
+    }
+
+    public static CreateTenantRequest createCreateTenantRequest(String name, List<String> domains) {
+        return CreateTenantRequest.builder()
+                .name(name)
+                .domains(domains)
                 .build();
     }
 
