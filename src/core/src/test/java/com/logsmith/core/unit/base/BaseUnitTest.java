@@ -42,13 +42,6 @@ public abstract class BaseUnitTest {
         TenantContextHolder.setContext(context);
     }
 
-    protected void setTenantContextWithMultipleTenants(String userId, String email, List<TenantInfo> tenants) {
-        String activeTenantId = tenants.isEmpty() ? null : tenants.getFirst().tenantId();
-        String activeTenantAlias = tenants.isEmpty() ? null : tenants.getFirst().tenantAlias();
-        TenantContext context = new TenantContext(activeTenantId, activeTenantAlias, userId, email, tenants);
-        TenantContextHolder.setContext(context);
-    }
-
     protected void clearContext() {
         TenantContextHolder.clear();
     }
