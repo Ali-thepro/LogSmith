@@ -1,23 +1,23 @@
 spring:
   application:
-    name: coldwriter
+    name: cold-log-retriever
   kafka:
     consumer:
       bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-      group-id: coldwriter-group
+      group-id: cold-log-retriever-group
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
       value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
       properties:
-        spring.json.trusted.packages: com.logsmith.coldwriter
+        spring.json.trusted.packages: com.logsmith.coldlogretriever.coldwriter
         spring.json.use.type.headers: false
-        spring.json.value.default.type: com.logsmith.coldwriter.dto.LogMessage
+        spring.json.value.default.type: com.logsmith.coldlogretriever.coldwriter.dto.LogMessage
 
 
 server:
   port: 8084
 
 logsmith:
-  coldwriter:
+  cold-log-retriever:
     flush-interval-ms: ${LOGSMITH_FLUSH_INTERVAL_MS:60000}
     max-buffer-bytes: ${LOGSMITH_MAX_BUFFER_BYTES:5242880}
   storage:

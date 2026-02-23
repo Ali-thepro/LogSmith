@@ -1,4 +1,4 @@
-package com.logsmith.coldwriter.dto;
+package com.logsmith.coldlogretriever.coldwriter.dto;
 
 import lombok.AllArgsConstructor;
 import lombok.Data;

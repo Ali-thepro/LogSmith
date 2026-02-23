@@ -1,6 +1,6 @@
-package com.logsmith.coldwriter.controller;
+package com.logsmith.coldlogretriever.coldwriter.controller;
 
-import com.logsmith.coldwriter.service.ColdLogQueryService;
+import com.logsmith.coldlogretriever.coldwriter.service.ColdLogQueryService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;

@@ -171,7 +171,7 @@ services:
   kafka-connect:
     build:
       context: .
-      dockerfile: src/coldwriter/Dockerfile.kafka-connect
+      dockerfile: src/cold-log-retriever/coldwriter/Dockerfile.kafka-connect
     image: custom-cp-kafka-connect-s3:7.8.0
     container_name: kafka-connect
     depends_on:

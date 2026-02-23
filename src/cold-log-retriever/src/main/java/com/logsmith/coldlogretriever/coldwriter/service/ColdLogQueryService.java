@@ -1,4 +1,4 @@
-package com.logsmith.coldwriter.service;
+package com.logsmith.coldlogretriever.coldwriter.service;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;

@@ -1,4 +1,4 @@
-package com.logsmith.coldwriter.config;
+package com.logsmith.coldlogretriever.coldwriter.config;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Value;
