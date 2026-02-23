@@ -1,12 +1,23 @@
 package com.logsmith.core.util;
 
+import com.logsmith.core.dto.request.CreateParserProfileRequest;
+import com.logsmith.core.dto.request.CreateServiceRequest;
+import com.logsmith.core.dto.request.CreateTenantRequest;
+import com.logsmith.core.dto.request.IngestionKeyRequest;
 import com.logsmith.core.dto.request.InviteUserRequest;
 import com.logsmith.core.dto.request.RegistrationRequest;
+import com.logsmith.core.dto.request.UpdateParserProfileRequest;
+import com.logsmith.core.dto.request.UpdateServiceRequest;
 import com.logsmith.core.dto.request.UpdateTenantRequest;
 import com.logsmith.core.dto.request.UpdateUserRequest;
 import com.logsmith.core.dto.response.InvitationResponse;
 import com.logsmith.core.dto.response.InvitationStatus;
 import com.logsmith.core.dto.webhook.KeycloakSyncWebhookEvent;
+import com.logsmith.core.entity.IngestionKey;
+import com.logsmith.core.entity.LogFormat;
+import com.logsmith.core.entity.LogService;
+import com.logsmith.core.entity.ParserProfile;
+import com.logsmith.core.entity.ParserProfileHistory;
 import com.logsmith.core.entity.Tenant;
 import com.logsmith.core.entity.User;
 
@@ -41,6 +52,13 @@ public final class TestDataFactory {
     public static User createUserWithTenant(Tenant tenant) {
         User user = createUser();
         user.addTenant(tenant);
+        return user;
+    }
+
+    public static User createUserWithMultipleTenants(Tenant tenant1, Tenant tenant2) {
+        User user = createUser();
+        user.addTenant(tenant1);
+        user.addTenant(tenant2);
         return user;
     }
 
@@ -98,6 +116,25 @@ public final class TestDataFactory {
                 .hotRetentionDays(14)
                 .coldRetentionDays(180)
                 .domains(List.of("updated.com"))
+                .build();
+    }
+
+    // Create tenant request factory methods
+    public static CreateTenantRequest createCreateTenantRequest() {
+        return createCreateTenantRequest("New Organization");
+    }
+
+    public static CreateTenantRequest createCreateTenantRequest(String name) {
+        return CreateTenantRequest.builder()
+                .name(name)
+                .domains(List.of("neworg.com"))
+                .build();
+    }
+
+    public static CreateTenantRequest createCreateTenantRequest(String name, List<String> domains) {
+        return CreateTenantRequest.builder()
+                .name(name)
+                .domains(domains)
                 .build();
     }
 
@@ -208,7 +245,135 @@ public final class TestDataFactory {
         );
     }
 
+    // LogService factory methods
+    public static LogService createLogService(Tenant tenant) {
+        LogService logService = LogService.builder()
+                .tenant(tenant)
+                .name("Test Service")
+                .description("Test Description")
+                .build();
+        setEntityFields(logService);
+        return logService;
+    }
+
+    public static CreateServiceRequest createCreateServiceRequest() {
+        return createCreateServiceRequest("Test Service", "Test Description");
+    }
+
+    public static CreateServiceRequest createCreateServiceRequest(String name, String description) {
+        return CreateServiceRequest.builder()
+                .name(name)
+                .description(description)
+                .build();
+    }
+
+    public static UpdateServiceRequest createUpdateServiceRequest() {
+        return UpdateServiceRequest.builder()
+                .name("Updated Service")
+                .description("Updated Description")
+                .build();
+    }
+
+    // IngestionKey factory methods
+    public static IngestionKey createIngestionKey(Tenant tenant, LogService logService) {
+        IngestionKey key = IngestionKey.builder()
+                .tenant(tenant)
+                .logService(logService)
+                .name("Test Key")
+                .keyPrefix("lsk_test")
+                .keyHash("test-hash-value-abc123def456abc123def456abc123def456abc123def456abc123def456a1b2")
+                .build();
+        setEntityFields(key);
+        return key;
+    }
+
+    public static IngestionKeyRequest createIngestionKeyRequest() {
+        return createIngestionKeyRequest("Test Key", UUID.randomUUID());
+    }
+
+    public static IngestionKeyRequest createIngestionKeyRequest(String name, UUID logServiceId) {
+        return IngestionKeyRequest.builder()
+                .name(name)
+                .logServiceId(logServiceId)
+                .build();
+    }
+
+    // ParserProfile factory methods
+    public static ParserProfile createParserProfile(LogService logService) {
+        ParserProfile profile = ParserProfile.builder()
+                .logService(logService)
+                .name("Test Parser Profile")
+                .description("Test Description")
+                .format(LogFormat.JSON)
+                .timestampField("timestamp")
+                .timestampFormat("yyyy-MM-dd'T'HH:mm:ss")
+                .version(1)
+                .build();
+        setEntityFields(profile);
+        return profile;
+    }
+
+    public static CreateParserProfileRequest createCreateParserProfileRequest() {
+        return createCreateParserProfileRequest(UUID.randomUUID());
+    }
+
+    public static CreateParserProfileRequest createCreateParserProfileRequest(UUID serviceId) {
+        return CreateParserProfileRequest.builder()
+                .serviceId(serviceId)
+                .name("Test Parser Profile")
+                .description("Test Description")
+                .format(LogFormat.JSON)
+                .timestampField("timestamp")
+                .timestampFormat("yyyy-MM-dd'T'HH:mm:ss")
+                .build();
+    }
+
+    public static UpdateParserProfileRequest createUpdateParserProfileRequest() {
+        return UpdateParserProfileRequest.builder()
+                .name("Updated Parser Profile")
+                .description("Updated Description")
+                .format(LogFormat.REGEX)
+                .timestampField("ts")
+                .timestampFormat("epoch")
+                .build();
+    }
+
+    public static ParserProfileHistory createParserProfileHistory(ParserProfile profile, int version) {
+        ParserProfileHistory history = ParserProfileHistory.builder()
+                .parserProfile(profile)
+                .version(version)
+                .name(profile.getName())
+                .description(profile.getDescription())
+                .format(profile.getFormat())
+                .timestampField(profile.getTimestampField())
+                .timestampFormat(profile.getTimestampFormat())
+                .changedBy("test@example.com")
+                .build();
+        setEntityFields(history);
+        return history;
+    }
+
     // Helper methods
+    private static void setEntityFields(Object entity) {
+        try {
+            var superClass = entity.getClass().getSuperclass();
+
+            var idField = superClass.getDeclaredField("id");
+            idField.setAccessible(true);
+            idField.set(entity, UUID.randomUUID());
+
+            var createdAtField = superClass.getDeclaredField("createdAt");
+            createdAtField.setAccessible(true);
+            createdAtField.set(entity, Instant.now());
+
+            var updatedAtField = superClass.getDeclaredField("updatedAt");
+            updatedAtField.setAccessible(true);
+            updatedAtField.set(entity, Instant.now());
+        } catch (Exception e) {
+            throw new RuntimeException("Failed to set entity fields", e);
+        }
+    }
+
     private static void setEntityId(User user) {
         try {
             var idField = user.getClass().getSuperclass().getDeclaredField("id");

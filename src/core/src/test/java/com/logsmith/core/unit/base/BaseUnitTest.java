@@ -10,6 +10,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.context.ActiveProfiles;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
@@ -39,13 +40,6 @@ public abstract class BaseUnitTest {
 
     protected void setTenantContext(String tenantId, String tenantAlias, String userId, String email) {
         TenantContext context = new TenantContext(tenantId, tenantAlias, userId, email);
-        TenantContextHolder.setContext(context);
-    }
-
-    protected void setTenantContextWithMultipleTenants(String userId, String email, List<TenantInfo> tenants) {
-        String activeTenantId = tenants.isEmpty() ? null : tenants.getFirst().tenantId();
-        String activeTenantAlias = tenants.isEmpty() ? null : tenants.getFirst().tenantAlias();
-        TenantContext context = new TenantContext(activeTenantId, activeTenantAlias, userId, email, tenants);
         TenantContextHolder.setContext(context);
     }
 
