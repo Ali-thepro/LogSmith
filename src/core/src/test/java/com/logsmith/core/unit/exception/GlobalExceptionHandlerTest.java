@@ -140,6 +140,50 @@ class GlobalExceptionHandlerTest {
             assertThat(response.getStatusCode().value()).isEqualTo(503);
             assertThat(response.getBody().getCode()).isEqualTo("KEYCLOAK_ERROR");
         }
+        @Test
+        @DisplayName("should handle SERVICE_NOT_FOUND")
+        void handleApiException_ServiceNotFound() {
+            ApiException ex = new ApiException(ErrorCode.SERVICE_NOT_FOUND);
+            ResponseEntity<ErrorResponse> response = handler.handleApiException(ex, request);
+            assertThat(response.getStatusCode().value()).isEqualTo(404);
+            assertThat(response.getBody().getCode()).isEqualTo("SERVICE_NOT_FOUND");
+        }
+
+        @Test
+        @DisplayName("should handle SERVICE_EXISTS")
+        void handleApiException_ServiceExists() {
+            ApiException ex = new ApiException(ErrorCode.SERVICE_EXISTS);
+            ResponseEntity<ErrorResponse> response = handler.handleApiException(ex, request);
+            assertThat(response.getStatusCode().value()).isEqualTo(409);
+            assertThat(response.getBody().getCode()).isEqualTo("SERVICE_EXISTS");
+        }
+
+        @Test
+        @DisplayName("should handle INGESTION_KEY_NOT_FOUND")
+        void handleApiException_IngestionKeyNotFound() {
+            ApiException ex = new ApiException(ErrorCode.INGESTION_KEY_NOT_FOUND);
+            ResponseEntity<ErrorResponse> response = handler.handleApiException(ex, request);
+            assertThat(response.getStatusCode().value()).isEqualTo(404);
+            assertThat(response.getBody().getCode()).isEqualTo("INGESTION_KEY_NOT_FOUND");
+        }
+
+        @Test
+        @DisplayName("should handle PARSER_PROFILE_NOT_FOUND")
+        void handleApiException_ParserProfileNotFound() {
+            ApiException ex = new ApiException(ErrorCode.PARSER_PROFILE_NOT_FOUND);
+            ResponseEntity<ErrorResponse> response = handler.handleApiException(ex, request);
+            assertThat(response.getStatusCode().value()).isEqualTo(404);
+            assertThat(response.getBody().getCode()).isEqualTo("PARSER_PROFILE_NOT_FOUND");
+        }
+
+        @Test
+        @DisplayName("should handle PARSER_PROFILE_EXISTS")
+        void handleApiException_ParserProfileExists() {
+            ApiException ex = new ApiException(ErrorCode.PARSER_PROFILE_EXISTS);
+            ResponseEntity<ErrorResponse> response = handler.handleApiException(ex, request);
+            assertThat(response.getStatusCode().value()).isEqualTo(409);
+            assertThat(response.getBody().getCode()).isEqualTo("PARSER_PROFILE_EXISTS");
+        }
     }
 
     @Nested
