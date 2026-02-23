@@ -9,6 +9,8 @@ import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.exception.GlobalExceptionHandler;
 import com.logsmith.core.service.UserService;
+import com.logsmith.core.service.TenantService;
+import com.logsmith.core.repository.UserRepository;
 import com.logsmith.core.unit.base.BaseControllerTest;
 import com.logsmith.core.util.TestDataFactory;
 import org.junit.jupiter.api.DisplayName;
@@ -40,13 +42,10 @@ class UserControllerTest extends BaseControllerTest {
     private UserService userService;
 
     @MockitoBean
-    private com.logsmith.core.service.RoleService roleService;
+    private TenantService tenantService;
 
     @MockitoBean
-    private com.logsmith.core.service.TenantService tenantService;
-
-    @MockitoBean
-    private com.logsmith.core.repository.UserRepository userRepository;
+    private UserRepository userRepository;
 
     @Nested
     @DisplayName("GET /users/me")
