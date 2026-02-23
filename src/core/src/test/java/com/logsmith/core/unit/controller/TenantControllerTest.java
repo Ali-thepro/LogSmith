@@ -2,14 +2,11 @@ package com.logsmith.core.unit.controller;
 
 import com.logsmith.core.config.SecurityConfig;
 import com.logsmith.core.controller.TenantController;
-import com.logsmith.core.dto.request.AssignRoleRequest;
 import com.logsmith.core.dto.request.InviteUserRequest;
 import com.logsmith.core.dto.request.CreateTenantRequest;
 import com.logsmith.core.dto.request.UpdateTenantRequest;
 import com.logsmith.core.dto.response.InvitationResponse;
-import com.logsmith.core.dto.response.RoleResponse;
 import com.logsmith.core.dto.response.TenantResponse;
-import com.logsmith.core.dto.response.UserRolesResponse;
 import com.logsmith.core.entity.Tenant;
 import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
@@ -44,9 +41,6 @@ class TenantControllerTest extends BaseControllerTest {
 
     @MockitoBean
     private TenantService tenantService;
-
-    @MockitoBean
-    private com.logsmith.core.service.RoleService roleService;
 
     @Nested
     @DisplayName("GET /tenants/current")
@@ -758,132 +752,4 @@ class TenantControllerTest extends BaseControllerTest {
         }
     }
 
-    @Nested
-    @DisplayName("Member Role Management")
-    class MemberRoleTests {
-
-        @Test
-        @DisplayName("GET /tenants/{id}/members/{userId}/roles should return user roles")
-        void getMemberRoles_Success() throws Exception {
-            // Given
-            UUID tenantId = UUID.randomUUID();
-            UUID userId = UUID.randomUUID();
-            Tenant tenant = TestDataFactory.createTenant();
-
-            UserRolesResponse rolesResponse = UserRolesResponse.builder()
-                    .userId(userId)
-                    .roles(List.of(RoleResponse.builder().name("ADMIN").build()))
-                    .effectivePermissions(List.of("tenant:read", "user:read"))
-                    .build();
-
-            when(tenantService.getCurrentTenantEntity()).thenReturn(tenant);
-            when(roleService.getUserRoles(userId, tenant)).thenReturn(rolesResponse);
-
-            // When/Then
-            mockMvc.perform(get("/tenants/{id}/members/{userId}/roles", tenantId, userId))
-                    .andExpect(status().isOk())
-                    .andExpect(jsonPath("$.userId").value(userId.toString()))
-                    .andExpect(jsonPath("$.roles[0].name").value("ADMIN"));
-        }
-
-        @Test
-        @DisplayName("GET /tenants/{id}/members/{userId}/roles should return 404 when user not found")
-        void getMemberRoles_NotFound_Returns404() throws Exception {
-            // Given
-            UUID tenantId = UUID.randomUUID();
-            UUID userId = UUID.randomUUID();
-            Tenant tenant = TestDataFactory.createTenant();
-
-            when(tenantService.getCurrentTenantEntity()).thenReturn(tenant);
-            when(roleService.getUserRoles(userId, tenant))
-                    .thenThrow(new ApiException(ErrorCode.USER_NOT_FOUND));
-
-            // When/Then
-            mockMvc.perform(get("/tenants/{id}/members/{userId}/roles", tenantId, userId))
-                    .andExpect(status().isNotFound())
-                    .andExpect(jsonPath("$.code").value("USER_NOT_FOUND"));
-        }
-
-        @Test
-        @DisplayName("POST /tenants/{id}/members/{userId}/roles should assign role successfully")
-        void assignRole_Success() throws Exception {
-            // Given
-            UUID tenantId = UUID.randomUUID();
-            UUID userId = UUID.randomUUID();
-            UUID roleId = UUID.randomUUID();
-            Tenant tenant = TestDataFactory.createTenant();
-
-            AssignRoleRequest request = AssignRoleRequest.builder()
-                    .roleId(roleId)
-                    .build();
-
-            when(tenantService.getCurrentTenantEntity()).thenReturn(tenant);
-            doNothing().when(roleService).assignRoleToUser(userId, roleId, tenant);
-
-            // When/Then
-            mockMvc.perform(post("/tenants/{id}/members/{userId}/roles", tenantId, userId)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(jsonMapper.writeValueAsString(request)))
-                    .andExpect(status().isOk());
-
-            verify(roleService).assignRoleToUser(userId, roleId, tenant);
-        }
-
-        @Test
-        @DisplayName("POST /tenants/{id}/members/{userId}/roles should return 400 for null roleId")
-        void assignRole_NullRoleId_Returns400() throws Exception {
-            // Given
-            UUID tenantId = UUID.randomUUID();
-            UUID userId = UUID.randomUUID();
-
-            AssignRoleRequest request = AssignRoleRequest.builder()
-                    .roleId(null)
-                    .build();
-
-            // When/Then
-            mockMvc.perform(post("/tenants/{id}/members/{userId}/roles", tenantId, userId)
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(jsonMapper.writeValueAsString(request)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-        }
-
-        @Test
-        @DisplayName("DELETE /tenants/{id}/members/{userId}/roles/{roleId} should remove role successfully")
-        void removeRole_Success() throws Exception {
-            // Given
-            UUID tenantId = UUID.randomUUID();
-            UUID userId = UUID.randomUUID();
-            UUID roleId = UUID.randomUUID();
-            Tenant tenant = TestDataFactory.createTenant();
-
-            when(tenantService.getCurrentTenantEntity()).thenReturn(tenant);
-            doNothing().when(roleService).removeRoleFromUser(userId, roleId, tenant);
-
-            // When/Then
-            mockMvc.perform(delete("/tenants/{id}/members/{userId}/roles/{roleId}", tenantId, userId, roleId))
-                    .andExpect(status().isNoContent());
-
-            verify(roleService).removeRoleFromUser(userId, roleId, tenant);
-        }
-
-        @Test
-        @DisplayName("DELETE /tenants/{id}/members/{userId}/roles/{roleId} should return 400 for last role")
-        void removeRole_LastRole_Returns400() throws Exception {
-            // Given
-            UUID tenantId = UUID.randomUUID();
-            UUID userId = UUID.randomUUID();
-            UUID roleId = UUID.randomUUID();
-            Tenant tenant = TestDataFactory.createTenant();
-
-            when(tenantService.getCurrentTenantEntity()).thenReturn(tenant);
-            doThrow(new ApiException(ErrorCode.VALIDATION_ERROR, "User must have at least one role"))
-                    .when(roleService).removeRoleFromUser(userId, roleId, tenant);
-
-            // When/Then
-            mockMvc.perform(delete("/tenants/{id}/members/{userId}/roles/{roleId}", tenantId, userId, roleId))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"));
-        }
-    }
 }
