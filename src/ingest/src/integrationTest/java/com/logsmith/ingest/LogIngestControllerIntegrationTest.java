@@ -58,7 +58,8 @@ class LogIngestControllerIntegrationTest {
 
     private static final UUID TEST_SERVICE_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
     private static final UUID TEST_PARSER_PROFILE_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
-    private static final String TOPIC = "logs.raw." + TEST_SERVICE_ID;
+    private static final UUID TEST_TENANT_ID = UUID.fromString("00000000-0000-0000-0000-000000000002");
+    private static final String TOPIC = "logs.raw." + TEST_TENANT_ID + "." + TEST_SERVICE_ID;
 
     @Test
     void ingestJsonLogs_SentToKafka_ConsumerReceivesIt() throws InterruptedException {
@@ -67,6 +68,7 @@ class LogIngestControllerIntegrationTest {
         logEntry.put("log", "Integration test log message");
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(MediaType.APPLICATION_JSON);
+        headers.set("X-TENANT-ID",TEST_TENANT_ID.toString());
         headers.set("X-PARSER-PROFILE-ID",TEST_PARSER_PROFILE_ID.toString());
         headers.set("X-SERVICE-ID", TEST_SERVICE_ID.toString());
 

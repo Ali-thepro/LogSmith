@@ -21,6 +21,7 @@ import java.util.UUID;
 public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<IngestionKeyValidationFilter.Config> {
 
     private static final String X_INGESTION_KEY_HEADER = "X-INGESTION-KEY";
+    private static final String VALIDATED_TENANT_ID_HEADER = "X-TENANT-ID";
     private static final String VALIDATED_SERVICE_ID_HEADER = "X-SERVICE-ID";
     private static final String VALIDATED_PARSER_PROFILE_ID_HEADER = "X-PARSER-PROFILE-ID";
 
@@ -52,12 +53,13 @@ public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<I
                         }
 
                         var requestBuilder = request.mutate()
+                                .header(VALIDATED_TENANT_ID_HEADER, validationResult.tenantId().toString())
                                 .header(VALIDATED_SERVICE_ID_HEADER, validationResult.serviceId().toString());
                         if (validationResult.parserProfileId() != null) {
                             requestBuilder.header(VALIDATED_PARSER_PROFILE_ID_HEADER, validationResult.parserProfileId().toString());
                         }
                         ServerHttpRequest modifiedRequest = requestBuilder.build();
-                        log.debug("Validated ingestion key for service ID: {}, parser profile ID: {}", validationResult.serviceId(), validationResult.parserProfileId());
+                        log.debug("Validated ingestion key for tenant ID: {}, service ID: {}, parser profile ID: {}", validationResult.tenantId(), validationResult.serviceId(), validationResult.parserProfileId());
                         return chain.filter(exchange.mutate().request(modifiedRequest).build());
                     })
                     .onErrorResume(e -> {
@@ -68,13 +70,15 @@ public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<I
     }
 
     private Mono<ValidationResult> validateKey(String ingestionKey) {
+        String uri = "/internal/ingestion-keys/validate";
+        log.debug("Calling core service at: {}", uri);
         return webClient.get()
-                .uri("/internal/ingestion-keys/validate")
+                .uri(uri)
                 .header(X_INGESTION_KEY_HEADER, ingestionKey)
                 .exchangeToMono(response -> {
                     if (response.statusCode().is2xxSuccessful()) {
                         return response.bodyToMono(CoreValidationResponse.class)
-                                .map(resp -> new ValidationResult(resp.serviceId(), resp.parserProfileId()));
+                                .map(resp -> new ValidationResult(resp.tenantId(), resp.serviceId(), resp.parserProfileId()));
                     }
                     return response.bodyToMono(String.class)
                             .defaultIfEmpty("")
@@ -99,5 +103,5 @@ public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<I
     /** Matches core service GET /internal/ingestion-keys/validate response body. */
     private record CoreValidationResponse(UUID tenantId, UUID serviceId, UUID parserProfileId) {}
 
-    private record ValidationResult(UUID serviceId, UUID parserProfileId) {}
+    private record ValidationResult(UUID tenantId, UUID serviceId, UUID parserProfileId) {}
 }
