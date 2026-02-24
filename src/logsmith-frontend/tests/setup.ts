@@ -30,11 +30,9 @@ Object.defineProperty(window, 'matchMedia', {
 // Use 'bypass' to prevent jsdom/MSW compatibility warnings for unhandled requests
 beforeAll(() => server.listen({ onUnhandledRequest: 'bypass' }))
 
-// Reset handlers after each test
 afterEach(() => {
   cleanup()
   server.resetHandlers()
 })
 
-// Close server after all tests
 afterAll(() => server.close())

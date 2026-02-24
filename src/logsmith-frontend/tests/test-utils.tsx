@@ -12,7 +12,6 @@ import { vi } from 'vitest'
 
 // eslint-disable react-refresh/only-export-components
 
-
 // Mock token for testing
 export const mockToken = 'mock-jwt-token'
 
@@ -99,6 +98,5 @@ export function renderWithProviders(
   }
 }
 
-// Re-export everything from testing-library
 export * from '@testing-library/react'
 export { renderWithProviders as render }
