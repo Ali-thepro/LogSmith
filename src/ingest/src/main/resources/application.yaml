@@ -16,7 +16,7 @@ spring:
 
 logsmith:
   core:
-    url: ${LOGSMITH_CORE_URL:http://localhost:8081}
+    url: http://localhost:8081
 
 management:
   endpoints:

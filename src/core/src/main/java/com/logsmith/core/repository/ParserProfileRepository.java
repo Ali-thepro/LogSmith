@@ -17,4 +17,10 @@ public interface ParserProfileRepository extends JpaRepository<ParserProfile, UU
     Optional<ParserProfile> findByIdAndLogService(UUID id, LogService logService);
 
     boolean existsByNameAndLogService(String name, LogService logService);
+
+    /**
+     * Check if a log service already has at least one parser profile.
+     * Used to enforce the rule that each log service may only have a single profile.
+     */
+    boolean existsByLogService(LogService logService);
 }

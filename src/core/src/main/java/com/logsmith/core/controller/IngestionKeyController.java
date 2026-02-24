@@ -1,8 +1,7 @@
-package com.logsmith.core.controller.internal;
+package com.logsmith.core.controller;
 
 import com.logsmith.core.dto.request.IngestionKeyRequest;
 import com.logsmith.core.dto.response.IngestionKeyResponse;
-import com.logsmith.core.dto.response.IngestionKeyValidationResponse;
 import com.logsmith.core.service.IngestionKeyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -16,11 +15,10 @@ import java.util.UUID;
 
 @Slf4j
 @RestController
-@RequestMapping("/internal/ingestion-keys")
+@RequestMapping("/ingestion-keys")
 @RequiredArgsConstructor
 public class IngestionKeyController {
 
-    private static final String INGESTION_KEY_HEADER = "X-INGESTION-KEY";
     private final IngestionKeyService ingestionKeyService;
 
     @PostMapping
@@ -42,13 +40,5 @@ public class IngestionKeyController {
         log.info("Revoking ingestion key: {}", id);
         ingestionKeyService.revokeKey(id);
         return ResponseEntity.noContent().build();
-    }
-
-    @GetMapping("/validate")
-    public ResponseEntity<IngestionKeyValidationResponse> validateKey(
-            @RequestHeader(INGESTION_KEY_HEADER) String key) {
-        log.debug("Validating ingestion key");
-        IngestionKeyValidationResponse response = ingestionKeyService.validateKey(key);
-        return ResponseEntity.ok(response);
     }
 }

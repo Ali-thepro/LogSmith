@@ -45,10 +45,10 @@ public class ParserProfileService {
         LogService logService = logServiceRepository.findByIdAndTenant(request.getServiceId(), tenant)
                 .orElseThrow(() -> new ApiException(ErrorCode.SERVICE_NOT_FOUND));
 
-        if (parserProfileRepository.existsByNameAndLogService(request.getName(), logService)) {
+        // Enforce at-most-one parser profile per log service
+        if (parserProfileRepository.existsByLogService(logService)) {
             throw new ApiException(ErrorCode.PARSER_PROFILE_EXISTS);
         }
-
         ParserProfile profile = ParserProfile.builder()
                 .logService(logService)
                 .name(request.getName())

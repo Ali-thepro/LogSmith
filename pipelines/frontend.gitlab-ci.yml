@@ -53,7 +53,7 @@ test:
     paths:
       - ${SERVICE_DIR}/coverage/
     reports:
-      junit: ${SERVICE_DIR}/coverage/junit.xml
+      junit: ${SERVICE_DIR}/reports/junit.xml
       coverage_report:
         coverage_format: cobertura
         path: ${SERVICE_DIR}/coverage/cobertura-coverage.xml

@@ -1,0 +1,14 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://postgres:5432/logsmith
+
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/logsmith
+          jwk-set-uri: http://keycloak:8080/realms/logsmith/protocol/openid-connect/certs
+
+keycloak:
+  admin:
+    server-url: http://keycloak:8080

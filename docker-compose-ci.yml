@@ -1,0 +1,135 @@
+volumes:
+  postgres-data-ci:
+
+networks:
+  logsmith:
+    driver: bridge
+
+services:
+  postgres:
+    image: postgres:18.1-alpine
+    container_name: postgres
+    ports:
+      - "5432:5432"
+    environment:
+      POSTGRES_USER: logsmith
+      POSTGRES_PASSWORD: logsmith
+    volumes:
+      - postgres-data-ci:/var/lib/postgresql/data
+      - ./scripts/db/init.sql:/docker-entrypoint-initdb.d/init.sql
+    networks:
+      - logsmith
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U logsmith"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  keycloak:
+    image: quay.io/keycloak/keycloak:26.5.2
+    container_name: keycloak
+    ports:
+      - "8180:8080"
+    environment:
+      KC_DB: postgres
+      KC_DB_URL: jdbc:postgresql://postgres:5432/keycloak
+      KC_DB_USERNAME: logsmith
+      KC_DB_PASSWORD: logsmith
+      KC_HOSTNAME: keycloak
+      KC_HOSTNAME_PORT: 8080
+      KC_HOSTNAME_STRICT: false
+      KC_HOSTNAME_STRICT_HTTPS: false
+      KC_HTTP_ENABLED: true
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      KC_HEALTH_ENABLED: true
+      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_URL: http://gateway:8080/api/internal/webhook/user-org-sync
+      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_SECRET: dev-secret
+    volumes:
+      - ./src/logsmith-spi/build/libs:/opt/keycloak/providers
+      - ./res/logsmith/logsmith-realm.json:/opt/keycloak/data/import/realm.json
+    command:
+      - start-dev
+      - --import-realm
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - logsmith
+    healthcheck:
+      test: ["CMD-SHELL", "{ printf 'HEAD /health/ready HTTP/1.0\\r\\n\\r\\n' >&0; grep 'HTTP/1.0 200'; } 0<>/dev/tcp/localhost/9000"]
+      interval: 10s
+      timeout: 5s
+      retries: 15
+      start_period: 30s
+
+  core:
+    build:
+      context: ./src/core
+      dockerfile: Dockerfile
+    container_name: core
+    ports:
+      - "8081:8081"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      postgres:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      gateway:
+        condition: service_started
+    networks:
+      - logsmith
+
+  gateway:
+    build:
+      context: ./src/gateway
+      dockerfile: Dockerfile
+    container_name: gateway
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      - logsmith
+
+  frontend:
+    build:
+      context: ./src/logsmith-frontend
+      dockerfile: Dockerfile
+      args:
+        VITE_KEYCLOAK_URL: http://keycloak:8080
+    container_name: frontend
+    ports:
+      - "5173:5173"
+    environment:
+      LOGSMITH_API_GATEWAY: http://gateway:8080
+    depends_on:
+      gateway:
+        condition: service_started
+      keycloak:
+        condition: service_healthy
+    networks:
+      - logsmith
+
+  playwright:
+    image: mcr.microsoft.com/playwright:v1.58.2-noble
+    container_name: playwright
+    working_dir: /app
+    volumes:
+      - ./src/logsmith-e2e:/app
+    environment:
+      BASE_URL: http://localhost:5173
+      KEYCLOAK_URL: http://keycloak:8080
+    command: bash -c "npm ci && npx playwright test --project=chromium"
+    depends_on:
+      - frontend
+      - gateway
+      - keycloak
+    network_mode: "service:frontend"
+    profiles:
+      - test
