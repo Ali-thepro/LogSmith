@@ -75,7 +75,7 @@ class LogIngestControllerTest {
         List<Map<String, Object>> logs = Collections.singletonList(logEntry);
         controller.ingestJsonLogs(TENANT_ID_STR, SERVICE_ID_STR, PARSER_PROFILE_ID_STR, logs);
 
-        verify(kafkaTemplate, times(1)).send(eq("logs.raw." + SERVICE_ID.toString()), any(LogWrapper.class));
+        verify(kafkaTemplate, times(1)).send(eq("logs.raw." + TENANT_ID.toString() + "." + SERVICE_ID.toString()), any(LogWrapper.class));
     }
 
     @Test
