@@ -7,6 +7,7 @@ import com.logsmith.core.repository.TenantRepository;
 import com.logsmith.core.repository.UserRepository;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.keycloak.admin.client.Keycloak;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -19,8 +20,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.io.File;
@@ -29,24 +28,28 @@ import java.util.List;
 import java.util.UUID;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
 @ActiveProfiles("integration")
 public abstract class BaseIntegrationTest {
 
     protected static final String TEST_PASSWORD = "test-password-123";
 
-    @Container
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.1-alpine")
             .withDatabaseName("logsmith_test")
             .withUsername("logsmith")
             .withPassword("logsmith");
 
-    @Container
     static final KeycloakContainer keycloak = new KeycloakContainer("quay.io/keycloak/keycloak:26.5.2")
             .withProviderLibsFrom(List.of(new File("../logsmith-spi/build/libs/logsmith-spi-1.0.0.jar")))
             .withRealmImportFile("logsmith-realm.json")
             .withAdminUsername("admin")
             .withAdminPassword("admin");
+
+    @BeforeAll
+    static void startContainers() {
+        if (!postgres.isRunning()) postgres.start();
+        if (!keycloak.isRunning()) keycloak.start();
+    }
+
 
     @LocalServerPort
     private int port;
