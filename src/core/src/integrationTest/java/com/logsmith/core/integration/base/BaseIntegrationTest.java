@@ -19,8 +19,6 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
-import org.testcontainers.junit.jupiter.Container;
-import org.testcontainers.junit.jupiter.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.io.File;
@@ -29,24 +27,28 @@ import java.util.List;
 import java.util.UUID;
 
 @SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
-@Testcontainers
 @ActiveProfiles("integration")
 public abstract class BaseIntegrationTest {
 
     protected static final String TEST_PASSWORD = "test-password-123";
 
-    @Container
+    // Singleton containers — started once for the entire test suite so all subclasses share
+    // the same ports and Spring's cached application context never connects to a dead port.
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.1-alpine")
             .withDatabaseName("logsmith_test")
             .withUsername("logsmith")
             .withPassword("logsmith");
 
-    @Container
     static final KeycloakContainer keycloak = new KeycloakContainer("quay.io/keycloak/keycloak:26.5.2")
             .withProviderLibsFrom(List.of(new File("../logsmith-spi/build/libs/logsmith-spi-1.0.0.jar")))
             .withRealmImportFile("logsmith-realm.json")
             .withAdminUsername("admin")
             .withAdminPassword("admin");
+
+    static {
+        postgres.start();
+        keycloak.start();
+    }
 
     @LocalServerPort
     private int port;
