@@ -7,6 +7,7 @@ import com.logsmith.core.repository.TenantRepository;
 import com.logsmith.core.repository.UserRepository;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.BeforeEach;
 import org.keycloak.admin.client.Keycloak;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -32,8 +33,6 @@ public abstract class BaseIntegrationTest {
 
     protected static final String TEST_PASSWORD = "test-password-123";
 
-    // Singleton containers — started once for the entire test suite so all subclasses share
-    // the same ports and Spring's cached application context never connects to a dead port.
     static final PostgreSQLContainer postgres = new PostgreSQLContainer("postgres:18.1-alpine")
             .withDatabaseName("logsmith_test")
             .withUsername("logsmith")
@@ -45,10 +44,12 @@ public abstract class BaseIntegrationTest {
             .withAdminUsername("admin")
             .withAdminPassword("admin");
 
-    static {
-        postgres.start();
-        keycloak.start();
+    @BeforeAll
+    static void startContainers() {
+        if (!postgres.isRunning()) postgres.start();
+        if (!keycloak.isRunning()) keycloak.start();
     }
+
 
     @LocalServerPort
     private int port;
