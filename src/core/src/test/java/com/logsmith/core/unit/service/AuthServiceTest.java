@@ -9,6 +9,7 @@ import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.repository.TenantRepository;
 import com.logsmith.core.repository.UserRepository;
 import com.logsmith.core.service.AuthService;
+import com.logsmith.core.service.RoleService;
 import com.logsmith.core.service.keycloak.KeycloakOrganizationService;
 import com.logsmith.core.service.keycloak.KeycloakUserService;
 import com.logsmith.core.unit.base.BaseUnitTest;
@@ -44,6 +45,9 @@ class AuthServiceTest extends BaseUnitTest {
 
     @Mock
     private UserRepository userRepository;
+
+    @Mock
+    private RoleService roleService;
 
     @InjectMocks
     private AuthService authService;
@@ -95,6 +99,8 @@ class AuthServiceTest extends BaseUnitTest {
 
             verify(keycloakOrganizationService).addMember(keycloakOrgId, keycloakUserId);
             verify(keycloakUserService).sendVerificationEmail(keycloakUserId);
+            verify(roleService).seedRolesForTenant(any(Tenant.class));
+            verify(roleService).assignDefaultRoleToUser(any(User.class), any(Tenant.class), eq("ADMIN"));
         }
 
         @Test

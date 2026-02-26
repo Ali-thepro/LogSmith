@@ -17,6 +17,7 @@ public class WebhookService {
 
     private final UserRepository userRepository;
     private final TenantRepository tenantRepository;
+    private final RoleService roleService;
 
     @Transactional
     public void handleSyncEvent(KeycloakSyncWebhookEvent event) {
@@ -55,7 +56,8 @@ public class WebhookService {
         if (!user.getTenants().contains(tenant)) {
             user.addTenant(tenant);
             userRepository.save(user);
-            log.info("Added user {} to tenant {}", user.getEmail(), tenant.getAlias());
+            roleService.assignDefaultRoleToUser(user, tenant, "VIEWER");
+            log.info("Added user {} to tenant {} with VIEWER role", user.getEmail(), tenant.getAlias());
         } else {
             log.debug("User {} already a member of tenant {}", user.getEmail(), tenant.getAlias());
         }

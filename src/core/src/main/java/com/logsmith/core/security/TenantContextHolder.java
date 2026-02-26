@@ -1,6 +1,7 @@
 package com.logsmith.core.security;
 
 import java.util.List;
+import java.util.Set;
 
 public final class TenantContextHolder {
 
@@ -48,5 +49,21 @@ public final class TenantContextHolder {
 
     public static boolean belongsToTenant(String tenantId) {
         return getContext().belongsToTenant(tenantId);
+    }
+
+    public static List<String> getRoles() {
+        return getContext().roles();
+    }
+
+    public static Set<String> getPermissions() {
+        return getContext().permissions();
+    }
+
+    public static boolean hasPermission(String permission) {
+        return getContext().hasPermission(permission);
+    }
+
+    public static boolean isAdmin() {
+        return getContext().isAdmin();
     }
 }

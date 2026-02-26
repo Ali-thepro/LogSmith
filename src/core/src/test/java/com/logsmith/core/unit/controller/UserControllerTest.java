@@ -10,6 +10,7 @@ import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.exception.GlobalExceptionHandler;
 import com.logsmith.core.service.UserService;
 import com.logsmith.core.service.TenantService;
+import com.logsmith.core.service.RoleService;
 import com.logsmith.core.repository.UserRepository;
 import com.logsmith.core.unit.base.BaseControllerTest;
 import com.logsmith.core.util.TestDataFactory;
@@ -40,6 +41,9 @@ class UserControllerTest extends BaseControllerTest {
 
     @MockitoBean
     private UserService userService;
+
+    @MockitoBean
+    private RoleService roleService;
 
     @MockitoBean
     private TenantService tenantService;

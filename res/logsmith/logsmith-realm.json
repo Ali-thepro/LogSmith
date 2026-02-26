@@ -1339,6 +1339,17 @@
         "jsonType.label" : "JSON",
         "addOrganizationId" : "true"
       }
+    }, {
+      "id" : "a1b2c3d4-e5f6-7890-abcd-ef1234567890",
+      "name" : "organization-roles",
+      "protocol" : "openid-connect",
+      "protocolMapper" : "logsmith-organization-roles-mapper",
+      "consentRequired" : false,
+      "config" : {
+        "access.token.claim" : "true",
+        "id.token.claim" : "true",
+        "core.service.url" : "http://core:8081"
+      }
     } ]
   }, {
     "id" : "87dd23e6-9fb5-4383-82a4-883d4680eabf",

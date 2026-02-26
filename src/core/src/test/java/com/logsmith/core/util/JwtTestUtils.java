@@ -46,7 +46,7 @@ public final class JwtTestUtils {
     }
 
     /**
-     * Creates a JWT with two organizations.
+     * Creates a JWT with two organizations (no RBAC).
      */
     public static Jwt createTestJwtWithMultipleOrganizations(
             String userId, String email,
@@ -57,6 +57,49 @@ public final class JwtTestUtils {
         organization.put(tenantAlias2, Map.of("id", tenantId2));
         return createTestJwt(userId, email, Map.of("organization", organization));
     }
+
+    /**
+     * Creates a JWT with a single organization RBAC.
+     */
+    public static Jwt createTestJwtWithOrgRoles(
+            String userId, String email,
+            String tenantId, String tenantAlias,
+            List<String> roles, List<String> permissions) {
+        Map<String, Object> organization = new HashMap<>();
+        organization.put(tenantAlias, Map.of("id", tenantId));
+
+        Map<String, Object> orgRoles = new HashMap<>();
+        orgRoles.put(tenantId, Map.of("roles", roles, "permissions", permissions));
+
+        Map<String, Object> extraClaims = new HashMap<>();
+        extraClaims.put("organization", organization);
+        extraClaims.put("organization_roles", orgRoles);
+
+        return createTestJwt(userId, email, extraClaims);
+    }
+
+    /**
+     * Creates a JWT with two organizations, each with their own RBAC (roles + permissions).
+     */
+    public static Jwt createTestJwtWithMultipleOrgRoles(
+            String userId, String email,
+            String tenantId1, String tenantAlias1, List<String> roles1, List<String> permissions1,
+            String tenantId2, String tenantAlias2, List<String> roles2, List<String> permissions2) {
+        Map<String, Object> organization = new HashMap<>();
+        organization.put(tenantAlias1, Map.of("id", tenantId1));
+        organization.put(tenantAlias2, Map.of("id", tenantId2));
+
+        Map<String, Object> orgRoles = new HashMap<>();
+        orgRoles.put(tenantId1, Map.of("roles", roles1, "permissions", permissions1));
+        orgRoles.put(tenantId2, Map.of("roles", roles2, "permissions", permissions2));
+
+        Map<String, Object> extraClaims = new HashMap<>();
+        extraClaims.put("organization", organization);
+        extraClaims.put("organization_roles", orgRoles);
+
+        return createTestJwt(userId, email, extraClaims);
+    }
+
 
     private static Map<String, Object> baseClaimsMap(String userId, String email) {
         Map<String, Object> claims = new HashMap<>();

@@ -15,8 +15,10 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @Component
@@ -24,6 +26,7 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
 
     public static final String TENANT_HEADER = "X-Tenant-Id";
     private static final String CLAIM_ORGANIZATION = "organization";
+    private static final String CLAIM_ORGANIZATION_ROLES = "organization_roles";
     private static final String CLAIM_EMAIL = "email";
     private static final String CLAIM_SUB = "sub";
     private static final String CLAIM_REALM_ACCESS = "realm_access";
@@ -36,9 +39,9 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
 
         TenantContextHolder.setContext(tenantContext);
 
-        log.debug("Extracted tenant context: tenantId={}, userId={}, email={}, totalTenants={}",
+        log.debug("Extracted tenant context: tenantId={}, userId={}, email={}, totalTenants={}, roles={}, permissions={}",
                 tenantContext.tenantId(), tenantContext.userId(), tenantContext.email(),
-                tenantContext.tenants().size());
+                tenantContext.tenants().size(), tenantContext.roles(), tenantContext.permissions().size());
 
         return new JwtAuthenticationToken(jwt, authorities);
     }
@@ -77,7 +80,19 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
             activeTenantAlias = firstTenant.tenantAlias();
         }
 
-        return new TenantContext(activeTenantId, activeTenantAlias, userId, email, tenants);
+        // Extract roles and permissions for the active tenant
+        List<String> roles = Collections.emptyList();
+        Set<String> permissions = Collections.emptySet();
+
+        if (activeTenantId != null) {
+            Map<String, Object> orgRolesForTenant = extractOrganizationRoles(jwt, activeTenantId);
+            if (orgRolesForTenant != null) {
+                roles = extractRolesFromOrgClaim(orgRolesForTenant);
+                permissions = extractPermissionsFromOrgClaim(orgRolesForTenant);
+            }
+        }
+
+        return new TenantContext(activeTenantId, activeTenantAlias, userId, email, tenants, roles, permissions);
     }
 
     private String getRequestedTenantId() {
@@ -122,6 +137,45 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
         }
 
         return tenants;
+    }
+
+    @SuppressWarnings("unchecked")
+    private Map<String, Object> extractOrganizationRoles(Jwt jwt, String tenantId) {
+        Map<String, Object> orgRolesClaim = jwt.getClaim(CLAIM_ORGANIZATION_ROLES);
+        if (orgRolesClaim == null) {
+            return null;
+        }
+
+        Object tenantRoles = orgRolesClaim.get(tenantId);
+        if (tenantRoles instanceof Map<?, ?> rolesMap) {
+            return (Map<String, Object>) rolesMap;
+        }
+
+        return null;
+    }
+
+    @SuppressWarnings("unchecked")
+    private List<String> extractRolesFromOrgClaim(Map<String, Object> orgRoles) {
+        Object rolesObj = orgRoles.get("roles");
+        if (rolesObj instanceof List<?> rolesList) {
+            return ((List<Object>) rolesList).stream()
+                    .map(Object::toString)
+                    .toList();
+        }
+        return Collections.emptyList();
+    }
+
+    @SuppressWarnings("unchecked")
+    private Set<String> extractPermissionsFromOrgClaim(Map<String, Object> orgRoles) {
+        Object permsObj = orgRoles.get("permissions");
+        if (permsObj instanceof List<?> permsList) {
+            Set<String> permissions = new HashSet<>();
+            for (Object perm : permsList) {
+                permissions.add(perm.toString());
+            }
+            return permissions;
+        }
+        return Collections.emptySet();
     }
 
     private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {

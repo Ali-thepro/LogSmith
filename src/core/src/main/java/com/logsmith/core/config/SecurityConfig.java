@@ -39,6 +39,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
                         .requestMatchers("/internal/webhook/**").permitAll()
                         .requestMatchers(HttpMethod.GET, "/internal/ingestion-keys/validate").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/internal/users/*/permissions").permitAll()
                         .requestMatchers("/actuator/health").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()

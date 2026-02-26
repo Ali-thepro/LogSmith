@@ -3,11 +3,21 @@ package com.logsmith.core.controller;
 import com.logsmith.core.dto.request.UpdateUserRequest;
 import com.logsmith.core.dto.response.TenantResponse;
 import com.logsmith.core.dto.response.UserResponse;
+import com.logsmith.core.dto.response.UserRolesResponse;
+import com.logsmith.core.entity.Tenant;
+import com.logsmith.core.entity.User;
+import com.logsmith.core.exception.ApiException;
+import com.logsmith.core.exception.ErrorCode;
+import com.logsmith.core.repository.UserRepository;
+import com.logsmith.core.security.TenantContextHolder;
+import com.logsmith.core.service.RoleService;
+import com.logsmith.core.service.TenantService;
 import com.logsmith.core.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -25,11 +35,25 @@ import java.util.UUID;
 public class UserController {
 
     private final UserService userService;
+    private final RoleService roleService;
+    private final TenantService tenantService;
+    private final UserRepository userRepository;
 
     @GetMapping("/me")
     public ResponseEntity<UserResponse> getCurrentUser() {
         log.debug("Getting current user");
         UserResponse response = userService.getCurrentUser();
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/me/permissions")
+    public ResponseEntity<UserRolesResponse> getCurrentUserPermissions() {
+        log.debug("Getting current user's permissions");
+        String keycloakUserId = TenantContextHolder.getUserId();
+        User user = userRepository.findByKeycloakId(keycloakUserId)
+                .orElseThrow(() -> new ApiException(ErrorCode.USER_NOT_FOUND));
+        Tenant tenant = tenantService.getCurrentTenantEntity();
+        UserRolesResponse response = roleService.getUserRoles(user.getId(), tenant);
         return ResponseEntity.ok(response);
     }
 
@@ -41,6 +65,7 @@ public class UserController {
     }
 
     @GetMapping
+    @PreAuthorize("@auth.hasPermission('user:read')")
     public ResponseEntity<List<UserResponse>> getUsersInTenant() {
         log.debug("Getting users in current tenant");
         List<UserResponse> users = userService.getUsersInCurrentTenant();
@@ -48,6 +73,7 @@ public class UserController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("@auth.hasPermission('user:read')")
     public ResponseEntity<UserResponse> getUserById(@PathVariable UUID id) {
         log.debug("Getting user by id: {}", id);
         UserResponse response = userService.getUserById(id);

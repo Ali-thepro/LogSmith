@@ -12,6 +12,7 @@ import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.repository.TenantRepository;
 import com.logsmith.core.repository.UserRepository;
 import com.logsmith.core.service.TenantService;
+import com.logsmith.core.service.RoleService;
 import com.logsmith.core.service.keycloak.KeycloakOrganizationService;
 import com.logsmith.core.unit.base.BaseUnitTest;
 import com.logsmith.core.util.TestDataFactory;
@@ -43,6 +44,9 @@ class TenantServiceTest extends BaseUnitTest {
 
     @Mock
     private KeycloakOrganizationService keycloakOrganizationService;
+
+    @Mock
+    private RoleService roleService;
 
     @InjectMocks
     private TenantService tenantService;
@@ -594,6 +598,9 @@ class TenantServiceTest extends BaseUnitTest {
             assertThat(savedTenant.getKeycloakOrgId()).isEqualTo(keycloakOrgId);
             assertThat(savedTenant.getName()).isEqualTo("New Organization");
             assertThat(savedTenant.getAlias()).isEqualTo("new-organization");
+
+            verify(roleService).seedRolesForTenant(any(Tenant.class));
+            verify(roleService).assignDefaultRoleToUser(any(User.class), any(Tenant.class), eq("ADMIN"));
         }
 
         @Test
