@@ -19,32 +19,6 @@ public record TenantContext(
         permissions = permissions != null ? Set.copyOf(permissions) : Collections.emptySet();
     }
 
-    /**
-     * Backward-compatible constructor for single tenant scenarios without RBAC.
-     */
-    public TenantContext(String tenantId, String tenantAlias, String userId, String email) {
-        this(
-                tenantId,
-                tenantAlias,
-                userId,
-                email,
-                tenantId != null && tenantAlias != null
-                        ? List.of(new TenantInfo(tenantId, tenantAlias))
-                        : Collections.emptyList(),
-                Collections.emptyList(),
-                Collections.emptySet()
-        );
-    }
-
-    /**
-     * Constructor with tenants but without RBAC info.
-     */
-    public TenantContext(String tenantId, String tenantAlias, String userId, String email,
-                         List<TenantInfo> tenants) {
-        this(tenantId, tenantAlias, userId, email, tenants,
-                Collections.emptyList(), Collections.emptySet());
-    }
-
     public static TenantContext empty() {
         return new TenantContext(null, null, null, null,
                 Collections.emptyList(), Collections.emptyList(), Collections.emptySet());

@@ -128,28 +128,8 @@ class TenantContextRbacTest {
     }
 
     @Nested
-    @DisplayName("Backward-compatible constructors")
-    class ConstructorTests {
-
-        @Test
-        @DisplayName("4-arg constructor should have empty roles and permissions")
-        void fourArgConstructor_EmptyRbac() {
-            TenantContext ctx = new TenantContext("t1", "alias", "u1", "e@e.com");
-
-            assertThat(ctx.roles()).isEmpty();
-            assertThat(ctx.permissions()).isEmpty();
-        }
-
-        @Test
-        @DisplayName("5-arg constructor should have empty roles and permissions")
-        void fiveArgConstructor_EmptyRbac() {
-            TenantContext ctx = new TenantContext(
-                    "t1", "alias", "u1", "e@e.com", Collections.emptyList()
-            );
-
-            assertThat(ctx.roles()).isEmpty();
-            assertThat(ctx.permissions()).isEmpty();
-        }
+    @DisplayName("Factory and null safety")
+    class FactoryTests {
 
         @Test
         @DisplayName("empty() should return context with null fields and empty collections")
