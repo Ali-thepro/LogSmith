@@ -15,7 +15,7 @@ public class LogsmithEventListenerProviderFactory implements EventListenerProvid
     private static final Logger log = Logger.getLogger(LogsmithEventListenerProviderFactory.class);
 
     public static final String PROVIDER_ID = "logsmith-user-sync";
-    private static final String DEFAULT_WEBHOOK_URL = "http://localhost:8080/api/internal/webhook/user-org-sync";
+    private static final String DEFAULT_WEBHOOK_URL = "http://host.docker.internal:8080/api/internal/webhook/user-org-sync";
     private static final String DEFAULT_WEBHOOK_SECRET = "dev-secret";
 
     private EventPublisher publisher;

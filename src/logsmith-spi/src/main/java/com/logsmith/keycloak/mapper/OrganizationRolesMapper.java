@@ -31,7 +31,15 @@ public class OrganizationRolesMapper extends AbstractOIDCProtocolMapper
     public static final String PROVIDER_ID = "logsmith-organization-roles-mapper";
     private static final String CLAIM_NAME = "organization_roles";
     private static final String CONFIG_CORE_URL = "core.service.url";
-    private static final String DEFAULT_CORE_URL = "http://core:8081";
+    private static final String CONFIG_INTERNAL_SECRET = "core.internal.secret";
+
+    // Environment variable names (matching Keycloak SPI convention)
+    private static final String ENV_CORE_URL = "LOGSMITH_CORE_INTERNAL_URL";
+    private static final String ENV_INTERNAL_SECRET = "LOGSMITH_INTERNAL_SECRET";
+
+    // Default: localhost for local dev (env vars override for Docker/CI)
+    private static final String DEFAULT_CORE_URL = "http://host.docker.internal:8080/api";
+    private static final String DEFAULT_INTERNAL_SECRET = "dev-internal-secret";
 
     private static final Gson gson = new Gson();
     private static final Type MAP_TYPE = new TypeToken<Map<String, Map<String, Object>>>() {}.getType();
@@ -48,12 +56,24 @@ public class OrganizationRolesMapper extends AbstractOIDCProtocolMapper
         ProviderConfigProperty coreUrlProperty = new ProviderConfigProperty();
         coreUrlProperty.setName(CONFIG_CORE_URL);
         coreUrlProperty.setLabel("Core Service URL");
-        coreUrlProperty.setHelpText("Base URL of the LogSmith Core service (e.g., http://core:8081)");
+        coreUrlProperty.setHelpText(
+                "Base URL for Core's internal API. Overridden by LOGSMITH_CORE_INTERNAL_URL env var. "
+                + "For Docker: http://gateway:8080/api, Local: http://localhost:8080/api");
         coreUrlProperty.setType(ProviderConfigProperty.STRING_TYPE);
         coreUrlProperty.setDefaultValue(DEFAULT_CORE_URL);
         CONFIG_PROPERTIES.add(coreUrlProperty);
-    }
 
+        ProviderConfigProperty secretProperty = new ProviderConfigProperty();
+        secretProperty.setName(CONFIG_INTERNAL_SECRET);
+        secretProperty.setLabel("Internal API Secret");
+        secretProperty.setHelpText(
+                "Shared secret for authenticating with Core's internal API. "
+                + "Overridden by LOGSMITH_INTERNAL_SECRET env var.");
+        secretProperty.setType(ProviderConfigProperty.STRING_TYPE);
+        secretProperty.setDefaultValue(DEFAULT_INTERNAL_SECRET);
+        secretProperty.setSecret(true);
+        CONFIG_PROPERTIES.add(secretProperty);
+    }
 
     @Override
     public String getDisplayCategory() {
@@ -85,20 +105,46 @@ public class OrganizationRolesMapper extends AbstractOIDCProtocolMapper
                             UserSessionModel userSession, KeycloakSession keycloakSession,
                             ClientSessionContext clientSessionCtx) {
         String userId = userSession.getUser().getId();
-        String coreUrl = mappingModel.getConfig() != null
-                ? mappingModel.getConfig().getOrDefault(CONFIG_CORE_URL, DEFAULT_CORE_URL)
-                : DEFAULT_CORE_URL;
+        String coreUrl = resolveConfig(ENV_CORE_URL, CONFIG_CORE_URL, mappingModel, DEFAULT_CORE_URL);
+        String internalSecret = resolveConfig(ENV_INTERNAL_SECRET, CONFIG_INTERNAL_SECRET, mappingModel, DEFAULT_INTERNAL_SECRET);
 
-        Map<String, Map<String, Object>> permissions = fetchPermissions(coreUrl, userId);
+        Map<String, Map<String, Object>> permissions = fetchPermissions(coreUrl, userId, internalSecret);
         token.getOtherClaims().put(CLAIM_NAME, permissions);
     }
 
-    private Map<String, Map<String, Object>> fetchPermissions(String coreUrl, String keycloakUserId) {
+    /**
+     * Resolves config value with priority: env var > mapper config > default.
+     * This matches how LogsmithEventListenerProviderFactory uses KC_SPI_* env vars.
+     */
+    private String resolveConfig(String envVar, String configKey,
+                                 ProtocolMapperModel mappingModel, String defaultValue) {
+        // 1. Environment variable (highest priority — for Docker/CI)
+        String envValue = System.getenv(envVar);
+        if (envValue != null && !envValue.isBlank()) {
+            return envValue.trim();
+        }
+
+        // 2. Mapper config from realm JSON
+        Map<String, String> config = mappingModel.getConfig();
+        if (config != null) {
+            String configValue = config.get(configKey);
+            if (configValue != null && !configValue.isBlank()) {
+                return configValue.trim();
+            }
+        }
+
+        // 3. Default
+        return defaultValue;
+    }
+
+    private Map<String, Map<String, Object>> fetchPermissions(String coreUrl, String keycloakUserId,
+                                                                  String internalSecret) {
         String url = coreUrl + "/internal/users/" + keycloakUserId + "/permissions";
 
         try {
             Request request = new Request.Builder()
                     .url(url)
+                    .header("X-Internal-Secret", internalSecret)
                     .get()
                     .build();
 

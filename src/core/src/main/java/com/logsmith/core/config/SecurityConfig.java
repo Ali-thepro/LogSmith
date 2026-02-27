@@ -1,5 +1,6 @@
 package com.logsmith.core.config;
 
+import com.logsmith.core.security.InternalApiSecurityFilter;
 import com.logsmith.core.security.JwtTenantExtractor;
 import com.logsmith.core.security.TenantContextHolder;
 import com.logsmith.core.security.WebhookSecurityFilter;
@@ -29,6 +30,7 @@ public class SecurityConfig {
 
     private final JwtTenantExtractor jwtTenantExtractor;
     private final WebhookSecurityFilter webhookSecurityFilter;
+    private final InternalApiSecurityFilter internalApiSecurityFilter;
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) {
@@ -48,6 +50,7 @@ public class SecurityConfig {
                         .jwt(jwt -> jwt.jwtAuthenticationConverter(jwtTenantExtractor))
                 )
                 .addFilterBefore(webhookSecurityFilter, UsernamePasswordAuthenticationFilter.class)
+                .addFilterBefore(internalApiSecurityFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterAfter(tenantContextCleanupFilter(), UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
