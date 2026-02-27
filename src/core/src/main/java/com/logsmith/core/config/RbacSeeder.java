@@ -1,7 +1,12 @@
 package com.logsmith.core.config;
 
 import com.logsmith.core.entity.Permission;
+import com.logsmith.core.entity.Tenant;
+import com.logsmith.core.entity.TenantRole;
 import com.logsmith.core.repository.PermissionRepository;
+import com.logsmith.core.repository.TenantRepository;
+import com.logsmith.core.repository.TenantRoleRepository;
+import com.logsmith.core.security.SystemRoleTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
@@ -10,7 +15,9 @@ import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 @Slf4j
 @Component
@@ -19,6 +26,8 @@ import java.util.List;
 public class RbacSeeder implements ApplicationRunner {
 
     private final PermissionRepository permissionRepository;
+    private final TenantRepository tenantRepository;
+    private final TenantRoleRepository tenantRoleRepository;
 
     private static final List<PermissionDefinition> PERMISSION_DEFINITIONS = List.of(
             // tenant
@@ -75,6 +84,11 @@ public class RbacSeeder implements ApplicationRunner {
     @Override
     @Transactional
     public void run(ApplicationArguments args) {
+        int createdPermissions = seedPermissions();
+        syncRolesForExistingTenants(createdPermissions > 0);
+    }
+
+    private int seedPermissions() {
         log.info("Seeding RBAC permissions...");
 
         int created = 0;
@@ -92,6 +106,71 @@ public class RbacSeeder implements ApplicationRunner {
 
         log.info("RBAC permission seeding complete: {} new permissions created, {} total",
                 created, PERMISSION_DEFINITIONS.size());
+        return created;
+    }
+
+    private void syncRolesForExistingTenants(boolean newPermissionsAdded) {
+        List<Tenant> allTenants = tenantRepository.findAll();
+        if (allTenants.isEmpty()) {
+            return;
+        }
+
+        log.info("Syncing system roles for {} existing tenant(s)...", allTenants.size());
+
+        int rolesCreated = 0;
+        int adminRolesUpdated = 0;
+
+        for (Tenant tenant : allTenants) {
+            for (SystemRoleTemplate template : SystemRoleTemplate.all()) {
+                if (tenantRoleRepository.existsByTenantAndName(tenant, template.getRoleName())) {
+                    // Role exists — sync ADMIN permissions if new permissions were added
+                    if (newPermissionsAdded && template.isImmutable()) {
+                        adminRolesUpdated += syncAdminPermissions(tenant, template);
+                    }
+                    continue;
+                }
+
+                // Role doesn't exist — create it with template permissions
+                Set<Permission> permissions = new HashSet<>(
+                        permissionRepository.findAllByNameIn(template.getPermissionNames())
+                );
+
+                TenantRole role = TenantRole.builder()
+                        .tenant(tenant)
+                        .name(template.getRoleName())
+                        .description(template.getDescription())
+                        .isSystem(template.isSystem())
+                        .isImmutable(template.isImmutable())
+                        .permissions(permissions)
+                        .build();
+
+                tenantRoleRepository.save(role);
+                rolesCreated++;
+                log.info("Created missing system role '{}' for tenant '{}'",
+                        template.getRoleName(), tenant.getAlias());
+            }
+        }
+
+        if (rolesCreated > 0 || adminRolesUpdated > 0) {
+            log.info("Role sync complete: {} roles created, {} ADMIN roles updated across {} tenant(s)",
+                    rolesCreated, adminRolesUpdated, allTenants.size());
+        }
+    }
+
+    private int syncAdminPermissions(Tenant tenant, SystemRoleTemplate adminTemplate) {
+        return tenantRoleRepository.findByTenantAndName(tenant, adminTemplate.getRoleName())
+                .map(adminRole -> {
+                    Set<Permission> allPermissions = new HashSet<>(permissionRepository.findAll());
+                    if (!adminRole.getPermissions().equals(allPermissions)) {
+                        adminRole.setPermissions(allPermissions);
+                        tenantRoleRepository.save(adminRole);
+                        log.info("Updated ADMIN permissions for tenant '{}' ({} permissions)",
+                                tenant.getAlias(), allPermissions.size());
+                        return 1;
+                    }
+                    return 0;
+                })
+                .orElse(0);
     }
 
     private record PermissionDefinition(String name, String description, String category) {

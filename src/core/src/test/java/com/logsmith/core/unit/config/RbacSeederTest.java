@@ -2,8 +2,14 @@ package com.logsmith.core.unit.config;
 
 import com.logsmith.core.config.RbacSeeder;
 import com.logsmith.core.entity.Permission;
+import com.logsmith.core.entity.Tenant;
+import com.logsmith.core.entity.TenantRole;
 import com.logsmith.core.repository.PermissionRepository;
+import com.logsmith.core.repository.TenantRepository;
+import com.logsmith.core.repository.TenantRoleRepository;
+import com.logsmith.core.security.SystemRoleTemplate;
 import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -11,6 +17,11 @@ import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.boot.ApplicationArguments;
+
+import java.util.Collections;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -25,116 +36,220 @@ class RbacSeederTest {
     private PermissionRepository permissionRepository;
 
     @Mock
+    private TenantRepository tenantRepository;
+
+    @Mock
+    private TenantRoleRepository tenantRoleRepository;
+
+    @Mock
     private ApplicationArguments applicationArguments;
 
     @InjectMocks
     private RbacSeeder rbacSeeder;
 
-    @Test
-    @DisplayName("should seed all 32 permissions when database is empty")
-    void run_EmptyDatabase_SeedsAllPermissions() {
-        // Given
-        when(permissionRepository.existsByName(anyString())).thenReturn(false);
-        when(permissionRepository.save(any(Permission.class)))
-                .thenAnswer(inv -> inv.getArgument(0));
+    @Nested
+    @DisplayName("Permission seeding")
+    class PermissionSeedingTests {
 
-        // When
-        rbacSeeder.run(applicationArguments);
+        @Test
+        @DisplayName("should seed all 32 permissions when database is empty")
+        void run_EmptyDatabase_SeedsAllPermissions() {
+            // Given
+            when(permissionRepository.existsByName(anyString())).thenReturn(false);
+            when(permissionRepository.save(any(Permission.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
+            when(tenantRepository.findAll()).thenReturn(Collections.emptyList());
 
-        // Then
-        verify(permissionRepository, times(32)).save(any(Permission.class));
+            // When
+            rbacSeeder.run(applicationArguments);
+
+            // Then
+            verify(permissionRepository, times(32)).save(any(Permission.class));
+        }
+
+        @Test
+        @DisplayName("should skip existing permissions (idempotent)")
+        void run_AllPermissionsExist_SkipsAll() {
+            // Given
+            when(permissionRepository.existsByName(anyString())).thenReturn(true);
+            when(tenantRepository.findAll()).thenReturn(Collections.emptyList());
+
+            // When
+            rbacSeeder.run(applicationArguments);
+
+            // Then
+            verify(permissionRepository, never()).save(any(Permission.class));
+        }
+
+        @Test
+        @DisplayName("should only create missing permissions")
+        void run_SomeExist_CreatesOnlyMissing() {
+            // Given - first call returns false (new), rest return true (existing)
+            when(permissionRepository.existsByName(anyString()))
+                    .thenReturn(false)  // first permission is new
+                    .thenReturn(true);  // rest already exist
+            when(permissionRepository.save(any(Permission.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
+            when(tenantRepository.findAll()).thenReturn(Collections.emptyList());
+
+            // When
+            rbacSeeder.run(applicationArguments);
+
+            // Then
+            verify(permissionRepository, times(1)).save(any(Permission.class));
+        }
+
+        @Test
+        @DisplayName("should create permissions with correct categories")
+        void run_CreatesPermissionsWithCorrectCategories() {
+            // Given
+            when(permissionRepository.existsByName(anyString())).thenReturn(false);
+            when(permissionRepository.save(any(Permission.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
+            when(tenantRepository.findAll()).thenReturn(Collections.emptyList());
+
+            // When
+            rbacSeeder.run(applicationArguments);
+
+            // Then
+            ArgumentCaptor<Permission> captor = ArgumentCaptor.forClass(Permission.class);
+            verify(permissionRepository, atLeastOnce()).save(captor.capture());
+
+            var savedPermissions = captor.getAllValues();
+
+            assertThat(savedPermissions)
+                    .extracting(Permission::getName)
+                    .contains("tenant:read", "user:read", "log:read", "alert:acknowledge");
+
+            Permission tenantRead = savedPermissions.stream()
+                    .filter(p -> "tenant:read".equals(p.getName()))
+                    .findFirst()
+                    .orElseThrow();
+            assertThat(tenantRead.getCategory()).isEqualTo("tenant");
+        }
+
+        @Test
+        @DisplayName("should seed permissions from all 9 categories")
+        void run_CoversAllCategories() {
+            // Given
+            when(permissionRepository.existsByName(anyString())).thenReturn(false);
+            when(permissionRepository.save(any(Permission.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
+            when(tenantRepository.findAll()).thenReturn(Collections.emptyList());
+
+            // When
+            rbacSeeder.run(applicationArguments);
+
+            // Then
+            ArgumentCaptor<Permission> captor = ArgumentCaptor.forClass(Permission.class);
+            verify(permissionRepository, atLeastOnce()).save(captor.capture());
+
+            var categories = captor.getAllValues().stream()
+                    .map(Permission::getCategory)
+                    .distinct()
+                    .toList();
+
+            assertThat(categories).containsExactlyInAnyOrder(
+                    "tenant", "user", "role", "service", "parser",
+                    "ingestion_key", "log", "retrieval", "alert"
+            );
+        }
     }
 
-    @Test
-    @DisplayName("should skip existing permissions (idempotent)")
-    void run_AllPermissionsExist_SkipsAll() {
-        // Given
-        when(permissionRepository.existsByName(anyString())).thenReturn(true);
+    @Nested
+    @DisplayName("Role sync for existing tenants")
+    class RoleSyncTests {
 
-        // When
-        rbacSeeder.run(applicationArguments);
+        @Test
+        @DisplayName("should create missing system roles for existing tenants")
+        void run_ExistingTenant_CreatesMissingRoles() {
+            // Given - all permissions already exist
+            when(permissionRepository.existsByName(anyString())).thenReturn(true);
 
-        // Then
-        verify(permissionRepository, never()).save(any(Permission.class));
-    }
+            Tenant tenant = Tenant.builder().alias("acme").name("Acme Corp").build();
+            when(tenantRepository.findAll()).thenReturn(List.of(tenant));
 
-    @Test
-    @DisplayName("should only create missing permissions")
-    void run_SomeExist_CreatesOnlyMissing() {
-        // Given - first call returns false (new), rest return true (existing)
-        when(permissionRepository.existsByName(anyString()))
-                .thenReturn(false)  // first permission is new
-                .thenReturn(true);  // rest already exist
+            // All roles exist except VIEWER
+            when(tenantRoleRepository.existsByTenantAndName(eq(tenant), anyString()))
+                    .thenReturn(true);
+            when(tenantRoleRepository.existsByTenantAndName(tenant, "VIEWER"))
+                    .thenReturn(false);
+            when(permissionRepository.findAllByNameIn(any()))
+                    .thenReturn(Collections.emptyList());
+            when(tenantRoleRepository.save(any(TenantRole.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
 
-        when(permissionRepository.save(any(Permission.class)))
-                .thenAnswer(inv -> inv.getArgument(0));
+            // When
+            rbacSeeder.run(applicationArguments);
 
-        // When
-        rbacSeeder.run(applicationArguments);
+            // Then - only VIEWER should be created
+            ArgumentCaptor<TenantRole> captor = ArgumentCaptor.forClass(TenantRole.class);
+            verify(tenantRoleRepository, times(1)).save(captor.capture());
+            assertThat(captor.getValue().getName()).isEqualTo("VIEWER");
+        }
 
-        // Then
-        verify(permissionRepository, times(1)).save(any(Permission.class));
-    }
+        @Test
+        @DisplayName("should sync ADMIN permissions when new permissions are added")
+        void run_NewPermissions_SyncsAdminRole() {
+            // Given - one new permission to trigger sync
+            when(permissionRepository.existsByName(anyString())).thenReturn(true);
+            when(permissionRepository.existsByName("alert:acknowledge")).thenReturn(false);
+            when(permissionRepository.save(any(Permission.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
 
-    @Test
-    @DisplayName("should create permissions with correct categories")
-    void run_CreatesPermissionsWithCorrectCategories() {
-        // Given
-        when(permissionRepository.existsByName(anyString())).thenReturn(false);
-        when(permissionRepository.save(any(Permission.class)))
-                .thenAnswer(inv -> inv.getArgument(0));
+            Tenant tenant = Tenant.builder().alias("acme").name("Acme Corp").build();
+            when(tenantRepository.findAll()).thenReturn(List.of(tenant));
 
-        // When
-        rbacSeeder.run(applicationArguments);
+            // All roles exist
+            when(tenantRoleRepository.existsByTenantAndName(eq(tenant), anyString()))
+                    .thenReturn(true);
 
-        // Then
-        ArgumentCaptor<Permission> captor = ArgumentCaptor.forClass(Permission.class);
-        verify(permissionRepository, atLeastOnce()).save(captor.capture());
+            // ADMIN role has outdated permissions
+            Permission existingPerm = Permission.builder().name("tenant:read").build();
+            TenantRole adminRole = TenantRole.builder()
+                    .tenant(tenant)
+                    .name("ADMIN")
+                    .isImmutable(true)
+                    .permissions(Set.of(existingPerm))
+                    .build();
+            when(tenantRoleRepository.findByTenantAndName(tenant, "ADMIN"))
+                    .thenReturn(Optional.of(adminRole));
 
-        var savedPermissions = captor.getAllValues();
+            Permission allPerm = Permission.builder().name("tenant:read").build();
+            Permission newPerm = Permission.builder().name("alert:acknowledge").build();
+            when(permissionRepository.findAll()).thenReturn(List.of(allPerm, newPerm));
+            when(tenantRoleRepository.save(any(TenantRole.class)))
+                    .thenAnswer(inv -> inv.getArgument(0));
 
-        // Verify some specific permissions
-        assertThat(savedPermissions)
-                .extracting(Permission::getName)
-                .contains("tenant:read", "user:read", "log:read", "alert:acknowledge");
+            // When
+            rbacSeeder.run(applicationArguments);
 
-        // Verify categories
-        Permission tenantRead = savedPermissions.stream()
-                .filter(p -> "tenant:read".equals(p.getName()))
-                .findFirst()
-                .orElseThrow();
-        assertThat(tenantRead.getCategory()).isEqualTo("tenant");
+            // Then - ADMIN role should be saved with updated permissions
+            ArgumentCaptor<TenantRole> captor = ArgumentCaptor.forClass(TenantRole.class);
+            verify(tenantRoleRepository, atLeastOnce()).save(captor.capture());
+            assertThat(captor.getValue().getName()).isEqualTo("ADMIN");
+            assertThat(captor.getValue().getPermissions()).hasSize(2);
+        }
 
-        Permission alertAck = savedPermissions.stream()
-                .filter(p -> "alert:acknowledge".equals(p.getName()))
-                .findFirst()
-                .orElseThrow();
-        assertThat(alertAck.getCategory()).isEqualTo("alert");
-    }
+        @Test
+        @DisplayName("should not sync non-immutable roles when new permissions are added")
+        void run_NewPermissions_DoesNotSyncNonImmutableRoles() {
+            // Given - all permissions exist, no new ones
+            when(permissionRepository.existsByName(anyString())).thenReturn(true);
 
-    @Test
-    @DisplayName("should seed permissions from all 9 categories")
-    void run_CoversAllCategories() {
-        // Given
-        when(permissionRepository.existsByName(anyString())).thenReturn(false);
-        when(permissionRepository.save(any(Permission.class)))
-                .thenAnswer(inv -> inv.getArgument(0));
+            Tenant tenant = Tenant.builder().alias("acme").name("Acme Corp").build();
+            when(tenantRepository.findAll()).thenReturn(List.of(tenant));
 
-        // When
-        rbacSeeder.run(applicationArguments);
+            // All roles exist
+            when(tenantRoleRepository.existsByTenantAndName(eq(tenant), anyString()))
+                    .thenReturn(true);
 
-        // Then
-        ArgumentCaptor<Permission> captor = ArgumentCaptor.forClass(Permission.class);
-        verify(permissionRepository, atLeastOnce()).save(captor.capture());
+            // When
+            rbacSeeder.run(applicationArguments);
 
-        var categories = captor.getAllValues().stream()
-                .map(Permission::getCategory)
-                .distinct()
-                .toList();
-
-        assertThat(categories).containsExactlyInAnyOrder(
-                "tenant", "user", "role", "service", "parser",
-                "ingestion_key", "log", "retrieval", "alert"
-        );
+            // Then - no roles should be created or updated
+            verify(tenantRoleRepository, never()).save(any(TenantRole.class));
+            verify(tenantRoleRepository, never()).findByTenantAndName(any(), anyString());
+        }
     }
 }

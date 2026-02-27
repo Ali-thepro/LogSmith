@@ -1,5 +1,6 @@
 package com.logsmith.core.unit.base;
 
+import com.logsmith.core.security.InternalApiSecurityFilter;
 import com.logsmith.core.security.PermissionChecker;
 import org.junit.jupiter.api.BeforeEach;
 import org.keycloak.admin.client.Keycloak;
@@ -36,6 +37,9 @@ public abstract class BaseControllerTest {
 
     @MockitoBean(name = "auth")
     protected PermissionChecker permissionChecker;
+
+    @MockitoBean
+    protected InternalApiSecurityFilter internalApiSecurityFilter;
 
     @BeforeEach
     void setUpPermissions() {
