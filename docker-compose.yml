@@ -153,8 +153,8 @@ services:
       KC_BOOTSTRAP_ADMIN_PASSWORD: admin
       KC_HEALTH_ENABLED: true
       KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_URL: http://host.docker.internal:8080/api/internal/webhook/user-org-sync
-      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_SECRET: dev-secret
-      LOGSMITH_CORE_INTERNAL_URL: http://host.docker.internal:8080/api
+      KC_SPI_EVENTS_LISTENER_LOGSMITH_USER_SYNC_WEBHOOK_SECRET: dev-webhook-secret
+      LOGSMITH_CORE_INTERNAL_URL: http://host.docker.internal:8080/api/internal/users/
       LOGSMITH_INTERNAL_SECRET: dev-internal-secret
     volumes:
       - ./src/logsmith-spi/build/libs:/opt/keycloak/providers

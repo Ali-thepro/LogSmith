@@ -17,7 +17,7 @@ public class InternalApiSecurityFilter extends OncePerRequestFilter {
 
     private static final String SECRET_HEADER = "X-Internal-Secret";
 
-    @Value("${logsmith.internal.secret:dev-internal-secret}")
+    @Value("${logsmith.internal.secret}")
     private String internalSecret;
 
     @Override

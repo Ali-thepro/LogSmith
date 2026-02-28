@@ -11,7 +11,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
-import org.springframework.web.util.ContentCachingRequestWrapper;
 
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
@@ -31,7 +30,7 @@ public class WebhookSecurityFilter extends OncePerRequestFilter {
     private static final String TIMESTAMP_HEADER = "X-Webhook-Timestamp";
     private static final long MAX_AGE_MS = 5 * 60 * 1000; // 5 minutes
 
-    @Value("${logsmith.webhook.secret:dev-secret}")
+    @Value("${logsmith.webhook.secret}")
     private String webhookSecret;
 
     @Override
