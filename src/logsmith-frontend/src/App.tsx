@@ -4,6 +4,10 @@ import { HomePage } from '@/pages/HomePage'
 import { LoginPage } from '@/pages/LoginPage'
 import { RegisterPage } from '@/pages/RegisterPage'
 import { DashboardPage } from '@/pages/DashboardPage'
+import { ServicesListPage } from '@/pages/services/ServicesListPage'
+import { ServiceDetailPage } from '@/pages/services/ServiceDetailPage'
+import { ParserEditorPage } from '@/pages/services/parser/ParserEditorPage'
+import { ParserHistoryPage } from '@/pages/services/parser/ParserHistoryPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage'
 import { useAuth } from '@/hooks/useAuth'
@@ -45,6 +49,10 @@ function App() {
               <MainLayout>
                 <Routes>
                   <Route path="/dashboard" element={<DashboardPage />} />
+                  <Route path="/services" element={<ServicesListPage />} />
+                  <Route path="/services/:serviceId" element={<ServiceDetailPage />} />
+                  <Route path="/services/:serviceId/parser" element={<ParserEditorPage />} />
+                  <Route path="/services/:serviceId/parser/history" element={<ParserHistoryPage />} />
                   <Route path="/settings" element={<SettingsLayout />}>
                     <Route index element={<Navigate to="general" replace />} />
                     <Route path="general" element={<GeneralSettingsPage />} />

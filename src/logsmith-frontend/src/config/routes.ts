@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   ScrollText,
+  Server,
   Settings,
   Users,
   User,
@@ -29,6 +30,13 @@ export const routeRegistry: RouteEntry[] = [
     icon: LayoutDashboard,
     group: 'Navigation',
     keywords: ['home', 'overview'],
+  },
+  {
+    path: '/services',
+    label: 'Services',
+    icon: Server,
+    group: 'Navigation',
+    keywords: ['log service', 'parser', 'ingestion'],
   },
   {
     path: '/logs',
