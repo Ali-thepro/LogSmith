@@ -1,11 +1,11 @@
 package com.logsmith.core.parser;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.logsmith.core.dto.parser.FieldMapping;
 import com.logsmith.core.dto.parser.JsonParsingRules;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -14,25 +14,25 @@ import java.util.Map;
 @Component
 public class JsonParsingEngine implements ParsingEngine {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
 
-    public JsonParsingEngine(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public JsonParsingEngine(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
     }
 
     @Override
     public Map<String, Object> parse(String rawLine, String parsingRulesJson) {
         try {
-            Map<String, Object> jsonMap = objectMapper.readValue(rawLine, new TypeReference<>() {});
+            Map<String, Object> jsonMap = jsonMapper.readValue(rawLine, new TypeReference<>() {});
 
             if (parsingRulesJson == null || parsingRulesJson.isBlank()) {
                 return jsonMap;
             }
 
-            JsonParsingRules rules = objectMapper.readValue(parsingRulesJson, JsonParsingRules.class);
+            JsonParsingRules rules = jsonMapper.readValue(parsingRulesJson, JsonParsingRules.class);
             Map<String, Object> flattened = flatten(jsonMap, rules.getFlattenDepth());
             return applyFieldMappings(flattened, rules);
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new ParsingException("Invalid JSON: " + e.getOriginalMessage());
         }
     }

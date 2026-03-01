@@ -1,6 +1,5 @@
 package com.logsmith.core.parser.redaction;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.logsmith.core.dto.parser.RedactionRulesDto;
 import com.logsmith.core.dto.parser.RedactionRulesDto.RedactionRule;
 import com.logsmith.core.dto.parser.RedactionRulesDto.RedactionScope;
@@ -8,17 +7,12 @@ import com.logsmith.core.dto.parser.RedactionRulesDto.RedactionType;
 import com.logsmith.core.parser.ParsingException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.*;
 import java.util.regex.Pattern;
 import java.util.regex.PatternSyntaxException;
 
@@ -27,11 +21,11 @@ import java.util.regex.PatternSyntaxException;
 public class RedactionEngine {
 
     private static final long REDACTION_TIMEOUT_MS = 200;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final ExecutorService executor;
 
-    public RedactionEngine(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public RedactionEngine(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
         this.executor = Executors.newVirtualThreadPerTaskExecutor();
     }
 
@@ -41,7 +35,7 @@ public class RedactionEngine {
         }
 
         try {
-            RedactionRulesDto rulesDto = objectMapper.readValue(redactionRulesJson, RedactionRulesDto.class);
+            RedactionRulesDto rulesDto = jsonMapper.readValue(redactionRulesJson, RedactionRulesDto.class);
             return applyRedaction(parsed, rulesDto);
         } catch (Exception e) {
             log.error("Failed to parse redaction rules, aborting to prevent data leak", e);
@@ -129,7 +123,7 @@ public class RedactionEngine {
     }
 
     private Map<String, Object> redactSpecificFields(Map<String, Object> source, List<String> fields,
-                                                      Pattern pattern, String replacement) {
+                                                     Pattern pattern, String replacement) {
         Map<String, Object> result = new LinkedHashMap<>(source);
         for (String field : fields) {
             if (result.containsKey(field)) {

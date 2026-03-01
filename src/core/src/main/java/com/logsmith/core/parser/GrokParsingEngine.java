@@ -1,13 +1,13 @@
 package com.logsmith.core.parser;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.logsmith.core.dto.parser.FieldMapping;
 import com.logsmith.core.dto.parser.GrokParsingRules;
 import io.krakens.grok.api.Grok;
 import io.krakens.grok.api.GrokCompiler;
 import io.krakens.grok.api.Match;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -16,11 +16,11 @@ import java.util.Map;
 @Component
 public class GrokParsingEngine implements ParsingEngine {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final GrokCompiler grokCompiler;
 
-    public GrokParsingEngine(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public GrokParsingEngine(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
         this.grokCompiler = GrokCompiler.newInstance();
         this.grokCompiler.registerDefaultPatterns();
     }
@@ -32,7 +32,7 @@ public class GrokParsingEngine implements ParsingEngine {
         }
 
         try {
-            GrokParsingRules rules = objectMapper.readValue(parsingRulesJson, GrokParsingRules.class);
+            GrokParsingRules rules = jsonMapper.readValue(parsingRulesJson, GrokParsingRules.class);
 
             if (rules.getPattern() == null || rules.getPattern().isBlank()) {
                 throw new ParsingException("Grok pattern is required");
@@ -59,7 +59,7 @@ public class GrokParsingEngine implements ParsingEngine {
 
             Map<String, Object> cleaned = removeNullValues(captured);
             return applyFieldMappings(cleaned, rules.getFieldMappings());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new ParsingException("Invalid grok parsing rules JSON: " + e.getOriginalMessage());
         }
     }

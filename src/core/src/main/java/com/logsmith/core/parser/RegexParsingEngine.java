@@ -1,22 +1,16 @@
 package com.logsmith.core.parser;
 
-import com.fasterxml.jackson.core.JsonProcessingException;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.logsmith.core.dto.parser.FieldMapping;
 import com.logsmith.core.dto.parser.RegexParsingRules;
 import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Component;
+import tools.jackson.core.JacksonException;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.Callable;
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
-import java.util.concurrent.Future;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.TimeoutException;
+import java.util.concurrent.*;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -24,11 +18,11 @@ import java.util.regex.Pattern;
 public class RegexParsingEngine implements ParsingEngine {
 
     private static final long PARSE_TIMEOUT_MS = 100;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final ExecutorService executor;
 
-    public RegexParsingEngine(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public RegexParsingEngine(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
         this.executor = Executors.newVirtualThreadPerTaskExecutor();
     }
 
@@ -44,7 +38,7 @@ public class RegexParsingEngine implements ParsingEngine {
         }
 
         try {
-            RegexParsingRules rules = objectMapper.readValue(parsingRulesJson, RegexParsingRules.class);
+            RegexParsingRules rules = jsonMapper.readValue(parsingRulesJson, RegexParsingRules.class);
 
             if (rules.getPattern() == null || rules.getPattern().isBlank()) {
                 throw new ParsingException("Regex pattern is required");
@@ -55,7 +49,7 @@ public class RegexParsingEngine implements ParsingEngine {
 
             Map<String, Object> captured = matchWithTimeout(pattern, rawLine);
             return applyFieldMappings(captured, rules.getFieldMappings());
-        } catch (JsonProcessingException e) {
+        } catch (JacksonException e) {
             throw new ParsingException("Invalid regex parsing rules JSON: " + e.getOriginalMessage());
         }
     }
