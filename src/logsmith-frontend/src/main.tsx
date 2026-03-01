@@ -9,16 +9,25 @@ import { authConfig } from '@/config/auth'
 import App from './App'
 import './index.css'
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <Provider store={store}>
-      <PersistGate loading={null} persistor={persistor}>
-        <AuthProvider authConfig={authConfig}>
-          <BrowserRouter>
-            <App />
-          </BrowserRouter>
-        </AuthProvider>
-      </PersistGate>
-    </Provider>
-  </StrictMode>
-)
+async function enableMocking() {
+  if (import.meta.env.VITE_ENABLE_MSW !== 'true') return
+
+  const { worker } = await import('./mocks/browser')
+  return worker.start({ onUnhandledRequest: 'bypass' })
+}
+
+enableMocking().then(() => {
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <Provider store={store}>
+        <PersistGate loading={null} persistor={persistor}>
+          <AuthProvider authConfig={authConfig}>
+            <BrowserRouter>
+              <App />
+            </BrowserRouter>
+          </AuthProvider>
+        </PersistGate>
+      </Provider>
+    </StrictMode>
+  )
+})
