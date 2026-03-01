@@ -31,6 +31,7 @@ export const defaultAuthContext: IAuthContext = {
   login: vi.fn(),
   logIn: vi.fn(),
   logOut: vi.fn(),
+  refreshAccessToken: vi.fn(),
   error: null,
   loginInProgress: false,
 }
