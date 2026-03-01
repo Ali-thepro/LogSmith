@@ -31,15 +31,13 @@ public class OrganizationRolesMapper extends AbstractOIDCProtocolMapper
     private static final String SECRET_HEADER = "X-Internal-Secret";
     public static final String PROVIDER_ID = "logsmith-organization-roles-mapper";
     private static final String CLAIM_NAME = "organization_roles";
-    private static final String CONFIG_CORE_URL = "core.service.url";
-    private static final String CONFIG_INTERNAL_SECRET = "core.internal.secret";
     private static final String ENV_CORE_URL = "LOGSMITH_CORE_INTERNAL_URL";
     private static final String ENV_INTERNAL_SECRET = "LOGSMITH_INTERNAL_SECRET";
     private static final String DEFAULT_CORE_URL = "http://host.docker.internal:8080/api";
     private static final String DEFAULT_INTERNAL_SECRET = "dev-internal-secret";
 
     private static final Gson gson = new Gson();
-    private static final Type MAP_TYPE = new TypeToken<Map<String, Map<String, Object>>>() {}.getType();
+    private static final Type MAP_TYPE = new TypeToken<Map<String, TenantRoleEntry>>() {}.getType();
 
     private static final OkHttpClient httpClient = new OkHttpClient.Builder()
             .connectTimeout(3, TimeUnit.SECONDS)
@@ -80,7 +78,7 @@ public class OrganizationRolesMapper extends AbstractOIDCProtocolMapper
         String coreUrl = resolveConfig(ENV_CORE_URL, DEFAULT_CORE_URL);
         String internalSecret = resolveConfig(ENV_INTERNAL_SECRET, DEFAULT_INTERNAL_SECRET);
 
-        Map<String, Map<String, Object>> permissions = fetchPermissions(coreUrl, userId, internalSecret);
+        Map<String, TenantRoleEntry> permissions = fetchPermissions(coreUrl, userId, internalSecret);
         token.getOtherClaims().put(CLAIM_NAME, permissions);
     }
 
@@ -94,8 +92,8 @@ public class OrganizationRolesMapper extends AbstractOIDCProtocolMapper
         return defaultValue;
     }
 
-    private Map<String, Map<String, Object>> fetchPermissions(String coreUrl, String keycloakUserId,
-                                                                  String internalSecret) {
+    private Map<String, TenantRoleEntry> fetchPermissions(String coreUrl, String keycloakUserId,
+                                                              String internalSecret) {
         String url = coreUrl + keycloakUserId + "/permissions";
 
         try {
@@ -108,7 +106,7 @@ public class OrganizationRolesMapper extends AbstractOIDCProtocolMapper
             try (Response response = httpClient.newCall(request).execute()) {
                 if (response.isSuccessful() && response.body() != null) {
                     String body = response.body().string();
-                    Map<String, Map<String, Object>> result = gson.fromJson(body, MAP_TYPE);
+                    Map<String, TenantRoleEntry> result = gson.fromJson(body, MAP_TYPE);
                     return result != null ? result : Collections.emptyMap();
                 } else {
                     log.warnf("Failed to fetch permissions for user %s: HTTP %d", keycloakUserId, response.code());

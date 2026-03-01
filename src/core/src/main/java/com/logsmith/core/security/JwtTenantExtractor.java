@@ -1,6 +1,7 @@
 package com.logsmith.core.security;
 
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -11,6 +12,7 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.Collection;
@@ -22,6 +24,7 @@ import java.util.Set;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthenticationToken> {
 
     public static final String TENANT_HEADER = "X-Tenant-Id";
@@ -31,6 +34,8 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
     private static final String CLAIM_SUB = "sub";
     private static final String CLAIM_REALM_ACCESS = "realm_access";
     private static final String CLAIM_ROLES = "roles";
+
+    private final JsonMapper jsonMapper;
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
@@ -85,10 +90,10 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
         Set<String> permissions = Collections.emptySet();
 
         if (activeTenantId != null) {
-            Map<String, Object> orgRolesForTenant = extractOrganizationRoles(jwt, activeTenantId);
-            if (orgRolesForTenant != null) {
-                roles = extractRolesFromOrgClaim(orgRolesForTenant);
-                permissions = extractPermissionsFromOrgClaim(orgRolesForTenant);
+            OrganizationRoleClaim orgRoleClaim = extractOrganizationRoles(jwt, activeTenantId);
+            if (orgRoleClaim != null) {
+                roles = orgRoleClaim.roles();
+                permissions = new HashSet<>(orgRoleClaim.permissions());
             }
         }
 
@@ -122,60 +127,28 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
 
         for (Map.Entry<String, Object> orgEntry : orgClaim.entrySet()) {
             String tenantAlias = orgEntry.getKey();
-            String tenantId = null;
+            OrganizationClaim orgDetail = jsonMapper.convertValue(orgEntry.getValue(), OrganizationClaim.class);
 
-            if (orgEntry.getValue() instanceof Map<?, ?> orgDetails) {
-                Object idValue = orgDetails.get("id");
-                if (idValue != null) {
-                    tenantId = idValue.toString();
-                }
-            }
-
-            if (tenantId != null && tenantAlias != null) {
-                tenants.add(new TenantInfo(tenantId, tenantAlias));
+            if (orgDetail != null && orgDetail.id() != null && tenantAlias != null) {
+                tenants.add(new TenantInfo(orgDetail.id(), tenantAlias));
             }
         }
 
         return tenants;
     }
 
-    @SuppressWarnings("unchecked")
-    private Map<String, Object> extractOrganizationRoles(Jwt jwt, String tenantId) {
+    private OrganizationRoleClaim extractOrganizationRoles(Jwt jwt, String tenantId) {
         Map<String, Object> orgRolesClaim = jwt.getClaim(CLAIM_ORGANIZATION_ROLES);
         if (orgRolesClaim == null) {
             return null;
         }
 
         Object tenantRoles = orgRolesClaim.get(tenantId);
-        if (tenantRoles instanceof Map<?, ?> rolesMap) {
-            return (Map<String, Object>) rolesMap;
+        if (tenantRoles == null) {
+            return null;
         }
 
-        return null;
-    }
-
-    @SuppressWarnings("unchecked")
-    private List<String> extractRolesFromOrgClaim(Map<String, Object> orgRoles) {
-        Object rolesObj = orgRoles.get("roles");
-        if (rolesObj instanceof List<?> rolesList) {
-            return ((List<Object>) rolesList).stream()
-                    .map(Object::toString)
-                    .toList();
-        }
-        return Collections.emptyList();
-    }
-
-    @SuppressWarnings("unchecked")
-    private Set<String> extractPermissionsFromOrgClaim(Map<String, Object> orgRoles) {
-        Object permsObj = orgRoles.get("permissions");
-        if (permsObj instanceof List<?> permsList) {
-            Set<String> permissions = new HashSet<>();
-            for (Object perm : permsList) {
-                permissions.add(perm.toString());
-            }
-            return permissions;
-        }
-        return Collections.emptySet();
+        return jsonMapper.convertValue(tenantRoles, OrganizationRoleClaim.class);
     }
 
     private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {

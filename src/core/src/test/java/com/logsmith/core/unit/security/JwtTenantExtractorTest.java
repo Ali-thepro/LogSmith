@@ -18,6 +18,8 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.util.Collection;
 import java.util.List;
 import java.util.UUID;
@@ -31,7 +33,7 @@ class JwtTenantExtractorTest {
 
     @BeforeEach
     void setUp() {
-        jwtTenantExtractor = new JwtTenantExtractor();
+        jwtTenantExtractor = new JwtTenantExtractor(new JsonMapper());
     }
 
     @AfterEach
@@ -205,8 +207,8 @@ class JwtTenantExtractorTest {
             // Then
             TenantContext context = TenantContextHolder.getContext();
             assertThat(context.tenants()).hasSize(1);
-            assertThat(context.tenants().get(0).tenantId()).isEqualTo(tenantId);
-            assertThat(context.tenants().get(0).tenantAlias()).isEqualTo(tenantAlias);
+            assertThat(context.tenants().getFirst().tenantId()).isEqualTo(tenantId);
+            assertThat(context.tenants().getFirst().tenantAlias()).isEqualTo(tenantAlias);
             assertThat(context.hasMultipleTenants()).isFalse();
         }
     }

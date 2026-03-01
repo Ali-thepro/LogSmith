@@ -13,6 +13,8 @@ import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
+import tools.jackson.databind.json.JsonMapper;
+
 import java.util.List;
 import java.util.Map;
 
@@ -24,7 +26,7 @@ class JwtTenantExtractorOrgRolesTest {
     private static final String DEFAULT_USER_ID = "user-123";
     private static final String DEFAULT_EMAIL = "user@example.com";
 
-    private final JwtTenantExtractor extractor = new JwtTenantExtractor();
+    private final JwtTenantExtractor extractor = new JwtTenantExtractor(new JsonMapper());
 
     @AfterEach
     void tearDown() {
