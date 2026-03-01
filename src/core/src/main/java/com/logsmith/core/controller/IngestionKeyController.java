@@ -5,6 +5,7 @@ import com.logsmith.core.dto.response.IngestionKeyResponse;
 import com.logsmith.core.service.IngestionKeyService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,6 +23,7 @@ public class IngestionKeyController {
     private final IngestionKeyService ingestionKeyService;
 
     @PostMapping
+    @PreAuthorize("@auth.hasPermission('ingestion_key:create')")
     public ResponseEntity<IngestionKeyResponse> createKey(@Valid @RequestBody IngestionKeyRequest request) {
         log.debug("Creating ingestion key for log service: {}", request.getLogServiceId());
         IngestionKeyResponse response = ingestionKeyService.createIngestionKey(request);
@@ -29,6 +31,7 @@ public class IngestionKeyController {
     }
 
     @GetMapping
+    @PreAuthorize("@auth.hasPermission('ingestion_key:read')")
     public ResponseEntity<List<IngestionKeyResponse>> getKeys() {
         log.debug("Getting ingestion keys for current tenant");
         List<IngestionKeyResponse> keys = ingestionKeyService.getKeysForCurrentTenant();
@@ -36,6 +39,7 @@ public class IngestionKeyController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@auth.hasPermission('ingestion_key:revoke')")
     public ResponseEntity<Void> revokeKey(@PathVariable UUID id) {
         log.info("Revoking ingestion key: {}", id);
         ingestionKeyService.revokeKey(id);

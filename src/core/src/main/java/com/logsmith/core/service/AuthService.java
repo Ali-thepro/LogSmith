@@ -30,6 +30,7 @@ public class AuthService {
     private final KeycloakOrganizationService keycloakOrganizationService;
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
+    private final RoleService roleService;
 
     private static final Pattern NONLATIN = Pattern.compile("[^\\w-]");
     private static final Pattern WHITESPACE = Pattern.compile("\\s");
@@ -85,6 +86,9 @@ public class AuthService {
                     .build();
             user.addTenant(tenant);
             user = userRepository.save(user);
+
+            roleService.seedRolesForTenant(tenant);
+            roleService.assignDefaultRoleToUser(user, tenant, "ADMIN");
 
             try {
                 keycloakUserService.sendVerificationEmail(keycloakUserId);

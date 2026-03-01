@@ -27,7 +27,7 @@ public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<I
 
     private final WebClient webClient;
 
-    public IngestionKeyValidationFilter(@Value("${logsmith.core.url:http://localhost:8081}") String coreBaseUrl) {
+    public IngestionKeyValidationFilter(@Value("${logsmith.core.url}") String coreBaseUrl) {
         super(Config.class);
         this.webClient = WebClient.builder()
                 .baseUrl(coreBaseUrl)
@@ -48,10 +48,6 @@ public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<I
 
             return validateKey(ingestionKey)
                     .flatMap(validationResult -> {
-                        if (validationResult == null) {
-                            return unauthorized(exchange, "Invalid or inactive ingestion key");
-                        }
-
                         var requestBuilder = request.mutate()
                                 .header(VALIDATED_TENANT_ID_HEADER, validationResult.tenantId().toString())
                                 .header(VALIDATED_SERVICE_ID_HEADER, validationResult.serviceId().toString());
@@ -62,6 +58,7 @@ public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<I
                         log.debug("Validated ingestion key for tenant ID: {}, service ID: {}, parser profile ID: {}", validationResult.tenantId(), validationResult.serviceId(), validationResult.parserProfileId());
                         return chain.filter(exchange.mutate().request(modifiedRequest).build());
                     })
+                    .switchIfEmpty(Mono.defer(() -> unauthorized(exchange, "Invalid or inactive ingestion key")))
                     .onErrorResume(e -> {
                         log.error("Error validating ingestion key", e);
                         return unauthorized(exchange, "Ingestion key validation failed");

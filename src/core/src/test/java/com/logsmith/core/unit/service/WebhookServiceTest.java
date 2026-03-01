@@ -5,6 +5,7 @@ import com.logsmith.core.entity.Tenant;
 import com.logsmith.core.entity.User;
 import com.logsmith.core.repository.TenantRepository;
 import com.logsmith.core.repository.UserRepository;
+import com.logsmith.core.service.RoleService;
 import com.logsmith.core.service.WebhookService;
 import com.logsmith.core.unit.base.BaseUnitTest;
 import com.logsmith.core.util.TestDataFactory;
@@ -31,6 +32,9 @@ class WebhookServiceTest extends BaseUnitTest {
 
     @Mock
     private TenantRepository tenantRepository;
+
+    @Mock
+    private RoleService roleService;
 
     @InjectMocks
     private WebhookService webhookService;

@@ -3,15 +3,11 @@ package com.logsmith.core.unit.security;
 import com.logsmith.core.security.TenantContext;
 import com.logsmith.core.security.TenantContextHolder;
 import com.logsmith.core.security.TenantInfo;
-import org.junit.jupiter.api.AfterEach;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
-import org.junit.jupiter.api.Nested;
-import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.*;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
-import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -35,7 +31,7 @@ class TenantContextHolderTest {
         @DisplayName("should store and retrieve context")
         void setAndGetContext_Success() {
             // Given
-            TenantContext context = new TenantContext("tenant-123", "tenant-alias", "user-456", "user@example.com");
+            TenantContext context = new TenantContext("tenant-123", "tenant-alias", "user-456", "user@example.com", List.of(new TenantInfo("tenant-123", "tenant-alias")), Collections.emptyList(), Collections.emptySet());
 
             // When
             TenantContextHolder.setContext(context);
@@ -69,8 +65,8 @@ class TenantContextHolderTest {
         @DisplayName("should overwrite existing context")
         void setContext_Overwrite_Success() {
             // Given
-            TenantContext first = new TenantContext("tenant-1", "alias-1", "user-1", "user1@example.com");
-            TenantContext second = new TenantContext("tenant-2", "alias-2", "user-2", "user2@example.com");
+            TenantContext first = new TenantContext("tenant-1", "alias-1", "user-1", "user1@example.com", List.of(new TenantInfo("tenant-1", "alias-1")), Collections.emptyList(), Collections.emptySet());
+            TenantContext second = new TenantContext("tenant-2", "alias-2", "user-2", "user2@example.com", List.of(new TenantInfo("tenant-2", "alias-2")), Collections.emptyList(), Collections.emptySet());
 
             // When
             TenantContextHolder.setContext(first);
@@ -90,7 +86,7 @@ class TenantContextHolderTest {
         @DisplayName("should clear context")
         void clear_RemovesContext() {
             // Given
-            TenantContext context = new TenantContext("tenant-123", "tenant-alias", "user-456", "user@example.com");
+            TenantContext context = new TenantContext("tenant-123", "tenant-alias", "user-456", "user@example.com", List.of(new TenantInfo("tenant-123", "tenant-alias")), Collections.emptyList(), Collections.emptySet());
             TenantContextHolder.setContext(context);
 
             // When
@@ -119,7 +115,7 @@ class TenantContextHolderTest {
 
         @BeforeEach
         void setUp() {
-            TenantContext context = new TenantContext("tenant-123", "tenant-alias", "user-456", "user@example.com");
+            TenantContext context = new TenantContext("tenant-123", "tenant-alias", "user-456", "user@example.com", List.of(new TenantInfo("tenant-123", "tenant-alias")), Collections.emptyList(), Collections.emptySet());
             TenantContextHolder.setContext(context);
         }
 
@@ -159,7 +155,7 @@ class TenantContextHolderTest {
             String mainThreadTenant = "main-tenant";
             String otherThreadTenant = "other-tenant";
 
-            TenantContext mainContext = new TenantContext(mainThreadTenant, "main-alias", "main-user", "main@example.com");
+            TenantContext mainContext = new TenantContext(mainThreadTenant, "main-alias", "main-user", "main@example.com", List.of(new TenantInfo(mainThreadTenant, "main-alias")), Collections.emptyList(), Collections.emptySet());
             TenantContextHolder.setContext(mainContext);
 
             AtomicReference<String> otherThreadResult = new AtomicReference<>();
@@ -168,7 +164,7 @@ class TenantContextHolderTest {
             // When
             Thread otherThread = new Thread(() -> {
                 try {
-                    TenantContext otherContext = new TenantContext(otherThreadTenant, "other-alias", "other-user", "other@example.com");
+                    TenantContext otherContext = new TenantContext(otherThreadTenant, "other-alias", "other-user", "other@example.com", List.of(new TenantInfo(otherThreadTenant, "other-alias")), Collections.emptyList(), Collections.emptySet());
                     TenantContextHolder.setContext(otherContext);
                     otherThreadResult.set(TenantContextHolder.getTenantId());
                 } finally {
@@ -196,7 +192,7 @@ class TenantContextHolderTest {
             // When
             executor.submit(() -> {
                 try {
-                    TenantContextHolder.setContext(new TenantContext("tenant-1", "alias-1", "user-1", "user1@test.com"));
+                    TenantContextHolder.setContext(new TenantContext("tenant-1", "alias-1", "user-1", "user1@test.com", List.of(new TenantInfo("tenant-1", "alias-1")), Collections.emptyList(), Collections.emptySet()));
                     Thread.sleep(50); // Let other thread run
                     thread1Result.set(TenantContextHolder.getTenantId());
                 } catch (InterruptedException e) {
@@ -209,7 +205,7 @@ class TenantContextHolderTest {
 
             executor.submit(() -> {
                 try {
-                    TenantContextHolder.setContext(new TenantContext("tenant-2", "alias-2", "user-2", "user2@test.com"));
+                    TenantContextHolder.setContext(new TenantContext("tenant-2", "alias-2", "user-2", "user2@test.com", List.of(new TenantInfo("tenant-2", "alias-2")), Collections.emptyList(), Collections.emptySet()));
                     Thread.sleep(50); // Let other thread run
                     thread2Result.set(TenantContextHolder.getTenantId());
                 } catch (InterruptedException e) {
@@ -241,7 +237,7 @@ class TenantContextHolderTest {
                     new TenantInfo("tenant-1", "alias-1"),
                     new TenantInfo("tenant-2", "alias-2")
             );
-            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com", tenants);
+            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com", tenants, Collections.emptyList(), Collections.emptySet());
             TenantContextHolder.setContext(context);
 
             // When
@@ -273,7 +269,7 @@ class TenantContextHolderTest {
                     new TenantInfo("tenant-1", "alias-1"),
                     new TenantInfo("tenant-2", "alias-2")
             );
-            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com", tenants);
+            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com", tenants, Collections.emptyList(), Collections.emptySet());
             TenantContextHolder.setContext(context);
 
             // When/Then
@@ -284,7 +280,7 @@ class TenantContextHolderTest {
         @DisplayName("hasMultipleTenants() should return false for single tenant")
         void hasMultipleTenants_SingleTenant_ReturnsFalse() {
             // Given
-            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com");
+            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com", Collections.emptyList(), Collections.emptyList(), Collections.emptySet());
             TenantContextHolder.setContext(context);
 
             // When/Then
@@ -300,7 +296,7 @@ class TenantContextHolderTest {
                     new TenantInfo("tenant-1", "alias-1"),
                     new TenantInfo("tenant-2", "alias-2")
             );
-            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com", tenants);
+            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com", tenants, Collections.emptyList(), Collections.emptySet());
             TenantContextHolder.setContext(context);
 
             // When/Then
@@ -315,7 +311,7 @@ class TenantContextHolderTest {
             List<TenantInfo> tenants = List.of(
                     new TenantInfo("tenant-1", "alias-1")
             );
-            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com", tenants);
+            TenantContext context = new TenantContext("tenant-1", "alias-1", "user-123", "user@example.com", tenants, Collections.emptyList(), Collections.emptySet());
             TenantContextHolder.setContext(context);
 
             // When/Then
@@ -343,4 +339,144 @@ class TenantContextHolderTest {
         }
     }
 
+    @Nested
+    @DisplayName("RBAC convenience methods")
+    class RbacConvenienceMethodTests {
+
+        @Test
+        @DisplayName("getRoles() should return roles from context")
+        void getRoles_ReturnsRolesFromContext() {
+            // Given
+            TenantContext context = new TenantContext(
+                    "tenant-1", "alias-1", "user-123", "user@example.com",
+                    List.of(new TenantInfo("tenant-1", "alias-1")),
+                    List.of("ADMIN", "VIEWER"),
+                    Set.of("tenant:read", "user:read")
+            );
+            TenantContextHolder.setContext(context);
+
+            // When/Then
+            assertThat(TenantContextHolder.getRoles()).containsExactlyInAnyOrder("ADMIN", "VIEWER");
+        }
+
+        @Test
+        @DisplayName("getRoles() should return empty list when no context set")
+        void getRoles_EmptyWhenNoContext() {
+            // Given
+            TenantContextHolder.clear();
+
+            // When/Then
+            assertThat(TenantContextHolder.getRoles()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("getPermissions() should return permissions from context")
+        void getPermissions_ReturnsPermissionsFromContext() {
+            // Given
+            TenantContext context = new TenantContext(
+                    "tenant-1", "alias-1", "user-123", "user@example.com",
+                    List.of(new TenantInfo("tenant-1", "alias-1")),
+                    List.of("VIEWER"),
+                    Set.of("tenant:read", "user:read")
+            );
+            TenantContextHolder.setContext(context);
+
+            // When/Then
+            assertThat(TenantContextHolder.getPermissions()).containsExactlyInAnyOrder("tenant:read", "user:read");
+        }
+
+        @Test
+        @DisplayName("getPermissions() should return empty set when no context set")
+        void getPermissions_EmptyWhenNoContext() {
+            // Given
+            TenantContextHolder.clear();
+
+            // When/Then
+            assertThat(TenantContextHolder.getPermissions()).isEmpty();
+        }
+
+        @Test
+        @DisplayName("hasPermission() should return true when permission is present")
+        void hasPermission_WhenPresent_ReturnsTrue() {
+            // Given
+            TenantContext context = new TenantContext(
+                    "tenant-1", "alias-1", "user-123", "user@example.com",
+                    List.of(new TenantInfo("tenant-1", "alias-1")),
+                    List.of("VIEWER"),
+                    Set.of("tenant:read", "user:read")
+            );
+            TenantContextHolder.setContext(context);
+
+            // When/Then
+            assertThat(TenantContextHolder.hasPermission("tenant:read")).isTrue();
+        }
+
+        @Test
+        @DisplayName("hasPermission() should return false when permission is absent")
+        void hasPermission_WhenAbsent_ReturnsFalse() {
+            // Given
+            TenantContext context = new TenantContext(
+                    "tenant-1", "alias-1", "user-123", "user@example.com",
+                    List.of(new TenantInfo("tenant-1", "alias-1")),
+                    List.of("VIEWER"),
+                    Set.of("tenant:read", "user:read")
+            );
+            TenantContextHolder.setContext(context);
+
+            // When/Then
+            assertThat(TenantContextHolder.hasPermission("role:delete")).isFalse();
+        }
+
+        @Test
+        @DisplayName("hasPermission() should return false when no context set")
+        void hasPermission_WhenEmptyContext_ReturnsFalse() {
+            // Given
+            TenantContextHolder.clear();
+
+            // When/Then
+            assertThat(TenantContextHolder.hasPermission("anything")).isFalse();
+        }
+
+        @Test
+        @DisplayName("isAdmin() should return true with ADMIN role")
+        void isAdmin_WithAdminRole_ReturnsTrue() {
+            // Given
+            TenantContext context = new TenantContext(
+                    "tenant-1", "alias-1", "user-123", "user@example.com",
+                    List.of(new TenantInfo("tenant-1", "alias-1")),
+                    List.of("ADMIN"),
+                    Set.of("tenant:read")
+            );
+            TenantContextHolder.setContext(context);
+
+            // When/Then
+            assertThat(TenantContextHolder.isAdmin()).isTrue();
+        }
+
+        @Test
+        @DisplayName("isAdmin() should return false without ADMIN role")
+        void isAdmin_WithoutAdminRole_ReturnsFalse() {
+            // Given
+            TenantContext context = new TenantContext(
+                    "tenant-1", "alias-1", "user-123", "user@example.com",
+                    List.of(new TenantInfo("tenant-1", "alias-1")),
+                    List.of("VIEWER"),
+                    Set.of("tenant:read")
+            );
+            TenantContextHolder.setContext(context);
+
+            // When/Then
+            assertThat(TenantContextHolder.isAdmin()).isFalse();
+        }
+
+        @Test
+        @DisplayName("isAdmin() should return false when no context set")
+        void isAdmin_EmptyContext_ReturnsFalse() {
+            // Given
+            TenantContextHolder.clear();
+
+            // When/Then
+            assertThat(TenantContextHolder.isAdmin()).isFalse();
+        }
+    }
 }

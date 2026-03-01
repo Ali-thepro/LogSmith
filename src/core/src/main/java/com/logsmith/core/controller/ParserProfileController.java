@@ -7,6 +7,7 @@ import com.logsmith.core.dto.response.ParserProfileResponse;
 import com.logsmith.core.service.ParserProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -24,6 +25,7 @@ public class ParserProfileController {
     private final ParserProfileService parserProfileService;
 
     @PostMapping
+    @PreAuthorize("@auth.hasPermission('parser:create')")
     public ResponseEntity<ParserProfileResponse> createProfile(
             @Valid @RequestBody CreateParserProfileRequest request) {
         log.debug("Creating parser profile: {}", request.getName());
@@ -32,6 +34,7 @@ public class ParserProfileController {
     }
 
     @GetMapping
+    @PreAuthorize("@auth.hasPermission('parser:read')")
     public ResponseEntity<List<ParserProfileResponse>> getProfiles() {
         log.debug("Getting all parser profiles for current tenant");
         List<ParserProfileResponse> profiles = parserProfileService.getProfiles();
@@ -39,6 +42,7 @@ public class ParserProfileController {
     }
 
     @GetMapping("/{id}/history")
+    @PreAuthorize("@auth.hasPermission('parser:read')")
     public ResponseEntity<List<ParserProfileHistoryResponse>> getProfileHistory(@PathVariable UUID id) {
         log.debug("Getting history for parser profile: {}", id);
         List<ParserProfileHistoryResponse> history = parserProfileService.getProfileHistory(id);
@@ -46,6 +50,7 @@ public class ParserProfileController {
     }
 
     @PostMapping("/{id}/rollback/{version}")
+    @PreAuthorize("@auth.hasPermission('parser:update')")
     public ResponseEntity<ParserProfileResponse> rollbackToVersion(
             @PathVariable UUID id,
             @PathVariable Integer version) {
@@ -55,6 +60,7 @@ public class ParserProfileController {
     }
 
     @GetMapping("/{id}")
+    @PreAuthorize("@auth.hasPermission('parser:read')")
     public ResponseEntity<ParserProfileResponse> getProfileById(@PathVariable UUID id) {
         log.debug("Getting parser profile: {}", id);
         ParserProfileResponse response = parserProfileService.getProfileById(id);
@@ -62,6 +68,7 @@ public class ParserProfileController {
     }
 
     @PutMapping("/{id}")
+    @PreAuthorize("@auth.hasPermission('parser:update')")
     public ResponseEntity<ParserProfileResponse> updateProfile(
             @PathVariable UUID id,
             @Valid @RequestBody UpdateParserProfileRequest request) {
@@ -71,6 +78,7 @@ public class ParserProfileController {
     }
 
     @DeleteMapping("/{id}")
+    @PreAuthorize("@auth.hasPermission('parser:delete')")
     public ResponseEntity<Void> deleteProfile(@PathVariable UUID id) {
         log.info("Deleting parser profile: {}", id);
         parserProfileService.deleteProfile(id);

@@ -9,8 +9,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.context.ActiveProfiles;
 
+import java.util.Collections;
 import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 
 @ExtendWith(MockitoExtension.class)
@@ -28,7 +28,10 @@ public abstract class BaseUnitTest {
             DEFAULT_KEYCLOAK_TENANT_ID,
             DEFAULT_TENANT_ALIAS,
             DEFAULT_KEYCLOAK_USER_ID,
-            DEFAULT_EMAIL
+            DEFAULT_EMAIL,
+            List.of(new TenantInfo(DEFAULT_KEYCLOAK_TENANT_ID, DEFAULT_TENANT_ALIAS)),
+            Collections.emptyList(),
+            Collections.emptySet()
         );
         TenantContextHolder.setContext(context);
     }
@@ -39,7 +42,14 @@ public abstract class BaseUnitTest {
     }
 
     protected void setTenantContext(String tenantId, String tenantAlias, String userId, String email) {
-        TenantContext context = new TenantContext(tenantId, tenantAlias, userId, email);
+        TenantContext context = new TenantContext(
+            tenantId, tenantAlias, userId, email,
+            tenantId != null && tenantAlias != null
+                    ? List.of(new TenantInfo(tenantId, tenantAlias))
+                    : Collections.emptyList(),
+            Collections.emptyList(),
+            Collections.emptySet()
+        );
         TenantContextHolder.setContext(context);
     }
 

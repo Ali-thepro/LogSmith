@@ -47,53 +47,118 @@ CREATE TABLE IF NOT EXISTS user_tenants (
 );
 
 
--- Tenant
-INSERT INTO tenants (
-    keycloak_org_id,
-    name,
-    alias
-) VALUES (
-    '8aea931f-5404-40a6-9a1b-bdf782cc07d3',
-    'logsmith',
-    'acme'
-) ON CONFLICT (alias) DO NOTHING;
+CREATE TABLE IF NOT EXISTS services (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT fk_services_tenant
+        FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
 
--- Tenant domain
-INSERT INTO tenant_domains (tenant_id, domain)
-SELECT id, 'logsmith.com'
-FROM tenants
-WHERE alias = 'acme'
-ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS parser_profiles (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    service_id UUID NOT NULL UNIQUE,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    parsing_rules JSONB,
+    format VARCHAR(50) NOT NULL,
+    sample_logs JSONB,
+    format_details JSONB,
+    version INTEGER NOT NULL DEFAULT 1,
+    timestamp_field VARCHAR(255) NOT NULL,
+    timestamp_format VARCHAR(255) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT fk_parser_profiles_service
+        FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
+);
 
--- Users
-INSERT INTO users (
-    keycloak_id,
-    email,
-    display_name,
-    first_name,
-    last_name
-) VALUES
-(
-    '62890947-5b70-40b6-b9b8-affa0c588d21',
-    'user@logsmith.com',
-    'John Doe',
-    'John',
-    'Doe'
-),
-(
-    '885a744b-6d7c-4eb3-9ccc-d3dce5d466d6',
-    'admin@logsmith.com',
-    'Admin Admin',
-    'Admin',
-    'Admin'
-)
-ON CONFLICT (keycloak_id) DO NOTHING;
+CREATE TABLE IF NOT EXISTS parser_profile_history (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    parser_profile_id UUID NOT NULL,
+    version INTEGER NOT NULL,
+    name VARCHAR(255) NOT NULL,
+    description TEXT,
+    parsing_rules JSONB,
+    format VARCHAR(50),
+    timestamp_field VARCHAR(255),
+    timestamp_format VARCHAR(255),
+    sample_logs JSONB,
+    format_details JSONB,
+    changed_by VARCHAR(255),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT fk_parser_history_profile
+        FOREIGN KEY (parser_profile_id) REFERENCES parser_profiles(id) ON DELETE CASCADE
+);
 
--- User -> Tenant links
-INSERT INTO user_tenants (user_id, tenant_id)
-SELECT u.id, t.id
-FROM users u
-JOIN tenants t ON t.alias = 'acme'
-WHERE u.email IN ('user@logsmith.com', 'admin@logsmith.com')
-ON CONFLICT DO NOTHING;
+CREATE TABLE IF NOT EXISTS ingestion_keys (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL,
+    service_id UUID NOT NULL,
+    name VARCHAR(255),
+    key_prefix VARCHAR(16),
+    key_hash VARCHAR(255) NOT NULL UNIQUE,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT fk_ingestion_keys_tenant
+        FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+    CONSTRAINT fk_ingestion_keys_service
+        FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
+);
+
+
+CREATE TABLE IF NOT EXISTS permissions (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    name VARCHAR(100) NOT NULL UNIQUE,
+    description VARCHAR(255) NOT NULL,
+    category VARCHAR(50) NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE IF NOT EXISTS tenant_roles (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    tenant_id UUID NOT NULL,
+    name VARCHAR(100) NOT NULL,
+    description VARCHAR(255),
+    is_system BOOLEAN NOT NULL DEFAULT false,
+    is_immutable BOOLEAN NOT NULL DEFAULT false,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE(tenant_id, name),
+    CONSTRAINT fk_tenant_roles_tenant
+        FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS tenant_role_permissions (
+    tenant_role_id UUID NOT NULL,
+    permission_id UUID NOT NULL,
+    PRIMARY KEY (tenant_role_id, permission_id),
+    CONSTRAINT fk_trp_role
+        FOREIGN KEY (tenant_role_id) REFERENCES tenant_roles(id) ON DELETE CASCADE,
+    CONSTRAINT fk_trp_permission
+        FOREIGN KEY (permission_id) REFERENCES permissions(id) ON DELETE CASCADE
+);
+
+CREATE TABLE IF NOT EXISTS user_tenant_roles (
+    id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
+    user_id UUID NOT NULL,
+    tenant_id UUID NOT NULL,
+    tenant_role_id UUID NOT NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    UNIQUE(user_id, tenant_id, tenant_role_id),
+    CONSTRAINT fk_utr_user
+        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_utr_tenant
+        FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+    CONSTRAINT fk_utr_role
+        FOREIGN KEY (tenant_role_id) REFERENCES tenant_roles(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_user_tenant_roles_user_tenant ON user_tenant_roles(user_id, tenant_id);
+CREATE INDEX IF NOT EXISTS idx_tenant_roles_tenant ON tenant_roles(tenant_id);
 

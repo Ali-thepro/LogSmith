@@ -1,6 +1,7 @@
 package com.logsmith.core.security;
 
 import jakarta.servlet.http.HttpServletRequest;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.convert.converter.Converter;
 import org.springframework.security.authentication.AbstractAuthenticationToken;
@@ -11,23 +12,30 @@ import org.springframework.security.oauth2.server.resource.authentication.JwtAut
 import org.springframework.stereotype.Component;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Slf4j
 @Component
+@RequiredArgsConstructor
 public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthenticationToken> {
 
     public static final String TENANT_HEADER = "X-Tenant-Id";
     private static final String CLAIM_ORGANIZATION = "organization";
+    private static final String CLAIM_ORGANIZATION_ROLES = "organization_roles";
     private static final String CLAIM_EMAIL = "email";
     private static final String CLAIM_SUB = "sub";
     private static final String CLAIM_REALM_ACCESS = "realm_access";
     private static final String CLAIM_ROLES = "roles";
+
+    private final JsonMapper jsonMapper;
 
     @Override
     public AbstractAuthenticationToken convert(Jwt jwt) {
@@ -36,9 +44,9 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
 
         TenantContextHolder.setContext(tenantContext);
 
-        log.debug("Extracted tenant context: tenantId={}, userId={}, email={}, totalTenants={}",
+        log.debug("Extracted tenant context: tenantId={}, userId={}, email={}, totalTenants={}, roles={}, permissions={}",
                 tenantContext.tenantId(), tenantContext.userId(), tenantContext.email(),
-                tenantContext.tenants().size());
+                tenantContext.tenants().size(), tenantContext.roles(), tenantContext.permissions().size());
 
         return new JwtAuthenticationToken(jwt, authorities);
     }
@@ -77,7 +85,19 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
             activeTenantAlias = firstTenant.tenantAlias();
         }
 
-        return new TenantContext(activeTenantId, activeTenantAlias, userId, email, tenants);
+        // Extract roles and permissions for the active tenant
+        List<String> roles = Collections.emptyList();
+        Set<String> permissions = Collections.emptySet();
+
+        if (activeTenantId != null) {
+            OrganizationRoleClaim orgRoleClaim = extractOrganizationRoles(jwt, activeTenantId);
+            if (orgRoleClaim != null) {
+                roles = orgRoleClaim.roles();
+                permissions = new HashSet<>(orgRoleClaim.permissions());
+            }
+        }
+
+        return new TenantContext(activeTenantId, activeTenantAlias, userId, email, tenants, roles, permissions);
     }
 
     private String getRequestedTenantId() {
@@ -107,21 +127,28 @@ public class JwtTenantExtractor implements Converter<Jwt, AbstractAuthentication
 
         for (Map.Entry<String, Object> orgEntry : orgClaim.entrySet()) {
             String tenantAlias = orgEntry.getKey();
-            String tenantId = null;
+            OrganizationClaim orgDetail = jsonMapper.convertValue(orgEntry.getValue(), OrganizationClaim.class);
 
-            if (orgEntry.getValue() instanceof Map<?, ?> orgDetails) {
-                Object idValue = orgDetails.get("id");
-                if (idValue != null) {
-                    tenantId = idValue.toString();
-                }
-            }
-
-            if (tenantId != null && tenantAlias != null) {
-                tenants.add(new TenantInfo(tenantId, tenantAlias));
+            if (orgDetail != null && orgDetail.id() != null && tenantAlias != null) {
+                tenants.add(new TenantInfo(orgDetail.id(), tenantAlias));
             }
         }
 
         return tenants;
+    }
+
+    private OrganizationRoleClaim extractOrganizationRoles(Jwt jwt, String tenantId) {
+        Map<String, Object> orgRolesClaim = jwt.getClaim(CLAIM_ORGANIZATION_ROLES);
+        if (orgRolesClaim == null) {
+            return null;
+        }
+
+        Object tenantRoles = orgRolesClaim.get(tenantId);
+        if (tenantRoles == null) {
+            return null;
+        }
+
+        return jsonMapper.convertValue(tenantRoles, OrganizationRoleClaim.class);
     }
 
     private Collection<GrantedAuthority> extractAuthorities(Jwt jwt) {

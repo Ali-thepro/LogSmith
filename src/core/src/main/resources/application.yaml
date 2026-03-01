@@ -36,4 +36,8 @@ keycloak:
 
 logsmith:
   webhook:
-    secret: dev-secret
+    secret: dev-webhook-secret
+  internal:
+    secret: dev-internal-secret
+  seed:
+    dev-data: true

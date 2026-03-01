@@ -36,6 +36,7 @@ public class TenantService {
     private final TenantRepository tenantRepository;
     private final UserRepository userRepository;
     private final KeycloakOrganizationService keycloakOrganizationService;
+    private final RoleService roleService;
 
     @Transactional
     public TenantResponse createTenant(CreateTenantRequest request) {
@@ -72,6 +73,9 @@ public class TenantService {
 
             currentUser.addTenant(tenant);
             userRepository.save(currentUser);
+
+            roleService.seedRolesForTenant(tenant);
+            roleService.assignDefaultRoleToUser(currentUser, tenant, "ADMIN");
 
             log.info("Created tenant: {} with alias: {}", tenant.getId(), tenantAlias);
 
