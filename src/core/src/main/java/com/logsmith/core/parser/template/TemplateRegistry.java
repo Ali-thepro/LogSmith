@@ -1,11 +1,11 @@
 package com.logsmith.core.parser.template;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
 import jakarta.annotation.PostConstruct;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.core.io.Resource;
 import org.springframework.core.io.support.PathMatchingResourcePatternResolver;
 import org.springframework.stereotype.Component;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.io.IOException;
 import java.util.LinkedHashMap;
@@ -18,12 +18,12 @@ import java.util.regex.Pattern;
 @Component
 public class TemplateRegistry {
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private volatile Map<String, ParserTemplate> templates = Map.of();
     private volatile Map<String, List<Pattern>> compiledDetectionPatterns = Map.of();
 
-    public TemplateRegistry(ObjectMapper objectMapper) {
-        this.objectMapper = objectMapper;
+    public TemplateRegistry(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
     }
 
     @PostConstruct
@@ -36,7 +36,7 @@ public class TemplateRegistry {
 
             for (Resource resource : resources) {
                 try {
-                    ParserTemplate template = objectMapper.readValue(resource.getInputStream(), ParserTemplate.class);
+                    ParserTemplate template = jsonMapper.readValue(resource.getInputStream(), ParserTemplate.class);
                     loaded.put(template.getId(), template);
 
                     List<Pattern> patterns = template.getDetectionPatterns() != null

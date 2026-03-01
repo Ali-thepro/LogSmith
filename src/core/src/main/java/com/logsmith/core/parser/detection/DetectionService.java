@@ -1,12 +1,13 @@
 package com.logsmith.core.parser.detection;
 
-import com.fasterxml.jackson.core.type.TypeReference;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import com.logsmith.core.entity.LogFormat;
 import com.logsmith.core.parser.template.ParserTemplate;
 import com.logsmith.core.parser.template.TemplateRegistry;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -20,11 +21,11 @@ public class DetectionService {
     private static final double TEMPLATE_THRESHOLD = 0.7;
     private static final int MAX_LINE_LENGTH = 10_000;
 
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final TemplateRegistry templateRegistry;
 
-    public DetectionService(ObjectMapper objectMapper, TemplateRegistry templateRegistry) {
-        this.objectMapper = objectMapper;
+    public DetectionService(JsonMapper jsonMapper, TemplateRegistry templateRegistry) {
+        this.jsonMapper = jsonMapper;
         this.templateRegistry = templateRegistry;
     }
 
@@ -61,12 +62,12 @@ public class DetectionService {
 
         for (String line : lines) {
             try {
-                Map<String, Object> parsed = objectMapper.readValue(line.trim(), new TypeReference<>() {});
+                Map<String, Object> parsed = jsonMapper.readValue(line.trim(), new TypeReference<>() {});
                 jsonCount++;
                 if (firstParsed == null) {
                     firstParsed = parsed;
                 }
-            } catch (Exception ignored) {
+            } catch (JacksonException ignored) {
                 // Not JSON
             }
         }
