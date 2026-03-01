@@ -25,4 +25,6 @@ public interface TenantRoleRepository extends JpaRepository<TenantRole, UUID> {
     Optional<TenantRole> findByTenantIdAndName(@Param("tenantId") UUID tenantId, @Param("name") String name);
 
     boolean existsByTenantAndName(Tenant tenant, String name);
+
+    boolean existsByName(String name);
 }

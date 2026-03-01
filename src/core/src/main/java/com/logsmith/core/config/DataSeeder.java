@@ -1,14 +1,12 @@
 package com.logsmith.core.config;
 
-import com.logsmith.core.entity.Permission;
-import com.logsmith.core.entity.Tenant;
-import com.logsmith.core.entity.TenantRole;
-import com.logsmith.core.repository.PermissionRepository;
-import com.logsmith.core.repository.TenantRepository;
-import com.logsmith.core.repository.TenantRoleRepository;
+import com.logsmith.core.entity.*;
+import com.logsmith.core.repository.*;
 import com.logsmith.core.security.SystemRoleTemplate;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.jspecify.annotations.NonNull;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.core.annotation.Order;
@@ -23,11 +21,16 @@ import java.util.Set;
 @Component
 @Order(1)
 @RequiredArgsConstructor
-public class RbacSeeder implements ApplicationRunner {
+public class DataSeeder implements ApplicationRunner {
 
     private final PermissionRepository permissionRepository;
     private final TenantRepository tenantRepository;
     private final TenantRoleRepository tenantRoleRepository;
+    private final UserRepository userRepository;
+    private final UserTenantRoleRepository userTenantRoleRepository;
+
+    @Value("${logsmith.seed.dev-data:false}")
+    private boolean devDataEnabled;
 
     private static final List<PermissionDefinition> PERMISSION_DEFINITIONS = List.of(
             // tenant
@@ -81,12 +84,17 @@ public class RbacSeeder implements ApplicationRunner {
             new PermissionDefinition("alert:acknowledge", "Acknowledge alerts", "alert")
     );
 
-    @Override
-    @Transactional
-    public void run(ApplicationArguments args) {
-        int createdPermissions = seedPermissions();
-        syncRolesForExistingTenants(createdPermissions > 0);
-    }
+    private static final String DEV_TENANT_KEYCLOAK_ORG_ID = "8aea931f-5404-40a6-9a1b-bdf782cc07d3";
+    private static final String DEV_TENANT_ALIAS = "acme";
+    private static final String DEV_TENANT_NAME = "logsmith";
+    private static final String DEV_TENANT_DOMAIN = "logsmith.com";
+
+    private static final List<DevUserDefinition> DEV_USERS = List.of(
+            new DevUserDefinition("62890947-5b70-40b6-b9b8-affa0c588d21",
+                    "user@logsmith.com", "John Doe", "John", "Doe", "DEVELOPER"),
+            new DevUserDefinition("885a744b-6d7c-4eb3-9ccc-d3dce5d466d6",
+                    "admin@logsmith.com", "Admin Admin", "Admin", "Admin", "ADMIN")
+    );
 
     private int seedPermissions() {
         log.info("Seeding RBAC permissions...");
@@ -104,12 +112,98 @@ public class RbacSeeder implements ApplicationRunner {
             }
         }
 
-        log.info("RBAC permission seeding complete: {} new permissions created, {} total",
-                created, PERMISSION_DEFINITIONS.size());
+        log.info("RBAC permission seeding complete: {} new permissions created, {} total", created, PERMISSION_DEFINITIONS.size());
         return created;
     }
 
+    @Override
+    @Transactional
+    public void run(@NonNull ApplicationArguments args) {
+        int createdPermissions = seedPermissions();
+        seedDevTenant();
+        syncRolesForExistingTenants(createdPermissions > 0);
+        seedDevUsers();
+    }
+
+    private void seedDevTenant() {
+        if (!devDataEnabled) {
+            return;
+        }
+
+        if (tenantRepository.existsByAlias(DEV_TENANT_ALIAS)) {
+            log.info("Dev tenant '{}' already exists, skipping", DEV_TENANT_ALIAS);
+            return;
+        }
+
+        log.info("Seeding dev tenant '{}'...", DEV_TENANT_ALIAS);
+
+        Tenant tenant = Tenant.builder()
+                .keycloakOrgId(DEV_TENANT_KEYCLOAK_ORG_ID)
+                .name(DEV_TENANT_NAME)
+                .alias(DEV_TENANT_ALIAS)
+                .domains(List.of(DEV_TENANT_DOMAIN))
+                .build();
+
+        tenantRepository.save(tenant);
+        log.info("Dev tenant '{}' created", DEV_TENANT_ALIAS);
+    }
+
+    private void seedDevUsers() {
+        if (!devDataEnabled) {
+            return;
+        }
+
+        Tenant tenant = tenantRepository.findByAlias(DEV_TENANT_ALIAS).orElse(null);
+        if (tenant == null) {
+            log.warn("Dev tenant '{}' not found, skipping dev user seeding", DEV_TENANT_ALIAS);
+            return;
+        }
+
+        log.info("Seeding dev users...");
+
+        for (DevUserDefinition def : DEV_USERS) {
+            User user = userRepository.findByKeycloakId(def.keycloakId()).orElse(null);
+
+            if (user == null) {
+                user = User.builder()
+                        .keycloakId(def.keycloakId())
+                        .email(def.email())
+                        .displayName(def.displayName())
+                        .firstName(def.firstName())
+                        .lastName(def.lastName())
+                        .build();
+                user = userRepository.save(user);
+                log.info("Created dev user '{}'", def.email());
+            }
+
+            user.addTenant(tenant);
+            user = userRepository.save(user);
+
+            final User savedUser = user;
+            tenantRoleRepository.findByTenantAndName(tenant, def.roleName()).ifPresent(role -> {
+                if (!userTenantRoleRepository.existsByUserAndTenantAndTenantRole(savedUser, tenant, role)) {
+                    UserTenantRole assignment = UserTenantRole.builder()
+                            .user(savedUser)
+                            .tenant(tenant)
+                            .tenantRole(role)
+                            .build();
+                    userTenantRoleRepository.save(assignment);
+                    log.info("Assigned role '{}' to user '{}'", def.roleName(), def.email());
+                }
+            });
+        }
+
+        log.info("Dev user seeding complete");
+    }
+
     private void syncRolesForExistingTenants(boolean newPermissionsAdded) {
+        boolean anyNewRoles = SystemRoleTemplate.all().stream()
+                .anyMatch(template -> !tenantRoleRepository.existsByName(template.getRoleName()));
+
+        if (!newPermissionsAdded && !anyNewRoles) {
+            return;
+        }
+
         List<Tenant> allTenants = tenantRepository.findAll();
         if (allTenants.isEmpty()) {
             return;
@@ -123,14 +217,12 @@ public class RbacSeeder implements ApplicationRunner {
         for (Tenant tenant : allTenants) {
             for (SystemRoleTemplate template : SystemRoleTemplate.all()) {
                 if (tenantRoleRepository.existsByTenantAndName(tenant, template.getRoleName())) {
-                    // Role exists — sync ADMIN permissions if new permissions were added
                     if (newPermissionsAdded && template.isImmutable()) {
                         adminRolesUpdated += syncAdminPermissions(tenant, template);
                     }
                     continue;
                 }
 
-                // Role doesn't exist — create it with template permissions
                 Set<Permission> permissions = new HashSet<>(
                         permissionRepository.findAllByNameIn(template.getPermissionNames())
                 );
@@ -146,8 +238,7 @@ public class RbacSeeder implements ApplicationRunner {
 
                 tenantRoleRepository.save(role);
                 rolesCreated++;
-                log.info("Created missing system role '{}' for tenant '{}'",
-                        template.getRoleName(), tenant.getAlias());
+                log.info("Created missing system role '{}' for tenant '{}'", template.getRoleName(), tenant.getAlias());
             }
         }
 
@@ -164,8 +255,7 @@ public class RbacSeeder implements ApplicationRunner {
                     if (!adminRole.getPermissions().equals(allPermissions)) {
                         adminRole.setPermissions(allPermissions);
                         tenantRoleRepository.save(adminRole);
-                        log.info("Updated ADMIN permissions for tenant '{}' ({} permissions)",
-                                tenant.getAlias(), allPermissions.size());
+                        log.info("Updated ADMIN permissions for tenant '{}' ({} permissions)", tenant.getAlias(), allPermissions.size());
                         return 1;
                     }
                     return 0;
@@ -174,5 +264,9 @@ public class RbacSeeder implements ApplicationRunner {
     }
 
     private record PermissionDefinition(String name, String description, String category) {
+    }
+
+    private record DevUserDefinition(String keycloakId, String email, String displayName,
+                                     String firstName, String lastName, String roleName) {
     }
 }
