@@ -33,5 +33,6 @@ public class ParserTemplate {
     public static class FieldInfo {
         private String type;
         private String sample;
+        private String description;
     }
 }

@@ -187,7 +187,6 @@ export interface ParserTemplate {
   category: string
   parserType: LogFormat
   pattern: string
-  customPatterns?: Record<string, string>
   sampleLogs: string[]
   expectedFields: Record<string, { type: string; description?: string; sample?: string }>
   suggestedTimestampField: string | null

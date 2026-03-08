@@ -291,10 +291,10 @@ public final class TestDataFactory {
         return createIngestionKeyRequest("Test Key", UUID.randomUUID());
     }
 
-    public static IngestionKeyRequest createIngestionKeyRequest(String name, UUID logServiceId) {
+    public static IngestionKeyRequest createIngestionKeyRequest(String name, UUID serviceId) {
         return IngestionKeyRequest.builder()
                 .name(name)
-                .logServiceId(logServiceId)
+                .serviceId(serviceId)
                 .build();
     }
 

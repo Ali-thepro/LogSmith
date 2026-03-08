@@ -52,7 +52,6 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
         ...config,
         templateId: template.id,
         pattern: template.pattern,
-        customPatterns: template.customPatterns ?? {},
         fieldMappings: Object.keys(template.expectedFields).map((field) => ({
           sourceField: field,
           action: 'keep' as const,
