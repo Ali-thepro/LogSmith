@@ -26,6 +26,7 @@ public class ParserProfileResponse {
     private String timestampFormat;
     private String sampleLogs;
     private String formatDetails;
+    private String redactionRules;
     private Integer version;
     private Instant createdAt;
     private Instant updatedAt;
@@ -42,6 +43,7 @@ public class ParserProfileResponse {
                 .timestampFormat(profile.getTimestampFormat())
                 .sampleLogs(profile.getSampleLogs())
                 .formatDetails(profile.getFormatDetails())
+                .redactionRules(profile.getRedactionRules())
                 .version(profile.getVersion())
                 .createdAt(profile.getCreatedAt())
                 .updatedAt(profile.getUpdatedAt())

@@ -38,4 +38,6 @@ public class CreateParserProfileRequest {
     private LogFormat format;
 
     private String formatDetails;
+
+    private String redactionRules;
 }

@@ -23,4 +23,6 @@ public class UpdateParserProfileRequest {
     private String timestampFormat;
 
     private LogFormat format;
+
+    private String redactionRules;
 }

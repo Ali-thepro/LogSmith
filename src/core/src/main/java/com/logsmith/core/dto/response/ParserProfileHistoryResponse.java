@@ -27,6 +27,7 @@ public class ParserProfileHistoryResponse {
     private String timestampFormat;
     private String sampleLogs;
     private String formatDetails;
+    private String redactionRules;
     private String changedBy;
     private Instant createdAt;
 
@@ -43,6 +44,7 @@ public class ParserProfileHistoryResponse {
                 .timestampFormat(history.getTimestampFormat())
                 .sampleLogs(history.getSampleLogs())
                 .formatDetails(history.getFormatDetails())
+                .redactionRules(history.getRedactionRules())
                 .changedBy(history.getChangedBy())
                 .createdAt(history.getCreatedAt())
                 .build();
