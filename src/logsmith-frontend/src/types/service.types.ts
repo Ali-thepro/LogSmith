@@ -179,7 +179,6 @@ export interface DetectionResultResponse {
   suggestedPattern: string | null
   suggestedTimestampField: string | null
   suggestedTimestampFormat: string | null
-  suggestedRedactions?: RedactionRule[]
 }
 
 export interface ParserTemplate {
@@ -194,7 +193,6 @@ export interface ParserTemplate {
   suggestedTimestampField: string | null
   suggestedTimestampFormat: string | null
   detectionPatterns?: string[]
-  suggestedRedactions?: RedactionRule[]
 }
 
 export interface IngestionKey {

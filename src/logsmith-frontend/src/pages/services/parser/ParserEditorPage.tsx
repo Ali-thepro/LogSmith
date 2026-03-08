@@ -210,7 +210,6 @@ export function ParserEditorPage() {
 
       if (result.suggestedTimestampField) setTimestampField(result.suggestedTimestampField)
       if (result.suggestedTimestampFormat) setTimestampFormat(result.suggestedTimestampFormat)
-      if (result.suggestedRedactions && result.suggestedRedactions.length > 0) setRedactionRules(result.suggestedRedactions)
 
       toast.success(
         `Detected ${result.detectedFormat}${result.suggestedTemplateName ? ` (${result.suggestedTemplateName})` : ''} — ${Math.round(result.confidence * 100)}% confidence`

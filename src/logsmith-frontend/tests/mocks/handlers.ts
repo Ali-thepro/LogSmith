@@ -551,7 +551,6 @@ export const handlers = [
       suggestedPattern: isJson ? null : '%{COMBINEDAPACHELOG}',
       suggestedTimestampField: 'timestamp',
       suggestedTimestampFormat: isJson ? 'ISO8601' : 'dd/MMM/yyyy:HH:mm:ss Z',
-      suggestedRedactions: [],
     })
   }),
 
