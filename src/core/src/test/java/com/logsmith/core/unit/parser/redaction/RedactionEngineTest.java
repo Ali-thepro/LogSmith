@@ -1,6 +1,6 @@
 package com.logsmith.core.unit.parser.redaction;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.logsmith.core.dto.parser.RedactionRulesDto;
 import com.logsmith.core.dto.parser.RedactionRulesDto.RedactionRule;
 import com.logsmith.core.dto.parser.RedactionRulesDto.RedactionScope;
@@ -24,7 +24,7 @@ class RedactionEngineTest {
 
     @BeforeEach
     void setUp() {
-        engine = new RedactionEngine(new ObjectMapper());
+        engine = new RedactionEngine(new JsonMapper());
     }
 
     @Nested

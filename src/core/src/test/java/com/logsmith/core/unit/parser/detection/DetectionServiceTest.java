@@ -1,6 +1,6 @@
 package com.logsmith.core.unit.parser.detection;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.logsmith.core.entity.LogFormat;
 import com.logsmith.core.parser.detection.DetectionResult;
 import com.logsmith.core.parser.detection.DetectionService;
@@ -21,7 +21,7 @@ class DetectionServiceTest {
 
     @BeforeEach
     void setUp() {
-        ObjectMapper objectMapper = new ObjectMapper();
+        JsonMapper objectMapper = new JsonMapper();
         TemplateRegistry templateRegistry = new TemplateRegistry(objectMapper);
         templateRegistry.loadTemplates();
         detectionService = new DetectionService(objectMapper, templateRegistry);

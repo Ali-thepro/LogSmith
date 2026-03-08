@@ -9,6 +9,7 @@ import tools.jackson.core.JacksonException;
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.regex.Pattern;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -98,14 +99,14 @@ public class DetectionService {
 
     private DetectionResult detectTemplate(List<String> lines) {
         for (ParserTemplate template : templateRegistry.getAllTemplates()) {
-            List<java.util.regex.Pattern> compiledPatterns = templateRegistry.getCompiledDetectionPatterns(template.getId());
+            List<Pattern> compiledPatterns = templateRegistry.getCompiledDetectionPatterns(template.getId());
             if (compiledPatterns.isEmpty()) {
                 continue;
             }
 
             int matchCount = 0;
             for (String line : lines) {
-                for (java.util.regex.Pattern pattern : compiledPatterns) {
+                for (Pattern pattern : compiledPatterns) {
                     if (pattern.matcher(line).find()) {
                         matchCount++;
                         break;

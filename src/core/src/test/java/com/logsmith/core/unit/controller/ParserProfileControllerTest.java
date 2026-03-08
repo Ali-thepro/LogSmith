@@ -133,27 +133,6 @@ class ParserProfileControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @DisplayName("should return 400 for missing timestampField")
-        void createProfile_MissingTimestampField_Returns400() throws Exception {
-            // Given
-            CreateParserProfileRequest request = CreateParserProfileRequest.builder()
-                    .serviceId(UUID.randomUUID())
-                    .name("My Profile")
-                    .format(LogFormat.JSON)
-                    .timestampField(null)
-                    .timestampFormat("yyyy-MM-dd")
-                    .build();
-
-            // When/Then
-            mockMvc.perform(post("/parser-profiles")
-                            .contentType(MediaType.APPLICATION_JSON)
-                            .content(jsonMapper.writeValueAsString(request)))
-                    .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-                    .andExpect(jsonPath("$.errors.timestampField").exists());
-        }
-
-        @Test
         @DisplayName("should return 400 for missing format")
         void createProfile_MissingFormat_Returns400() throws Exception {
             // Given

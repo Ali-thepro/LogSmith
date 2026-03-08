@@ -7,7 +7,9 @@ import com.logsmith.core.entity.LogService;
 import com.logsmith.core.entity.Tenant;
 import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
+import com.logsmith.core.repository.IngestionKeyRepository;
 import com.logsmith.core.repository.LogServiceRepository;
+import com.logsmith.core.repository.ParserProfileRepository;
 import com.logsmith.core.repository.TenantRepository;
 import com.logsmith.core.service.LogServiceService;
 import com.logsmith.core.service.TenantService;
@@ -27,6 +29,7 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -44,6 +47,12 @@ class LogServiceServiceTest extends BaseUnitTest {
     @Mock
     private TenantService tenantService;
 
+    @Mock
+    private ParserProfileRepository parserProfileRepository;
+
+    @Mock
+    private IngestionKeyRepository ingestionKeyRepository;
+
     @InjectMocks
     private LogServiceService logServiceService;
 
@@ -53,6 +62,8 @@ class LogServiceServiceTest extends BaseUnitTest {
     void setUp() {
         tenant = TestDataFactory.createTenant();
         lenient().when(tenantService.getCurrentTenantEntity()).thenReturn(tenant);
+        lenient().when(parserProfileRepository.findByLogService(any())).thenReturn(List.of());
+        lenient().when(ingestionKeyRepository.findByTenantAndLogServiceId(any(), any())).thenReturn(List.of());
     }
 
     @Nested

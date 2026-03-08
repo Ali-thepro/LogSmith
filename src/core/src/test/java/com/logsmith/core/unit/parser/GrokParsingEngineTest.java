@@ -1,6 +1,6 @@
 package com.logsmith.core.unit.parser;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.logsmith.core.parser.GrokParsingEngine;
 import com.logsmith.core.parser.ParsingException;
 import org.junit.jupiter.api.BeforeEach;
@@ -19,7 +19,7 @@ class GrokParsingEngineTest {
 
     @BeforeEach
     void setUp() {
-        engine = new GrokParsingEngine(new ObjectMapper());
+        engine = new GrokParsingEngine(new JsonMapper());
     }
 
     @Nested

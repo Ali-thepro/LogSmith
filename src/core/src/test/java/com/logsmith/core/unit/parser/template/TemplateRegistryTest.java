@@ -1,6 +1,6 @@
 package com.logsmith.core.unit.parser.template;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.logsmith.core.parser.template.ParserTemplate;
 import com.logsmith.core.parser.template.TemplateRegistry;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,7 +18,7 @@ class TemplateRegistryTest {
 
     @BeforeEach
     void setUp() {
-        registry = new TemplateRegistry(new ObjectMapper());
+        registry = new TemplateRegistry(new JsonMapper());
         registry.loadTemplates();
     }
 

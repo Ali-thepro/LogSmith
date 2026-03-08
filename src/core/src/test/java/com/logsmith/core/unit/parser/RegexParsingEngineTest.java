@@ -1,6 +1,6 @@
 package com.logsmith.core.unit.parser;
 
-import com.fasterxml.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 import com.logsmith.core.parser.ParsingException;
 import com.logsmith.core.parser.RegexParsingEngine;
 import org.junit.jupiter.api.BeforeEach;
@@ -20,7 +20,7 @@ class RegexParsingEngineTest {
 
     @BeforeEach
     void setUp() {
-        engine = new RegexParsingEngine(new ObjectMapper());
+        engine = new RegexParsingEngine(new JsonMapper());
     }
 
     @Nested
