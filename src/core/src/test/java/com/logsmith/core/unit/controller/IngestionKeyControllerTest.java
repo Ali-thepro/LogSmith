@@ -57,7 +57,7 @@ class IngestionKeyControllerTest extends BaseControllerTest {
                     .name(request.getName())
                     .key("lsk_abc123def456abc123def456abc123def456abc123def456abc123def456abc1")
                     .keyPrefix("lsk_abc1")
-                    .logServiceId(logServiceId)
+                    .serviceId(logServiceId)
                     .build();
 
             when(ingestionKeyService.createIngestionKey(any(IngestionKeyRequest.class))).thenReturn(response);
@@ -71,7 +71,7 @@ class IngestionKeyControllerTest extends BaseControllerTest {
                     .andExpect(jsonPath("$.name").value(request.getName()))
                     .andExpect(jsonPath("$.key").exists())
                     .andExpect(jsonPath("$.keyPrefix").value("lsk_abc1"))
-                    .andExpect(jsonPath("$.logServiceId").value(logServiceId.toString()));
+                    .andExpect(jsonPath("$.serviceId").value(logServiceId.toString()));
         }
 
         @Test
@@ -80,7 +80,7 @@ class IngestionKeyControllerTest extends BaseControllerTest {
             // Given
             IngestionKeyRequest request = IngestionKeyRequest.builder()
                     .name(null)
-                    .logServiceId(UUID.randomUUID())
+                    .serviceId(UUID.randomUUID())
                     .build();
 
             // When/Then
@@ -98,7 +98,7 @@ class IngestionKeyControllerTest extends BaseControllerTest {
             // Given
             IngestionKeyRequest request = IngestionKeyRequest.builder()
                     .name("My Key")
-                    .logServiceId(null)
+                    .serviceId(null)
                     .build();
 
             // When/Then
@@ -107,7 +107,7 @@ class IngestionKeyControllerTest extends BaseControllerTest {
                             .content(jsonMapper.writeValueAsString(request)))
                     .andExpect(status().isBadRequest())
                     .andExpect(jsonPath("$.code").value("VALIDATION_ERROR"))
-                    .andExpect(jsonPath("$.errors.logServiceId").exists());
+                    .andExpect(jsonPath("$.errors.serviceId").exists());
         }
 
         @Test
@@ -143,27 +143,27 @@ class IngestionKeyControllerTest extends BaseControllerTest {
     }
 
     @Nested
-    @DisplayName("GET /ingestion-keys")
+    @DisplayName("GET /ingestion-keys/service/{serviceId}")
     class GetKeysTests {
 
         @Test
-        @DisplayName("should return list of ingestion keys with null key field")
+        @DisplayName("should return list of ingestion keys")
         void getKeys_Success_Returns200() throws Exception {
             // Given
             UUID logServiceId = UUID.randomUUID();
             List<IngestionKeyResponse> keys = List.of(
                     IngestionKeyResponse.builder()
                             .id(UUID.randomUUID()).name("Key A").key(null)
-                            .keyPrefix("lsk_aaa1").logServiceId(logServiceId).build(),
+                            .keyPrefix("lsk_aaa1").serviceId(logServiceId).build(),
                     IngestionKeyResponse.builder()
                             .id(UUID.randomUUID()).name("Key B").key(null)
-                            .keyPrefix("lsk_bbb2").logServiceId(logServiceId).build()
+                            .keyPrefix("lsk_bbb2").serviceId(logServiceId).build()
             );
 
-            when(ingestionKeyService.getKeysForCurrentTenant()).thenReturn(keys);
+            when(ingestionKeyService.getKeysForCurrentTenant(logServiceId)).thenReturn(keys);
 
             // When/Then
-            mockMvc.perform(get("/ingestion-keys"))
+            mockMvc.perform(get("/ingestion-keys/service/{serviceId}", logServiceId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$").isArray())
                     .andExpect(jsonPath("$[0].name").value("Key A"))
@@ -172,13 +172,14 @@ class IngestionKeyControllerTest extends BaseControllerTest {
         }
 
         @Test
-        @DisplayName("should return empty list when no keys exist")
+        @DisplayName("should return empty list when no keys exist for service")
         void getKeys_Empty_Returns200() throws Exception {
             // Given
-            when(ingestionKeyService.getKeysForCurrentTenant()).thenReturn(List.of());
+            UUID logServiceId = UUID.randomUUID();
+            when(ingestionKeyService.getKeysForCurrentTenant(logServiceId)).thenReturn(List.of());
 
             // When/Then
-            mockMvc.perform(get("/ingestion-keys"))
+            mockMvc.perform(get("/ingestion-keys/service/{serviceId}", logServiceId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$").isArray())
                     .andExpect(jsonPath("$").isEmpty());

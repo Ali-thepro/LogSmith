@@ -99,9 +99,8 @@ export const parserProfileService = {
 }
 
 export const ingestionKeyService = {
-  async getKeys(serviceId?: string): Promise<IngestionKey[]> {
-    const params = serviceId ? { serviceId } : {}
-    const response = await apiClient.get<IngestionKey[]>('/ingestion-keys', { params })
+  async getKeys(serviceId: string): Promise<IngestionKey[]> {
+    const response = await apiClient.get<IngestionKey[]>(`/ingestion-keys/service/${serviceId}`)
     return response.data
   },
 

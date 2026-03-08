@@ -50,7 +50,7 @@ class IngestionKeyIntegrationTest extends BaseIntegrationTest {
         assertThat(created.getKey()).startsWith("lsk_");
         assertThat(created.getKeyPrefix()).isNotBlank();
         assertThat(created.getKey()).startsWith(created.getKeyPrefix());
-        assertThat(created.getLogServiceId()).isEqualTo(serviceId);
+        assertThat(created.getServiceId()).isEqualTo(serviceId);
 
         // Listing must not expose the full key — only prefix
         get("/ingestion-keys")

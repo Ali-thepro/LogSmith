@@ -17,6 +17,6 @@ public class IngestionKeyRequest {
     @NotBlank(message = "Name is required")
     private String name;
 
-    @NotNull(message = "Log Service ID is required")
-    private UUID logServiceId;
+    @NotNull(message = "Service ID is required")
+    private UUID serviceId;
 }

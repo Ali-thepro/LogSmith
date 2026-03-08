@@ -25,16 +25,17 @@ public class IngestionKeyController {
     @PostMapping
     @PreAuthorize("@auth.hasPermission('ingestion_key:create')")
     public ResponseEntity<IngestionKeyResponse> createKey(@Valid @RequestBody IngestionKeyRequest request) {
-        log.debug("Creating ingestion key for log service: {}", request.getLogServiceId());
+        log.debug("Creating ingestion key for service: {}", request.getServiceId());
         IngestionKeyResponse response = ingestionKeyService.createIngestionKey(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 
-    @GetMapping
+    @GetMapping("/service/{serviceId}")
     @PreAuthorize("@auth.hasPermission('ingestion_key:read')")
-    public ResponseEntity<List<IngestionKeyResponse>> getKeys() {
-        log.debug("Getting ingestion keys for current tenant");
-        List<IngestionKeyResponse> keys = ingestionKeyService.getKeysForCurrentTenant();
+    public ResponseEntity<List<IngestionKeyResponse>> getKeys(
+            @PathVariable UUID serviceId) {
+        log.debug("Getting ingestion keys for service: {}", serviceId);
+        List<IngestionKeyResponse> keys = ingestionKeyService.getKeysForCurrentTenant(serviceId);
         return ResponseEntity.ok(keys);
     }
 

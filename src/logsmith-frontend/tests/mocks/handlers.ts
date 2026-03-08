@@ -215,7 +215,6 @@ export const mockIngestionKeys: IngestionKey[] = [
     key: 'lsk_a1b2c3d4e5f6789012345678901234567890123456789012345678901234abcd',
     keyPrefix: 'lsk_a1b2',
     createdAt: '2026-01-10T10:00:00Z',
-    lastUsedAt: null,
   },
   {
     id: 'ik-2',
@@ -223,8 +222,7 @@ export const mockIngestionKeys: IngestionKey[] = [
     name: 'staging',
     key: 'lsk_z9y8x7w6v5u4321098765432109876543210987654321098765432109876fedc',
     keyPrefix: 'lsk_z9y8',
-    createdAt: '2026-02-01T10:00:00Z',
-    lastUsedAt: null,
+    createdAt: '2026-02-01T10:00:00Z'
   },
 ]
 
@@ -646,7 +644,6 @@ export const handlers = [
       key: `lsk_${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`.slice(0, 68),
       keyPrefix: 'lsk_rand',
       createdAt: new Date().toISOString(),
-      lastUsedAt: null,
     }
     return HttpResponse.json(key, { status: 201 })
   }),

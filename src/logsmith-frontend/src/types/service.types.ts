@@ -204,7 +204,6 @@ export interface IngestionKey {
   key: string | null
   keyPrefix?: string
   createdAt: string
-  lastUsedAt?: string | null
 }
 
 export interface CreateIngestionKeyRequest {

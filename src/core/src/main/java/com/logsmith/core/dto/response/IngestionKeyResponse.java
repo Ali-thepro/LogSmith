@@ -1,6 +1,8 @@
 package com.logsmith.core.dto.response;
 
 import lombok.*;
+
+import java.time.Instant;
 import java.util.UUID;
 
 @Data
@@ -12,5 +14,6 @@ public class IngestionKeyResponse {
     private String name;
     private String key;
     private String keyPrefix;
-    private UUID logServiceId;
+    private UUID serviceId;
+    private Instant createdAt;
 }
