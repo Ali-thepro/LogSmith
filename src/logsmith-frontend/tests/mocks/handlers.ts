@@ -436,7 +436,7 @@ export const handlers = [
     }, { status: 201 })
   }),
 
-  // --- Services ---
+  // Services
   http.get('/api/services', () => {
     return HttpResponse.json(mockServices)
   }),
@@ -473,7 +473,7 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
-  // --- Parser Profiles (specific paths BEFORE parameterized) ---
+  // Parser Profiles
   http.post('/api/parser-profiles/preview', async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>
     const lines = body.sampleLines as string[]
@@ -627,7 +627,7 @@ export const handlers = [
     })
   }),
 
-  // --- Ingestion Keys ---
+  // Ingestion Keys
   http.get('/api/ingestion-keys', ({ request }) => {
     const url = new URL(request.url)
     const serviceId = url.searchParams.get('serviceId')
