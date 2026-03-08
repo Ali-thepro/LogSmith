@@ -28,10 +28,8 @@ public class CreateParserProfileRequest {
 
     private String sampleLogs;
 
-    @NotBlank(message = "Timestamp field is required")
     private String timestampField;
 
-    @NotBlank(message = "Timestamp format is required")
     private String timestampFormat;
 
     @NotNull(message = "Format is required")
