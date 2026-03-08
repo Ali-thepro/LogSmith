@@ -3,9 +3,15 @@ package com.logsmith.core.unit.controller;
 import com.logsmith.core.config.SecurityConfig;
 import com.logsmith.core.controller.ParserProfileController;
 import com.logsmith.core.dto.request.CreateParserProfileRequest;
+import com.logsmith.core.dto.request.DetectFormatRequest;
+import com.logsmith.core.dto.request.PreviewParserProfileRequest;
 import com.logsmith.core.dto.request.UpdateParserProfileRequest;
+import com.logsmith.core.dto.response.DetectionResultResponse;
+import com.logsmith.core.dto.response.ParsedLogPreview;
 import com.logsmith.core.dto.response.ParserProfileHistoryResponse;
 import com.logsmith.core.dto.response.ParserProfileResponse;
+import com.logsmith.core.dto.response.ParserTemplateResponse;
+import com.logsmith.core.dto.response.PreviewParserProfileResponse;
 import com.logsmith.core.entity.LogFormat;
 import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
@@ -535,6 +541,169 @@ class ParserProfileControllerTest extends BaseControllerTest {
             mockMvc.perform(post("/parser-profiles/{id}/rollback/{version}", profileId, targetVersion))
                     .andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.code").value("PARSER_PROFILE_VERSION_NOT_FOUND"));
+        }
+    }
+
+    @Nested
+    @DisplayName("POST /parser-profiles/preview")
+    class PreviewTests {
+
+        @Test
+        @DisplayName("should return preview results for valid request")
+        void preview_Success_Returns200() throws Exception {
+            PreviewParserProfileRequest request = PreviewParserProfileRequest.builder()
+                    .format(LogFormat.JSON)
+                    .sampleLines(List.of("{\"level\":\"INFO\"}"))
+                    .build();
+
+            PreviewParserProfileResponse response = PreviewParserProfileResponse.builder()
+                    .results(List.of(ParsedLogPreview.success(1, "{\"level\":\"INFO\"}", java.util.Map.of("level", "INFO"))))
+                    .errors(List.of())
+                    .successCount(1)
+                    .failureCount(0)
+                    .build();
+
+            when(parserProfileService.previewProfile(any(PreviewParserProfileRequest.class)))
+                    .thenReturn(response);
+
+            mockMvc.perform(post("/parser-profiles/preview")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper.writeValueAsString(request)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.successCount").value(1))
+                    .andExpect(jsonPath("$.failureCount").value(0))
+                    .andExpect(jsonPath("$.results[0].parsed.level").value("INFO"));
+        }
+
+        @Test
+        @DisplayName("should return 400 for missing format")
+        void preview_MissingFormat_Returns400() throws Exception {
+            PreviewParserProfileRequest request = PreviewParserProfileRequest.builder()
+                    .format(null)
+                    .sampleLines(List.of("test"))
+                    .build();
+
+            mockMvc.perform(post("/parser-profiles/preview")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper.writeValueAsString(request)))
+                    .andExpect(status().isBadRequest());
+        }
+
+        @Test
+        @DisplayName("should return 400 for empty sample lines")
+        void preview_EmptySampleLines_Returns400() throws Exception {
+            PreviewParserProfileRequest request = PreviewParserProfileRequest.builder()
+                    .format(LogFormat.JSON)
+                    .sampleLines(List.of())
+                    .build();
+
+            mockMvc.perform(post("/parser-profiles/preview")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper.writeValueAsString(request)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("POST /parser-profiles/detect")
+    class DetectTests {
+
+        @Test
+        @DisplayName("should return detection result for valid request")
+        void detect_Success_Returns200() throws Exception {
+            DetectFormatRequest request = DetectFormatRequest.builder()
+                    .sampleLines(List.of("{\"level\":\"INFO\"}"))
+                    .build();
+
+            DetectionResultResponse response = DetectionResultResponse.builder()
+                    .detectedFormat(LogFormat.JSON)
+                    .confidence(1.0)
+                    .suggestedTemplateId("json-structured")
+                    .build();
+
+            when(parserProfileService.detectFormat(any(DetectFormatRequest.class)))
+                    .thenReturn(response);
+
+            mockMvc.perform(post("/parser-profiles/detect")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper.writeValueAsString(request)))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.detectedFormat").value("JSON"))
+                    .andExpect(jsonPath("$.confidence").value(1.0));
+        }
+
+        @Test
+        @DisplayName("should return 400 for empty sample lines")
+        void detect_EmptySampleLines_Returns400() throws Exception {
+            DetectFormatRequest request = DetectFormatRequest.builder()
+                    .sampleLines(List.of())
+                    .build();
+
+            mockMvc.perform(post("/parser-profiles/detect")
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(jsonMapper.writeValueAsString(request)))
+                    .andExpect(status().isBadRequest());
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /parser-profiles/templates")
+    class TemplatesTests {
+
+        @Test
+        @DisplayName("should return list of templates")
+        void getTemplates_Success_Returns200() throws Exception {
+            List<ParserTemplateResponse> templates = List.of(
+                    ParserTemplateResponse.builder()
+                            .id("nginx-access").name("Nginx Access Log")
+                            .category("WEB_SERVER").parserType(LogFormat.GROK)
+                            .build(),
+                    ParserTemplateResponse.builder()
+                            .id("json-structured").name("JSON Structured Logging")
+                            .category("APPLICATION").parserType(LogFormat.JSON)
+                            .build()
+            );
+
+            when(parserProfileService.getTemplates()).thenReturn(templates);
+
+            mockMvc.perform(get("/parser-profiles/templates"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$").isArray())
+                    .andExpect(jsonPath("$[0].id").value("nginx-access"))
+                    .andExpect(jsonPath("$[1].id").value("json-structured"));
+        }
+    }
+
+    @Nested
+    @DisplayName("GET /parser-profiles/templates/{templateId}")
+    class GetTemplateByIdTests {
+
+        @Test
+        @DisplayName("should return template by ID")
+        void getTemplateById_Success_Returns200() throws Exception {
+            ParserTemplateResponse response = ParserTemplateResponse.builder()
+                    .id("nginx-access").name("Nginx Access Log")
+                    .category("WEB_SERVER").parserType(LogFormat.GROK)
+                    .pattern("%{COMBINEDAPACHELOG}")
+                    .build();
+
+            when(parserProfileService.getTemplateById("nginx-access")).thenReturn(response);
+
+            mockMvc.perform(get("/parser-profiles/templates/{templateId}", "nginx-access"))
+                    .andExpect(status().isOk())
+                    .andExpect(jsonPath("$.id").value("nginx-access"))
+                    .andExpect(jsonPath("$.name").value("Nginx Access Log"));
+        }
+
+        @Test
+        @DisplayName("should return 404 for unknown template")
+        void getTemplateById_NotFound_Returns404() throws Exception {
+            when(parserProfileService.getTemplateById("nonexistent"))
+                    .thenThrow(new ApiException(ErrorCode.TEMPLATE_NOT_FOUND));
+
+            mockMvc.perform(get("/parser-profiles/templates/{templateId}", "nonexistent"))
+                    .andExpect(status().isNotFound())
+                    .andExpect(jsonPath("$.code").value("TEMPLATE_NOT_FOUND"));
         }
     }
 }
