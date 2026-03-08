@@ -10,11 +10,11 @@
     "Jan 15 10:30:02 app-server-01 cron[5678]: (root) CMD (/usr/local/bin/backup.sh)"
   ],
   "expectedFields": {
-    "timestamp": { "type": "date", "sample": "Jan 15 10:30:00" },
-    "hostname": { "type": "keyword", "sample": "web-server-01" },
-    "program": { "type": "keyword", "sample": "sshd" },
-    "pid": { "type": "integer", "sample": "12345" },
-    "message": { "type": "text", "sample": "Accepted publickey for root from 10.0.0.1 port 22 ssh2" }
+    "timestamp": { "type": "date", "sample": "Jan 15 10:30:00", "description": "Syslog timestamp" },
+    "hostname": { "type": "keyword", "sample": "web-server-01", "description": "Log source host" },
+    "program": { "type": "keyword", "sample": "sshd", "description": "Program name" },
+    "pid": { "type": "integer", "sample": "12345", "description": "Process ID" },
+    "message": { "type": "text", "sample": "Accepted publickey for root from 10.0.0.1 port 22 ssh2", "description": "Log message" }
   },
   "suggestedTimestampField": "timestamp",
   "suggestedTimestampFormat": "MMM dd HH:mm:ss",

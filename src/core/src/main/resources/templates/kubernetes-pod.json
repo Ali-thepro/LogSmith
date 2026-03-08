@@ -9,10 +9,10 @@
     "2024-01-15T10:30:01.000000000Z stderr F Error: connection refused to database:5432"
   ],
   "expectedFields": {
-    "timestamp": { "type": "date", "sample": "2024-01-15T10:30:00.000000000Z" },
-    "stream": { "type": "keyword", "sample": "stdout" },
-    "log_tag": { "type": "keyword", "sample": "F" },
-    "message": { "type": "text", "sample": "Starting application on port 8080" }
+    "timestamp": { "type": "date", "sample": "2024-01-15T10:30:00.000000000Z", "description": "Event timestamp" },
+    "stream": { "type": "keyword", "sample": "stdout", "description": "Output stream" },
+    "log_tag": { "type": "keyword", "sample": "F", "description": "Log tag (F=full, P=partial)" },
+    "message": { "type": "text", "sample": "Starting application on port 8080", "description": "Log message" }
   },
   "suggestedTimestampField": "timestamp",
   "suggestedTimestampFormat": "yyyy-MM-dd'T'HH:mm:ss.SSSSSSSSSZ",

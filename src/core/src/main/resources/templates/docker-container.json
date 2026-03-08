@@ -9,9 +9,9 @@
     "{\"log\":\"2024-01-15T10:30:01.000Z ERROR Connection refused\\n\",\"stream\":\"stderr\",\"time\":\"2024-01-15T10:30:01.123456789Z\"}"
   ],
   "expectedFields": {
-    "log": { "type": "text", "sample": "2024-01-15T10:30:00.000Z INFO  Starting application" },
-    "stream": { "type": "keyword", "sample": "stdout" },
-    "time": { "type": "date", "sample": "2024-01-15T10:30:00.123456789Z" }
+    "log": { "type": "text", "sample": "2024-01-15T10:30:00.000Z INFO  Starting application", "description": "Log content" },
+    "stream": { "type": "keyword", "sample": "stdout", "description": "Output stream" },
+    "time": { "type": "date", "sample": "2024-01-15T10:30:00.123456789Z", "description": "Container timestamp" }
   },
   "suggestedTimestampField": "time",
   "suggestedTimestampFormat": "yyyy-MM-dd'T'HH:mm:ss.SSSSSSSSSZ",

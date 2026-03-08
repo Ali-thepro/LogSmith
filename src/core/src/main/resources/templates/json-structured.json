@@ -9,10 +9,10 @@
     "{\"timestamp\":\"2024-01-15T10:30:01.000Z\",\"level\":\"ERROR\",\"logger\":\"com.example.Auth\",\"message\":\"Authentication failed\",\"userId\":\"user-456\",\"error\":\"invalid_token\"}"
   ],
   "expectedFields": {
-    "timestamp": { "type": "date", "sample": "2024-01-15T10:30:00.000Z" },
-    "level": { "type": "keyword", "sample": "INFO" },
-    "logger": { "type": "keyword", "sample": "com.example.App" },
-    "message": { "type": "text", "sample": "Request processed" }
+    "timestamp": { "type": "date", "sample": "2024-01-15T10:30:00.000Z", "description": "Event timestamp" },
+    "level": { "type": "keyword", "sample": "INFO", "description": "Log level" },
+    "logger": { "type": "keyword", "sample": "com.example.App", "description": "Logger name" },
+    "message": { "type": "text", "sample": "Request processed", "description": "Log message" }
   },
   "suggestedTimestampField": "timestamp",
   "suggestedTimestampFormat": "yyyy-MM-dd'T'HH:mm:ss.SSSZ",

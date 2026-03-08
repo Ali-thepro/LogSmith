@@ -9,14 +9,14 @@
     "<134>1 2024-01-15T10:30:01.000Z db-server-02 postgres 5678 BM270 - checkpoint starting: time"
   ],
   "expectedFields": {
-    "priority": { "type": "integer", "sample": "165" },
-    "syslog_version": { "type": "integer", "sample": "1" },
-    "timestamp": { "type": "date", "sample": "2024-01-15T10:30:00.000Z" },
-    "hostname": { "type": "keyword", "sample": "web-server-01" },
-    "app_name": { "type": "keyword", "sample": "myapp" },
-    "proc_id": { "type": "keyword", "sample": "1234" },
-    "msg_id": { "type": "keyword", "sample": "ID47" },
-    "message": { "type": "text", "sample": "- Application started successfully" }
+    "priority": { "type": "integer", "sample": "165", "description": "Syslog priority" },
+    "syslog_version": { "type": "integer", "sample": "1", "description": "Syslog version" },
+    "timestamp": { "type": "date", "sample": "2024-01-15T10:30:00.000Z", "description": "Event timestamp" },
+    "hostname": { "type": "keyword", "sample": "web-server-01", "description": "Source hostname" },
+    "app_name": { "type": "keyword", "sample": "myapp", "description": "Application name" },
+    "proc_id": { "type": "keyword", "sample": "1234", "description": "Process ID" },
+    "msg_id": { "type": "keyword", "sample": "ID47", "description": "Message ID" },
+    "message": { "type": "text", "sample": "- Application started successfully", "description": "Log message" }
   },
   "suggestedTimestampField": "timestamp",
   "suggestedTimestampFormat": "yyyy-MM-dd'T'HH:mm:ss.SSSZ",

@@ -10,16 +10,16 @@
     "192.168.1.100 - - [15/Jan/2024:10:30:02 +0000] \"GET /static/app.js HTTP/1.1\" 304 0 \"-\" \"Mozilla/5.0\""
   ],
   "expectedFields": {
-    "client_ip": { "type": "ip", "sample": "172.16.0.1" },
-    "ident": { "type": "keyword", "sample": "-" },
-    "timestamp": { "type": "date", "sample": "15/Jan/2024:10:30:00 +0000" },
-    "method": { "type": "keyword", "sample": "GET" },
-    "request": { "type": "text", "sample": "/api/health" },
-    "http_version": { "type": "keyword", "sample": "1.1" },
-    "status": { "type": "integer", "sample": "200" },
-    "bytes": { "type": "long", "sample": "524" },
-    "referrer": { "type": "text", "sample": "-" },
-    "user_agent": { "type": "text", "sample": "curl/7.68.0" }
+    "client_ip": { "type": "ip", "sample": "172.16.0.1", "description": "Client IP address" },
+    "ident": { "type": "keyword", "sample": "-", "description": "Remote identity" },
+    "timestamp": { "type": "date", "sample": "15/Jan/2024:10:30:00 +0000", "description": "Request timestamp" },
+    "method": { "type": "keyword", "sample": "GET", "description": "HTTP method" },
+    "request": { "type": "text", "sample": "/api/health", "description": "Request path" },
+    "http_version": { "type": "keyword", "sample": "1.1", "description": "HTTP version" },
+    "status": { "type": "integer", "sample": "200", "description": "Response status code" },
+    "bytes": { "type": "long", "sample": "524", "description": "Response size in bytes" },
+    "referrer": { "type": "text", "sample": "-", "description": "Referrer URL" },
+    "user_agent": { "type": "text", "sample": "curl/7.68.0", "description": "User agent string" }
   },
   "suggestedTimestampField": "timestamp",
   "suggestedTimestampFormat": "dd/MMM/yyyy:HH:mm:ss Z",
