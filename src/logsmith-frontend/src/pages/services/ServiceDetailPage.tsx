@@ -267,7 +267,7 @@ export function ServiceDetailPage() {
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      onClick={() => copyToClipboard(ik.key)}
+                      onClick={() => ik.key && copyToClipboard(ik.key)}
                       title="Copy key"
                     >
                       <Copy className="h-3 w-3" />

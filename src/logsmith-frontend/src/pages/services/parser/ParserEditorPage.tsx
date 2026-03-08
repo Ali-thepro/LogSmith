@@ -210,7 +210,7 @@ export function ParserEditorPage() {
 
       if (result.suggestedTimestampField) setTimestampField(result.suggestedTimestampField)
       if (result.suggestedTimestampFormat) setTimestampFormat(result.suggestedTimestampFormat)
-      if (result.suggestedRedactions?.length > 0) setRedactionRules(result.suggestedRedactions)
+      if (result.suggestedRedactions && result.suggestedRedactions.length > 0) setRedactionRules(result.suggestedRedactions)
 
       toast.success(
         `Detected ${result.detectedFormat}${result.suggestedTemplateName ? ` (${result.suggestedTemplateName})` : ''} — ${Math.round(result.confidence * 100)}% confidence`
@@ -325,7 +325,7 @@ export function ParserEditorPage() {
       </div>
 
       {/* Split panel */}
-      <ResizablePanelGroup className="flex-1 rounded-lg border">
+      <ResizablePanelGroup orientation="horizontal" className="flex-1 rounded-lg border">
         {/* Left: Configuration */}
         <ResizablePanel defaultSize={55} minSize={35}>
           <div className="h-full overflow-y-auto p-6 space-y-6">

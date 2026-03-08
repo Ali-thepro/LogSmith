@@ -189,7 +189,7 @@ export function ParserHistoryPage() {
                     <div className="text-xs text-muted-foreground">
                       <span>Changed by {entry.changedBy}</span>
                       <span className="mx-1.5">·</span>
-                      <span>{new Date(entry.changedAt).toLocaleString()}</span>
+                      <span>{new Date(entry.createdAt).toLocaleString()}</span>
                     </div>
                   </div>
 
