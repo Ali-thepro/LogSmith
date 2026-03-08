@@ -144,8 +144,6 @@ export const mockParserProfile: ParserProfile = {
   timestampField: 'timestamp',
   timestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
   version: 3,
-  createdBy: 'test@example.com',
-  updatedBy: 'test@example.com',
   createdAt: '2026-01-10T10:00:00Z',
   updatedAt: '2026-02-20T10:00:00Z',
 }
@@ -164,7 +162,7 @@ export const mockParserHistory: ParserProfileHistory[] = [
     timestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
     version: 3,
     changedBy: 'test@example.com',
-    changedAt: '2026-02-20T10:00:00Z',
+    createdAt: '2026-02-20T10:00:00Z',
   },
   {
     id: 'pph-2',
@@ -185,7 +183,7 @@ export const mockParserHistory: ParserProfileHistory[] = [
     timestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
     version: 2,
     changedBy: 'test@example.com',
-    changedAt: '2026-01-20T10:00:00Z',
+    createdAt: '2026-01-20T10:00:00Z',
   },
   {
     id: 'pph-1',
@@ -205,7 +203,7 @@ export const mockParserHistory: ParserProfileHistory[] = [
     timestampFormat: null,
     version: 1,
     changedBy: 'test@example.com',
-    changedAt: '2026-01-10T10:00:00Z',
+    createdAt: '2026-01-10T10:00:00Z',
   },
 ]
 
@@ -214,15 +212,17 @@ export const mockIngestionKeys: IngestionKey[] = [
     id: 'ik-1',
     serviceId: 'svc-1',
     name: 'production',
-    key: 'ik_live_a1b2c3d4e5f6789012345678',
+    key: 'lsk_a1b2c3d4e5f6789012345678901234567890123456789012345678901234abcd',
+    keyPrefix: 'lsk_a1b2',
     createdAt: '2026-01-10T10:00:00Z',
-    lastUsedAt: '2026-02-27T08:00:00Z',
+    lastUsedAt: null,
   },
   {
     id: 'ik-2',
     serviceId: 'svc-1',
     name: 'staging',
-    key: 'ik_test_z9y8x7w6v5u4321098765432',
+    key: 'lsk_z9y8x7w6v5u4321098765432109876543210987654321098765432109876fedc',
+    keyPrefix: 'lsk_z9y8',
     createdAt: '2026-02-01T10:00:00Z',
     lastUsedAt: null,
   },
@@ -235,27 +235,24 @@ export const mockTemplates: ParserTemplate[] = [
     category: 'WEB_SERVER',
     parserType: 'GROK',
     pattern: '%{COMBINEDAPACHELOG}',
-    customPatterns: {},
     sampleLogs: [
       '172.16.0.1 - - [15/Jan/2026:10:30:00 +0000] "GET /api/users HTTP/1.1" 200 1234 "https://example.com" "Mozilla/5.0"',
     ],
     expectedFields: {
-      clientip: { type: 'ip', description: 'Client IP address' },
-      ident: { type: 'keyword', description: 'Identity' },
-      auth: { type: 'keyword', description: 'Auth user' },
-      timestamp: { type: 'date', description: 'Request timestamp' },
-      verb: { type: 'keyword', description: 'HTTP method' },
-      request: { type: 'text', description: 'Request path' },
-      httpversion: { type: 'keyword', description: 'HTTP version' },
-      response: { type: 'integer', description: 'Response status code' },
-      bytes: { type: 'long', description: 'Response size in bytes' },
-      referrer: { type: 'text', description: 'Referrer URL' },
-      agent: { type: 'text', description: 'User agent string' },
+      clientip: { type: 'ip', description: 'Client IP address', sample: '172.16.0.1' },
+      ident: { type: 'keyword', description: 'Identity', sample: '-' },
+      auth: { type: 'keyword', description: 'Auth user', sample: '-' },
+      timestamp: { type: 'date', description: 'Request timestamp', sample: '15/Jan/2026:10:30:00 +0000' },
+      verb: { type: 'keyword', description: 'HTTP method', sample: 'GET' },
+      request: { type: 'text', description: 'Request path', sample: '/api/users' },
+      httpversion: { type: 'keyword', description: 'HTTP version', sample: '1.1' },
+      response: { type: 'integer', description: 'Response status code', sample: '200' },
+      bytes: { type: 'long', description: 'Response size in bytes', sample: '1234' },
+      referrer: { type: 'text', description: 'Referrer URL', sample: 'https://example.com' },
+      agent: { type: 'text', description: 'User agent string', sample: 'Mozilla/5.0' },
     },
     suggestedTimestampField: 'timestamp',
     suggestedTimestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
-    detectionPatterns: ['^\\S+ \\S+ \\S+ \\[.+\\] "\\w+ .+ HTTP/'],
-    suggestedRedactions: [],
   },
   {
     id: 'apache-combined',
@@ -263,21 +260,18 @@ export const mockTemplates: ParserTemplate[] = [
     category: 'WEB_SERVER',
     parserType: 'GROK',
     pattern: '%{COMBINEDAPACHELOG}',
-    customPatterns: {},
     sampleLogs: [
       '192.168.1.1 - frank [10/Oct/2026:13:55:36 -0700] "GET /apache_pb.gif HTTP/1.0" 200 2326 "http://www.example.com/start.html" "Mozilla/4.08"',
     ],
     expectedFields: {
-      clientip: { type: 'ip', description: 'Client IP address' },
-      verb: { type: 'keyword', description: 'HTTP method' },
-      request: { type: 'text', description: 'Request path' },
-      response: { type: 'integer', description: 'Status code' },
-      bytes: { type: 'long', description: 'Response bytes' },
+      clientip: { type: 'ip', description: 'Client IP address', sample: '192.168.1.1' },
+      verb: { type: 'keyword', description: 'HTTP method', sample: 'GET' },
+      request: { type: 'text', description: 'Request path', sample: '/apache_pb.gif' },
+      response: { type: 'integer', description: 'Status code', sample: '200' },
+      bytes: { type: 'long', description: 'Response bytes', sample: '2326' },
     },
     suggestedTimestampField: 'timestamp',
     suggestedTimestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
-    detectionPatterns: ['^\\d+\\.\\d+\\.\\d+\\.\\d+ .+ \\['],
-    suggestedRedactions: [],
   },
   {
     id: 'syslog-rfc3164',
@@ -285,19 +279,16 @@ export const mockTemplates: ParserTemplate[] = [
     category: 'SYSTEM',
     parserType: 'GROK',
     pattern: '%{SYSLOGLINE}',
-    customPatterns: {},
     sampleLogs: ['Jan 15 10:30:00 myhost sshd[12345]: Accepted publickey for user from 10.0.0.1 port 22 ssh2'],
     expectedFields: {
-      timestamp: { type: 'date', description: 'Syslog timestamp' },
-      logsource: { type: 'keyword', description: 'Log source host' },
-      program: { type: 'keyword', description: 'Program name' },
-      pid: { type: 'integer', description: 'Process ID' },
-      message: { type: 'text', description: 'Log message' },
+      timestamp: { type: 'date', description: 'Syslog timestamp', sample: 'Jan 15 10:30:00' },
+      logsource: { type: 'keyword', description: 'Log source host', sample: 'myhost' },
+      program: { type: 'keyword', description: 'Program name', sample: 'sshd' },
+      pid: { type: 'integer', description: 'Process ID', sample: '12345' },
+      message: { type: 'text', description: 'Log message', sample: 'Accepted publickey for user from 10.0.0.1 port 22 ssh2' },
     },
     suggestedTimestampField: 'timestamp',
     suggestedTimestampFormat: 'MMM dd HH:mm:ss',
-    detectionPatterns: ['^\\w{3}\\s+\\d{1,2} \\d{2}:\\d{2}:\\d{2}'],
-    suggestedRedactions: [],
   },
   {
     id: 'json-structured',
@@ -305,17 +296,14 @@ export const mockTemplates: ParserTemplate[] = [
     category: 'APPLICATION',
     parserType: 'JSON',
     pattern: '',
-    customPatterns: {},
     sampleLogs: ['{"timestamp":"2026-01-15T10:30:00Z","level":"INFO","message":"Request processed","service":"api"}'],
     expectedFields: {
-      timestamp: { type: 'date', description: 'Event timestamp' },
-      level: { type: 'keyword', description: 'Log level' },
-      message: { type: 'text', description: 'Log message' },
+      timestamp: { type: 'date', description: 'Event timestamp', sample: '2026-01-15T10:30:00Z' },
+      level: { type: 'keyword', description: 'Log level', sample: 'INFO' },
+      message: { type: 'text', description: 'Log message', sample: 'Request processed' },
     },
     suggestedTimestampField: 'timestamp',
     suggestedTimestampFormat: 'ISO8601',
-    detectionPatterns: ['^\\s*\\{'],
-    suggestedRedactions: [],
   },
 ]
 
@@ -485,69 +473,7 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
-  // --- Parser Profiles ---
-  http.get('/api/parser-profiles', () => {
-    return HttpResponse.json([mockParserProfile])
-  }),
-
-  http.get('/api/parser-profiles/:id', ({ params }) => {
-    if (params.id === mockParserProfile.id) return HttpResponse.json(mockParserProfile)
-    return new HttpResponse(null, { status: 404 })
-  }),
-
-  http.post('/api/parser-profiles', async ({ request }) => {
-    const body = (await request.json()) as Record<string, unknown>
-    const profile: ParserProfile = {
-      id: `pp-${Date.now()}`,
-      serviceId: body.serviceId as string,
-      name: body.name as string,
-      format: body.format as ParserProfile['format'],
-      parsingRules: body.parsingRules as string,
-      redactionRules: (body.redactionRules as string) ?? null,
-      formatDetails: null,
-      sampleLogs: (body.sampleLogs as string) ?? null,
-      timestampField: (body.timestampField as string) ?? null,
-      timestampFormat: (body.timestampFormat as string) ?? null,
-      version: 1,
-      createdBy: 'test@example.com',
-      updatedBy: 'test@example.com',
-      createdAt: new Date().toISOString(),
-      updatedAt: new Date().toISOString(),
-    }
-    return HttpResponse.json(profile, { status: 201 })
-  }),
-
-  http.put('/api/parser-profiles/:id', async ({ params, request }) => {
-    const body = (await request.json()) as Record<string, unknown>
-    if (params.id !== mockParserProfile.id) return new HttpResponse(null, { status: 404 })
-    return HttpResponse.json({
-      ...mockParserProfile,
-      ...body,
-      version: mockParserProfile.version + 1,
-      updatedAt: new Date().toISOString(),
-    })
-  }),
-
-  http.delete('/api/parser-profiles/:id', () => {
-    return new HttpResponse(null, { status: 204 })
-  }),
-
-  http.get('/api/parser-profiles/:id/history', ({ params }) => {
-    if (params.id === mockParserProfile.id) return HttpResponse.json(mockParserHistory)
-    return HttpResponse.json([])
-  }),
-
-  http.post('/api/parser-profiles/:id/rollback/:version', ({ params }) => {
-    return HttpResponse.json({
-      ...mockParserProfile,
-      version: mockParserProfile.version + 1,
-      parsingRules: mockParserHistory.find(
-        (h) => h.version === Number(params.version)
-      )?.parsingRules ?? mockParserProfile.parsingRules,
-    })
-  }),
-
-  // --- Preview & Detection ---
+  // --- Parser Profiles (specific paths BEFORE parameterized) ---
   http.post('/api/parser-profiles/preview', async ({ request }) => {
     const body = (await request.json()) as Record<string, unknown>
     const lines = body.sampleLines as string[]
@@ -631,7 +557,6 @@ export const handlers = [
     })
   }),
 
-  // --- Templates ---
   http.get('/api/parser-profiles/templates', () => {
     return HttpResponse.json(mockTemplates)
   }),
@@ -640,6 +565,66 @@ export const handlers = [
     const template = mockTemplates.find((t) => t.id === params.id)
     if (template) return HttpResponse.json(template)
     return new HttpResponse(null, { status: 404 })
+  }),
+
+  // Parameterized parser profile routes (AFTER specific paths)
+  http.get('/api/parser-profiles', () => {
+    return HttpResponse.json([mockParserProfile])
+  }),
+
+  http.get('/api/parser-profiles/:id', ({ params }) => {
+    if (params.id === mockParserProfile.id) return HttpResponse.json(mockParserProfile)
+    return new HttpResponse(null, { status: 404 })
+  }),
+
+  http.post('/api/parser-profiles', async ({ request }) => {
+    const body = (await request.json()) as Record<string, unknown>
+    const profile: ParserProfile = {
+      id: `pp-${Date.now()}`,
+      serviceId: body.serviceId as string,
+      name: body.name as string,
+      format: body.format as ParserProfile['format'],
+      parsingRules: body.parsingRules as string,
+      redactionRules: (body.redactionRules as string) ?? null,
+      formatDetails: null,
+      sampleLogs: (body.sampleLogs as string) ?? null,
+      timestampField: (body.timestampField as string) ?? null,
+      timestampFormat: (body.timestampFormat as string) ?? null,
+      version: 1,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    }
+    return HttpResponse.json(profile, { status: 201 })
+  }),
+
+  http.put('/api/parser-profiles/:id', async ({ params, request }) => {
+    const body = (await request.json()) as Record<string, unknown>
+    if (params.id !== mockParserProfile.id) return new HttpResponse(null, { status: 404 })
+    return HttpResponse.json({
+      ...mockParserProfile,
+      ...body,
+      version: mockParserProfile.version + 1,
+      updatedAt: new Date().toISOString(),
+    })
+  }),
+
+  http.delete('/api/parser-profiles/:id', () => {
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  http.get('/api/parser-profiles/:id/history', ({ params }) => {
+    if (params.id === mockParserProfile.id) return HttpResponse.json(mockParserHistory)
+    return HttpResponse.json([])
+  }),
+
+  http.post('/api/parser-profiles/:id/rollback/:version', ({ params }) => {
+    return HttpResponse.json({
+      ...mockParserProfile,
+      version: mockParserProfile.version + 1,
+      parsingRules: mockParserHistory.find(
+        (h) => h.version === Number(params.version)
+      )?.parsingRules ?? mockParserProfile.parsingRules,
+    })
   }),
 
   // --- Ingestion Keys ---
@@ -658,7 +643,8 @@ export const handlers = [
       id: `ik-${Date.now()}`,
       serviceId: body.serviceId as string,
       name: body.name as string,
-      key: `ik_live_${Math.random().toString(36).slice(2, 26)}`,
+      key: `lsk_${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`.slice(0, 68),
+      keyPrefix: 'lsk_rand',
       createdAt: new Date().toISOString(),
       lastUsedAt: null,
     }

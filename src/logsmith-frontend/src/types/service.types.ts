@@ -87,6 +87,7 @@ export interface ParserProfile {
   id: string
   serviceId: string
   name: string
+  description?: string
   format: LogFormat
   parsingRules: string
   redactionRules: string | null
@@ -95,8 +96,6 @@ export interface ParserProfile {
   timestampField: string | null
   timestampFormat: string | null
   version: number
-  createdBy: string
-  updatedBy: string
   createdAt: string
   updatedAt: string
 }
@@ -105,6 +104,7 @@ export interface ParserProfileHistory {
   id: string
   parserProfileId: string
   name: string
+  description?: string
   format: LogFormat
   parsingRules: string
   redactionRules: string | null
@@ -114,7 +114,7 @@ export interface ParserProfileHistory {
   timestampFormat: string | null
   version: number
   changedBy: string
-  changedAt: string
+  createdAt: string
 }
 
 export interface CreateParserProfileRequest {
@@ -179,7 +179,7 @@ export interface DetectionResultResponse {
   suggestedPattern: string | null
   suggestedTimestampField: string | null
   suggestedTimestampFormat: string | null
-  suggestedRedactions: RedactionRule[]
+  suggestedRedactions?: RedactionRule[]
 }
 
 export interface ParserTemplate {
@@ -188,22 +188,23 @@ export interface ParserTemplate {
   category: string
   parserType: LogFormat
   pattern: string
-  customPatterns: Record<string, string>
+  customPatterns?: Record<string, string>
   sampleLogs: string[]
-  expectedFields: Record<string, { type: string; description: string }>
+  expectedFields: Record<string, { type: string; description?: string; sample?: string }>
   suggestedTimestampField: string | null
   suggestedTimestampFormat: string | null
-  detectionPatterns: string[]
-  suggestedRedactions: RedactionRule[]
+  detectionPatterns?: string[]
+  suggestedRedactions?: RedactionRule[]
 }
 
 export interface IngestionKey {
   id: string
   serviceId: string
   name: string
-  key: string
+  key: string | null
+  keyPrefix?: string
   createdAt: string
-  lastUsedAt: string | null
+  lastUsedAt?: string | null
 }
 
 export interface CreateIngestionKeyRequest {
