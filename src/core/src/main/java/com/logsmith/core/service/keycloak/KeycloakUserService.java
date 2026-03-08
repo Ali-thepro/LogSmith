@@ -24,7 +24,7 @@ public class KeycloakUserService {
     private final Keycloak keycloakAdminClient;
     private final String realm;
 
-    public KeycloakUserService(Keycloak keycloakAdminClient, @Qualifier("keycloakRealm") String realm) {
+    public KeycloakUserService(Keycloak keycloakAdminClient, @Qualifier("keycloakRealm") String realm) { // TODO: use value or use qualifier
         this.keycloakAdminClient = keycloakAdminClient;
         this.realm = realm;
     }
