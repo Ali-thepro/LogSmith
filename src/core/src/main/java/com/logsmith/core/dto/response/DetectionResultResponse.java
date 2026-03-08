@@ -7,8 +7,6 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
 
 @Data
@@ -25,7 +23,6 @@ public class DetectionResultResponse {
     private String suggestedPattern;
     private String suggestedTimestampField;
     private String suggestedTimestampFormat;
-    private List<Map<String, Object>> suggestedRedactions;
 
     public static DetectionResultResponse fromResult(DetectionResult result) {
         return DetectionResultResponse.builder()
@@ -37,7 +34,6 @@ public class DetectionResultResponse {
                 .suggestedPattern(result.getSuggestedPattern())
                 .suggestedTimestampField(result.getSuggestedTimestampField())
                 .suggestedTimestampFormat(result.getSuggestedTimestampFormat())
-                .suggestedRedactions(Collections.emptyList())
                 .build();
     }
 }
