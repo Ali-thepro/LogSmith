@@ -19,15 +19,19 @@ public class ServiceResponse {
     private UUID tenantId;
     private String name;
     private String description;
+    private UUID parserProfileId;
+    private int ingestionKeyCount;
     private Instant createdAt;
     private Instant updatedAt;
 
-    public static ServiceResponse fromEntity(LogService logService) {
+    public static ServiceResponse fromEntity(LogService logService, UUID parserProfileId, int ingestionKeyCount) {
         return ServiceResponse.builder()
                 .id(logService.getId())
                 .tenantId(logService.getTenant().getId())
                 .name(logService.getName())
                 .description(logService.getDescription())
+                .parserProfileId(parserProfileId)
+                .ingestionKeyCount(ingestionKeyCount)
                 .createdAt(logService.getCreatedAt())
                 .updatedAt(logService.getUpdatedAt())
                 .build();
