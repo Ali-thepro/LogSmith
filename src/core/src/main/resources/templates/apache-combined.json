@@ -1,0 +1,30 @@
+{
+  "id": "apache-combined",
+  "name": "Apache Combined Access Log",
+  "category": "WEB_SERVER",
+  "parserType": "GROK",
+  "pattern": "%{COMBINEDAPACHELOG}",
+  "sampleLogs": [
+    "127.0.0.1 - frank [10/Oct/2000:13:55:36 -0700] \"GET /apache_pb.gif HTTP/1.0\" 200 2326 \"http://www.example.com/start.html\" \"Mozilla/4.08\"",
+    "192.168.1.1 - - [10/Oct/2000:13:56:00 -0700] \"POST /submit HTTP/1.1\" 301 512 \"-\" \"curl/7.68.0\""
+  ],
+  "expectedFields": {
+    "clientip": { "type": "ip", "sample": "127.0.0.1" },
+    "ident": { "type": "keyword", "sample": "-" },
+    "auth": { "type": "keyword", "sample": "frank" },
+    "timestamp": { "type": "date", "sample": "10/Oct/2000:13:55:36 -0700" },
+    "verb": { "type": "keyword", "sample": "GET" },
+    "request": { "type": "text", "sample": "/apache_pb.gif" },
+    "httpversion": { "type": "keyword", "sample": "1.0" },
+    "response": { "type": "integer", "sample": "200" },
+    "bytes": { "type": "long", "sample": "2326" },
+    "referrer": { "type": "text", "sample": "http://www.example.com/start.html" },
+    "agent": { "type": "text", "sample": "Mozilla/4.08" }
+  },
+  "suggestedTimestampField": "timestamp",
+  "suggestedTimestampFormat": "dd/MMM/yyyy:HH:mm:ss Z",
+  "detectionPatterns": [
+    "^\\S+ \\S+ \\S+ \\[\\d{2}/\\w{3}/\\d{4}:\\d{2}:\\d{2}:\\d{2} [+\\-]\\d{4}\\] \"\\w+ \\S+ HTTP/",
+    "apache"
+  ]
+}
