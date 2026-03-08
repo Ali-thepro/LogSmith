@@ -47,6 +47,10 @@ public class ParserProfile extends BaseEntity {
     @Column(name = "format_details", columnDefinition = "jsonb")
     private String formatDetails;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "redaction_rules", columnDefinition = "jsonb")
+    private String redactionRules;
+
     @Column(nullable = false)
     @Builder.Default
     private Integer version = 1;
