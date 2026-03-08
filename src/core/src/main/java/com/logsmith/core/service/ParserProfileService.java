@@ -1,15 +1,27 @@
 package com.logsmith.core.service;
 
 import com.logsmith.core.dto.request.CreateParserProfileRequest;
+import com.logsmith.core.dto.request.DetectFormatRequest;
+import com.logsmith.core.dto.request.PreviewParserProfileRequest;
 import com.logsmith.core.dto.request.UpdateParserProfileRequest;
+import com.logsmith.core.dto.response.DetectionResultResponse;
+import com.logsmith.core.dto.response.ParsedLogPreview;
 import com.logsmith.core.dto.response.ParserProfileHistoryResponse;
 import com.logsmith.core.dto.response.ParserProfileResponse;
+import com.logsmith.core.dto.response.ParserTemplateResponse;
+import com.logsmith.core.dto.response.PreviewParserProfileResponse;
 import com.logsmith.core.entity.LogService;
 import com.logsmith.core.entity.ParserProfile;
 import com.logsmith.core.entity.ParserProfileHistory;
 import com.logsmith.core.entity.Tenant;
 import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
+import com.logsmith.core.parser.ParsingEngine;
+import com.logsmith.core.parser.ParsingEngineFactory;
+import com.logsmith.core.parser.detection.DetectionResult;
+import com.logsmith.core.parser.detection.DetectionService;
+import com.logsmith.core.parser.redaction.RedactionEngine;
+import com.logsmith.core.parser.template.TemplateRegistry;
 import com.logsmith.core.repository.LogServiceRepository;
 import com.logsmith.core.repository.ParserProfileHistoryRepository;
 import com.logsmith.core.repository.ParserProfileRepository;
@@ -20,7 +32,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 
 @Slf4j
@@ -32,6 +46,10 @@ public class ParserProfileService {
     private final ParserProfileHistoryRepository parserProfileHistoryRepository;
     private final LogServiceRepository logServiceRepository;
     private final TenantService tenantService;
+    private final ParsingEngineFactory parsingEngineFactory;
+    private final RedactionEngine redactionEngine;
+    private final DetectionService detectionService;
+    private final TemplateRegistry templateRegistry;
 
 
 
@@ -224,5 +242,83 @@ public class ParserProfileService {
         log.debug("Saved history for rolled back parser profile: {} version: {}", profileId, profile.getVersion());
 
         return ParserProfileResponse.fromEntity(profile);
+    }
+
+    public PreviewParserProfileResponse previewProfile(PreviewParserProfileRequest request) {
+        ParsingEngine engine = parsingEngineFactory.getEngine(request.getFormat());
+        List<ParsedLogPreview> results = engine.parseAll(request.getSampleLines(), request.getParsingRules());
+
+        boolean hasRedaction = request.getRedactionRules() != null && !request.getRedactionRules().isBlank();
+        boolean hasTimestamp = request.getTimestampField() != null && !request.getTimestampField().isBlank();
+
+        List<ParsedLogPreview> enriched = results.stream()
+                .map(preview -> enrichPreview(preview, request, hasRedaction, hasTimestamp))
+                .toList();
+
+        return PreviewParserProfileResponse.fromResults(enriched);
+    }
+
+    private ParsedLogPreview enrichPreview(ParsedLogPreview preview, PreviewParserProfileRequest request,
+                                           boolean hasRedaction, boolean hasTimestamp) {
+        if (preview.getError() != null || preview.getParsed() == null) {
+            return preview;
+        }
+
+        Map<String, Object> parsed = preview.getParsed();
+
+        Map<String, Object> redacted = null;
+        if (hasRedaction) {
+            redacted = redactionEngine.applyRedaction(parsed, request.getRedactionRules());
+        }
+
+        String timestamp = null;
+        boolean timestampValid = false;
+        if (hasTimestamp) {
+            Object tsValue = parsed.get(request.getTimestampField());
+            if (tsValue != null) {
+                timestamp = String.valueOf(tsValue);
+                timestampValid = isValidTimestamp(timestamp, request.getTimestampFormat());
+            }
+        }
+
+        return ParsedLogPreview.builder()
+                .lineNumber(preview.getLineNumber())
+                .raw(preview.getRaw())
+                .parsed(parsed)
+                .redacted(redacted)
+                .timestamp(timestamp)
+                .timestampValid(timestampValid)
+                .error(preview.getError())
+                .build();
+    }
+
+    private boolean isValidTimestamp(String value, String format) {
+        if (value == null || format == null) {
+            return false;
+        }
+        try {
+            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
+            formatter.parse(value);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public DetectionResultResponse detectFormat(DetectFormatRequest request) {
+        DetectionResult result = detectionService.detect(request.getSampleLines());
+        return DetectionResultResponse.fromResult(result);
+    }
+
+    public List<ParserTemplateResponse> getTemplates() {
+        return templateRegistry.getAllTemplates().stream()
+                .map(ParserTemplateResponse::fromTemplate)
+                .toList();
+    }
+
+    public ParserTemplateResponse getTemplateById(String templateId) {
+        return templateRegistry.getTemplate(templateId)
+                .map(ParserTemplateResponse::fromTemplate)
+                .orElseThrow(() -> new ApiException(ErrorCode.TEMPLATE_NOT_FOUND));
     }
 }
