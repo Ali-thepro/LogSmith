@@ -54,7 +54,7 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
         pattern: template.pattern,
         fieldMappings: Object.keys(template.expectedFields).map((field) => ({
           sourceField: field,
-          action: 'keep' as const,
+          action: 'KEEP' as const,
           rename: null,
         })),
       })
@@ -210,15 +210,14 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
                 />
                 <Select
                   value={mapping.action}
-                  onValueChange={(v) => updateMapping(i, { action: v as 'keep' | 'drop' | 'ignore' })}
+                  onValueChange={(v) => updateMapping(i, { action: v as 'KEEP' | 'DROP' })}
                 >
                   <SelectTrigger className="h-8 text-xs w-24">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="keep">Keep</SelectItem>
-                    <SelectItem value="drop">Drop</SelectItem>
-                    <SelectItem value="ignore">Ignore</SelectItem>
+                    <SelectItem value="KEEP">Keep</SelectItem>
+                    <SelectItem value="DROP">Drop</SelectItem>
                   </SelectContent>
                 </Select>
                 <Input
@@ -226,7 +225,7 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
                   value={mapping.rename ?? ''}
                   onChange={(e) => updateMapping(i, { rename: e.target.value || null })}
                   placeholder="rename to"
-                  disabled={mapping.action !== 'keep'}
+                  disabled={mapping.action !== 'KEEP'}
                 />
                 <Button
                   type="button"

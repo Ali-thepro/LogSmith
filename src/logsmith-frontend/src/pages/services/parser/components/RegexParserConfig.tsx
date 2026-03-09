@@ -55,7 +55,7 @@ export function RegexParserConfig({ config, onChange }: RegexParserConfigProps) 
   const addMapping = () => {
     onChange({
       ...config,
-      fieldMappings: [...config.fieldMappings, { sourceField: '', action: 'keep', rename: null }],
+      fieldMappings: [...config.fieldMappings, { sourceField: '', action: 'KEEP', rename: null }],
     })
   }
 
@@ -77,7 +77,7 @@ export function RegexParserConfig({ config, onChange }: RegexParserConfigProps) 
           </Tooltip>
         </div>
         <Textarea
-          className="font-mono text-sm min-h-[80px]"
+          className="font-mono text-sm min-h-[80px] break-all [overflow-wrap:anywhere]"
           placeholder={'^(?<timestamp>\\S+) (?<level>\\w+) (?<message>.+)$'}
           value={config.pattern}
           onChange={(e) => onChange({ ...config, pattern: e.target.value })}
@@ -122,15 +122,14 @@ export function RegexParserConfig({ config, onChange }: RegexParserConfigProps) 
                 />
                 <Select
                   value={mapping.action}
-                  onValueChange={(v) => updateMapping(i, { action: v as 'keep' | 'drop' | 'ignore' })}
+                  onValueChange={(v) => updateMapping(i, { action: v as 'KEEP' | 'DROP' })}
                 >
                   <SelectTrigger className="h-8 text-xs w-24">
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
-                    <SelectItem value="keep">Keep</SelectItem>
-                    <SelectItem value="drop">Drop</SelectItem>
-                    <SelectItem value="ignore">Ignore</SelectItem>
+                    <SelectItem value="KEEP">Keep</SelectItem>
+                    <SelectItem value="DROP">Drop</SelectItem>
                   </SelectContent>
                 </Select>
                 <Input
@@ -138,7 +137,7 @@ export function RegexParserConfig({ config, onChange }: RegexParserConfigProps) 
                   value={mapping.rename ?? ''}
                   onChange={(e) => updateMapping(i, { rename: e.target.value || null })}
                   placeholder="rename to"
-                  disabled={mapping.action !== 'keep'}
+                  disabled={mapping.action !== 'KEEP'}
                 />
                 <Button
                   type="button"

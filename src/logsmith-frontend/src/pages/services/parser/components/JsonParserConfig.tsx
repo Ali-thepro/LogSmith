@@ -44,7 +44,7 @@ export function JsonParserConfig({ config, onChange }: JsonParserConfigProps) {
   const addField = () => {
     onChange({
       ...config,
-      fields: [...config.fields, { sourcePath: '', action: 'keep', rename: null }],
+      fields: [...config.fields, { sourcePath: '', action: 'KEEP', rename: null }],
     })
   }
 
@@ -74,9 +74,8 @@ export function JsonParserConfig({ config, onChange }: JsonParserConfigProps) {
                     {field.sourcePath || '(empty path)'}
                   </span>
                   <span className={`text-xs px-1.5 py-0.5 rounded ${
-                    field.action === 'keep' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
-                      field.action === 'drop' ? 'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400' :
-                        'bg-muted text-muted-foreground'
+                    field.action === 'KEEP' ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400' :
+                      'bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400'
                   }`}>
                     {field.action}
                   </span>
@@ -90,27 +89,26 @@ export function JsonParserConfig({ config, onChange }: JsonParserConfigProps) {
                           className="h-8 text-xs font-mono"
                           value={field.sourcePath}
                           onChange={(e) => updateField(i, { sourcePath: e.target.value })}
-                          placeholder="$.field.path"
+                          placeholder="field_name"
                         />
                       </div>
                       <div>
                         <Label className="text-xs">Action</Label>
                         <Select
                           value={field.action}
-                          onValueChange={(v) => updateField(i, { action: v as 'keep' | 'drop' | 'ignore' })}
+                          onValueChange={(v) => updateField(i, { action: v as 'KEEP' | 'DROP' })}
                         >
                           <SelectTrigger className="h-8 text-xs">
                             <SelectValue />
                           </SelectTrigger>
                           <SelectContent>
-                            <SelectItem value="keep">Keep</SelectItem>
-                            <SelectItem value="drop">Drop</SelectItem>
-                            <SelectItem value="ignore">Ignore</SelectItem>
+                            <SelectItem value="KEEP">Keep</SelectItem>
+                            <SelectItem value="DROP">Drop</SelectItem>
                           </SelectContent>
                         </Select>
                       </div>
                     </div>
-                    {field.action === 'keep' && (
+                    {field.action === 'KEEP' && (
                       <div>
                         <Label className="text-xs">Rename to</Label>
                         <Input
