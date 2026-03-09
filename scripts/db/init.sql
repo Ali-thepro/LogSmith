@@ -68,8 +68,8 @@ CREATE TABLE IF NOT EXISTS parser_profiles (
     sample_logs JSONB,
     redaction_rules JSONB,
     version INTEGER NOT NULL DEFAULT 1,
-    timestamp_field VARCHAR(255) NOT NULL,
-    timestamp_format VARCHAR(255) NOT NULL,
+    timestamp_field VARCHAR(255),
+    timestamp_format VARCHAR(255),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT fk_parser_profiles_service
