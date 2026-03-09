@@ -191,15 +191,48 @@ export function ParserEditorPage() {
     setDetecting(true)
     try {
       const result = await parserProfileService.detect({ sampleLines })
+
+      if (result.confidence < 0.3) {
+        toast.warning(
+          `Low confidence detection (${Math.round(result.confidence * 100)}%). ` +
+          'Try pasting more representative log samples or select format manually.'
+        )
+        return
+      }
+
       setFormat(result.detectedFormat)
 
       if (result.suggestedPattern) {
         if (result.detectedFormat === 'GROK') {
-          setGrokRules({
-            ...DEFAULT_GROK_RULES,
-            pattern: result.suggestedPattern,
-            templateId: result.suggestedTemplateId,
-          })
+          // If a template was detected, fetch it to get fieldMappings
+          if (result.suggestedTemplateId) {
+            try {
+              const template = await parserProfileService.getTemplate(result.suggestedTemplateId)
+              setGrokRules({
+                ...DEFAULT_GROK_RULES,
+                pattern: result.suggestedPattern,
+                templateId: result.suggestedTemplateId,
+                customPatterns: {},
+                fieldMappings: Object.keys(template.expectedFields).map((field) => ({
+                  sourceField: field,
+                  action: 'KEEP' as const,
+                  rename: null,
+                })),
+              })
+            } catch {
+              // Fall back to pattern-only if template fetch fails
+              setGrokRules({
+                ...DEFAULT_GROK_RULES,
+                pattern: result.suggestedPattern,
+                templateId: result.suggestedTemplateId,
+              })
+            }
+          } else {
+            setGrokRules({
+              ...DEFAULT_GROK_RULES,
+              pattern: result.suggestedPattern,
+            })
+          }
         } else if (result.detectedFormat === 'REGEX') {
           setRegexRules({
             ...DEFAULT_REGEX_RULES,
@@ -211,9 +244,16 @@ export function ParserEditorPage() {
       if (result.suggestedTimestampField) setTimestampField(result.suggestedTimestampField)
       if (result.suggestedTimestampFormat) setTimestampFormat(result.suggestedTimestampFormat)
 
-      toast.success(
-        `Detected ${result.detectedFormat}${result.suggestedTemplateName ? ` (${result.suggestedTemplateName})` : ''} — ${Math.round(result.confidence * 100)}% confidence`
-      )
+      const confidencePercent = Math.round(result.confidence * 100)
+      if (result.confidence < 0.7) {
+        toast.info(
+          `Detected ${result.detectedFormat}${result.suggestedTemplateName ? ` (${result.suggestedTemplateName})` : ''} — ${confidencePercent}% confidence. Review the configuration.`
+        )
+      } else {
+        toast.success(
+          `Detected ${result.detectedFormat}${result.suggestedTemplateName ? ` (${result.suggestedTemplateName})` : ''} — ${confidencePercent}% confidence`
+        )
+      }
     } catch {
       toast.error('Auto-detection failed')
     } finally {
@@ -276,7 +316,7 @@ export function ParserEditorPage() {
   }
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)]">
+    <div className="flex flex-col h-[calc(100vh-8rem)] overflow-hidden">
       {/* Header */}
       <div className="space-y-4 pb-4">
         <Breadcrumb>
@@ -327,7 +367,7 @@ export function ParserEditorPage() {
       <ResizablePanelGroup orientation="horizontal" className="flex-1 rounded-lg border">
         {/* Left: Configuration */}
         <ResizablePanel defaultSize={55} minSize={35}>
-          <div className="h-full overflow-y-auto p-6 space-y-6">
+          <div className="h-full overflow-y-auto overflow-x-hidden p-6 space-y-6 min-w-0">
             {/* Profile name */}
             <div className="space-y-2">
               <Label>Profile Name</Label>
@@ -405,11 +445,11 @@ export function ParserEditorPage() {
 
         {/* Right: Preview */}
         <ResizablePanel defaultSize={45} minSize={25}>
-          <div className="h-full flex flex-col">
+          <div className="h-full flex flex-col min-w-0">
             <div className="px-4 py-3 border-b">
               <h3 className="text-sm font-medium">Preview Output</h3>
             </div>
-            <div className="flex-1 overflow-hidden">
+            <div className="flex-1 min-h-0 min-w-0 overflow-hidden">
               <PreviewPanel
                 preview={preview}
                 loading={previewLoading}
