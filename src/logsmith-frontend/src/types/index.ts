@@ -14,7 +14,6 @@ export type {
   RedactionRule,
   RedactionRules,
   SampleLogs,
-  FormatDetails,
   ParserProfile,
   ParserProfileHistory,
   CreateParserProfileRequest,

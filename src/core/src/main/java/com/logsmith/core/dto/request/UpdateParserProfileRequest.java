@@ -25,4 +25,6 @@ public class UpdateParserProfileRequest {
     private LogFormat format;
 
     private String redactionRules;
+
+    private String sampleLogs;
 }

@@ -35,7 +35,5 @@ public class CreateParserProfileRequest {
     @NotNull(message = "Format is required")
     private LogFormat format;
 
-    private String formatDetails;
-
     private String redactionRules;
 }

@@ -76,7 +76,6 @@ public class ParserProfileService {
                 .timestampField(request.getTimestampField())
                 .timestampFormat(request.getTimestampFormat())
                 .sampleLogs(request.getSampleLogs())
-                .formatDetails(request.getFormatDetails())
                 .redactionRules(request.getRedactionRules())
                 .build();
 
@@ -157,7 +156,9 @@ public class ParserProfileService {
         if (request.getRedactionRules() != null) {
             profile.setRedactionRules(request.getRedactionRules());
         }
-
+        if (request.getSampleLogs() != null) {
+            profile.setSampleLogs(request.getSampleLogs());
+        }
         profile.setVersion(profile.getVersion() + 1);
         profile = parserProfileRepository.save(profile);
         log.info("Updated parser profile: {} to version: {}", profileId, profile.getVersion());
@@ -229,7 +230,6 @@ public class ParserProfileService {
         profile.setTimestampField(targetHistory.getTimestampField());
         profile.setTimestampFormat(targetHistory.getTimestampFormat());
         profile.setSampleLogs(targetHistory.getSampleLogs());
-        profile.setFormatDetails(targetHistory.getFormatDetails());
         profile.setRedactionRules(targetHistory.getRedactionRules());
 
 

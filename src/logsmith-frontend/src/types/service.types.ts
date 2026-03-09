@@ -76,13 +76,6 @@ export interface SampleLogs {
   multilinePattern: string | null
 }
 
-export interface FormatDetails {
-  detectedType: LogFormat | null
-  detectedTemplate: string | null
-  fieldTree: Record<string, { type: string; sample: string }>
-  detectionConfidence: number
-}
-
 export interface ParserProfile {
   id: string
   serviceId: string
@@ -91,7 +84,6 @@ export interface ParserProfile {
   format: LogFormat
   parsingRules: string
   redactionRules: string | null
-  formatDetails: string | null
   sampleLogs: string | null
   timestampField: string | null
   timestampFormat: string | null
@@ -108,7 +100,6 @@ export interface ParserProfileHistory {
   format: LogFormat
   parsingRules: string
   redactionRules: string | null
-  formatDetails: string | null
   sampleLogs: string | null
   timestampField: string | null
   timestampFormat: string | null
@@ -123,7 +114,6 @@ export interface CreateParserProfileRequest {
   format: LogFormat
   parsingRules: string
   redactionRules?: string
-  formatDetails?: string
   sampleLogs?: string
   timestampField?: string
   timestampFormat?: string
@@ -134,7 +124,6 @@ export interface UpdateParserProfileRequest {
   format?: LogFormat
   parsingRules?: string
   redactionRules?: string
-  formatDetails?: string
   sampleLogs?: string
   timestampField?: string
   timestampFormat?: string
