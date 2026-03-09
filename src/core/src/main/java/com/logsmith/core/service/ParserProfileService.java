@@ -277,7 +277,9 @@ public class ParserProfileService {
             Object tsValue = parsed.get(request.getTimestampField());
             if (tsValue != null) {
                 timestamp = String.valueOf(tsValue);
-                timestampValid = isValidTimestamp(timestamp, request.getTimestampFormat());
+                // If no format specified, just show the extracted value without validation
+                String fmt = request.getTimestampFormat();
+                timestampValid = (fmt == null || fmt.isBlank()) || isValidTimestamp(timestamp, fmt);
             }
         }
 
@@ -297,9 +299,43 @@ public class ParserProfileService {
             return false;
         }
         try {
-            DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format);
-            formatter.parse(value);
-            return true;
+            return switch (format) {
+                case "ISO8601" -> {
+                    try {
+                        java.time.Instant.parse(value);
+                        yield true;
+                    } catch (Exception e1) {
+                        try {
+                            java.time.LocalDateTime.parse(value);
+                            yield true;
+                        } catch (Exception e2) {
+                            yield false;
+                        }
+                    }
+                }
+                case "epoch_seconds" -> {
+                    try {
+                        Long.parseLong(value);
+                        yield true;
+                    } catch (NumberFormatException e) {
+                        yield false;
+                    }
+                }
+                case "epoch_millis" -> {
+                    try {
+                        Long.parseLong(value);
+                        yield true;
+                    } catch (NumberFormatException e) {
+                        yield false;
+                    }
+                }
+                default -> {
+                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format, java.util.Locale.ENGLISH);
+                    var pos = new java.text.ParsePosition(0);
+                    formatter.parseUnresolved(value, pos);
+                    yield pos.getErrorIndex() < 0 && pos.getIndex() > 0;
+                }
+            };
         } catch (Exception e) {
             return false;
         }
