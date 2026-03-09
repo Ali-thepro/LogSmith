@@ -54,14 +54,14 @@ export function PreviewLineResult({ result, showRedacted }: PreviewLineResultPro
             <>
               <div>
                 <p className="text-xs font-medium text-muted-foreground mb-1">Parsed</p>
-                <pre className="text-xs font-mono bg-muted rounded p-2 overflow-x-auto whitespace-pre-wrap">
+                <pre className="text-xs font-mono bg-muted rounded p-2 overflow-y-auto max-h-60 whitespace-pre-wrap break-all">
                   {JSON.stringify(result.parsed, null, 2)}
                 </pre>
               </div>
               {showRedacted && result.redacted && (
                 <div>
                   <p className="text-xs font-medium text-muted-foreground mb-1">Redacted</p>
-                  <pre className="text-xs font-mono bg-muted rounded p-2 overflow-x-auto whitespace-pre-wrap">
+                  <pre className="text-xs font-mono bg-muted rounded p-2 overflow-y-auto max-h-60 whitespace-pre-wrap break-all">
                     {JSON.stringify(result.redacted, null, 2)}
                   </pre>
                 </div>

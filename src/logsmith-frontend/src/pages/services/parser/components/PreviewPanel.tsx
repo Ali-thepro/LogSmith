@@ -42,7 +42,7 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
   const { results, successCount, failureCount } = preview
 
   return (
-    <div className="flex flex-col h-full">
+    <div className="flex flex-col h-full min-h-0">
       {/* Summary bar */}
       <div className="flex items-center gap-3 p-3 border-b text-sm">
         <div className="flex items-center gap-1.5 text-green-600 dark:text-green-400">
