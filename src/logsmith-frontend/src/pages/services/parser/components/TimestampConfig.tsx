@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import {
@@ -33,10 +34,16 @@ export function TimestampConfig({
   onFormatChange,
   availableFields,
 }: TimestampConfigProps) {
-  const isCustomFormat = !COMMON_FORMATS.some((f) => f.value === timestampFormat) && timestampFormat !== ''
+  const isKnownFormat = COMMON_FORMATS.some((f) => f.value === timestampFormat)
+  const [isCustomMode, setIsCustomMode] = useState(!isKnownFormat && timestampFormat !== '')
+
+  const selectValue = isCustomMode ? '__custom__' : (timestampFormat || '__none__')
 
   return (
     <div className="space-y-4">
+      <p className="text-xs text-muted-foreground">
+        Choose which parsed field contains the log timestamp, then select its format so it can be validated.
+      </p>
       <div className="grid grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>Timestamp Field</Label>
@@ -65,11 +72,18 @@ export function TimestampConfig({
         <div className="space-y-2">
           <Label>Timestamp Format</Label>
           <Select
-            value={isCustomFormat ? '__custom__' : timestampFormat || '__none__'}
+            value={selectValue}
             onValueChange={(v) => {
-              if (v === '__custom__') onFormatChange('')
-              else if (v === '__none__') onFormatChange('')
-              else onFormatChange(v)
+              if (v === '__custom__') {
+                setIsCustomMode(true)
+                onFormatChange('')
+              } else if (v === '__none__') {
+                setIsCustomMode(false)
+                onFormatChange('')
+              } else {
+                setIsCustomMode(false)
+                onFormatChange(v)
+              }
             }}
           >
             <SelectTrigger>
@@ -85,7 +99,7 @@ export function TimestampConfig({
               <SelectItem value="__custom__">Custom...</SelectItem>
             </SelectContent>
           </Select>
-          {isCustomFormat && (
+          {isCustomMode && (
             <Input
               value={timestampFormat}
               onChange={(e) => onFormatChange(e.target.value)}
