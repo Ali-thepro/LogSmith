@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react'
-import { Loader2, Info, Trash2 } from 'lucide-react'
+import { useState, useEffect, useId } from 'react'
+import { Loader2, Info, Trash2, ChevronDown, ChevronRight } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -11,28 +11,95 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { parserProfileService } from '@/lib/api/services/service.service'
 import type { GrokParsingRules, ParserTemplate, FieldMapping } from '@/types'
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
 
 interface GrokParserConfigProps {
   config: GrokParsingRules
   onChange: (config: GrokParsingRules) => void
 }
 
-const COMMON_GROK_PATTERNS = [
-  { name: '%{IP}', desc: 'IPv4 or IPv6 address' },
-  { name: '%{HTTPDATE}', desc: 'HTTP date format' },
-  { name: '%{WORD}', desc: 'Word characters' },
-  { name: '%{NUMBER}', desc: 'Integer or float' },
-  { name: '%{GREEDYDATA}', desc: 'Match everything' },
-  { name: '%{URIPATH}', desc: 'URI path' },
-  { name: '%{COMBINEDAPACHELOG}', desc: 'Apache combined log' },
+const PATTERN_REFERENCE = [
+  { category: 'General', patterns: [
+    { name: '%{WORD}', desc: 'Word characters' },
+    { name: '%{NUMBER}', desc: 'Integer or float' },
+    { name: '%{INT}', desc: 'Integer' },
+    { name: '%{GREEDYDATA}', desc: 'Match everything' },
+    { name: '%{DATA}', desc: 'Non-greedy match' },
+    { name: '%{NOTSPACE}', desc: 'Non-space characters' },
+    { name: '%{SPACE}', desc: 'Whitespace' },
+    { name: '%{QS}', desc: 'Quoted string' },
+  ] },
+  { category: 'Networking', patterns: [
+    { name: '%{IP}', desc: 'IPv4 or IPv6 address' },
+    { name: '%{IPV4}', desc: 'IPv4 address' },
+    { name: '%{IPV6}', desc: 'IPv6 address' },
+    { name: '%{HOSTNAME}', desc: 'Hostname' },
+    { name: '%{HOSTPORT}', desc: 'Host:port' },
+    { name: '%{URIPATH}', desc: 'URI path' },
+    { name: '%{URI}', desc: 'Full URI' },
+  ] },
+  { category: 'Dates', patterns: [
+    { name: '%{HTTPDATE}', desc: 'HTTP date format' },
+    { name: '%{TIMESTAMP_ISO8601}', desc: 'ISO 8601 timestamp' },
+    { name: '%{DATESTAMP}', desc: 'Date with timestamp' },
+  ] },
+  { category: 'Logs', patterns: [
+    { name: '%{COMBINEDAPACHELOG}', desc: 'Apache combined log' },
+    { name: '%{COMMONAPACHELOG}', desc: 'Apache common log' },
+    { name: '%{SYSLOGBASE}', desc: 'Syslog base' },
+    { name: '%{LOGLEVEL}', desc: 'Log level' },
+  ] },
 ]
+
+interface CustomPatternEntry {
+  id: string
+  name: string
+  value: string
+}
 
 export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
   const [templates, setTemplates] = useState<ParserTemplate[]>([])
   const [loadingTemplates, setLoadingTemplates] = useState(true)
+  const [patternRefOpen, setPatternRefOpen] = useState(false)
+  const stableId = useId()
+
+  // Maintain custom patterns as stable array for editing
+  const [customPatternEntries, setCustomPatternEntries] = useState<CustomPatternEntry[]>(() =>
+    Object.entries(config.customPatterns).map(([name, value], i) => ({
+      id: `${stableId}-cp-${i}`,
+      name,
+      value,
+    }))
+  )
+
+  // Sync entries back to config when they change
+  const syncCustomPatterns = (entries: CustomPatternEntry[]) => {
+    const patterns: Record<string, string> = {}
+    for (const entry of entries) {
+      if (entry.name) {
+        patterns[entry.name] = entry.value
+      }
+    }
+    onChange({ ...config, customPatterns: patterns })
+  }
+
+  // Sync from config when template changes (config.customPatterns changes externally)
+  useEffect(() => {
+    const configKeys = Object.keys(config.customPatterns).sort().join(',')
+    const entryKeys = customPatternEntries.filter(e => e.name).map(e => e.name).sort().join(',')
+    if (configKeys !== entryKeys) {
+      setCustomPatternEntries(
+        Object.entries(config.customPatterns).map(([name, value], i) => ({
+          id: `${stableId}-cp-sync-${i}-${Date.now()}`,
+          name,
+          value,
+        }))
+      )
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [config.customPatterns])
 
   useEffect(() => {
     parserProfileService.getTemplates()
@@ -77,21 +144,31 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
   const addMapping = () => {
     onChange({
       ...config,
-      fieldMappings: [...config.fieldMappings, { sourceField: '', action: 'keep', rename: null }],
+      fieldMappings: [...config.fieldMappings, { sourceField: '', action: 'KEEP', rename: null }],
     })
   }
 
-  const updateCustomPattern = (key: string, value: string, oldKey?: string) => {
-    const patterns = { ...config.customPatterns }
-    if (oldKey && oldKey !== key) delete patterns[oldKey]
-    patterns[key] = value
-    onChange({ ...config, customPatterns: patterns })
+  const updateCustomPatternEntry = (id: string, updates: Partial<CustomPatternEntry>) => {
+    const updated = customPatternEntries.map((entry) =>
+      entry.id === id ? { ...entry, ...updates } : entry
+    )
+    setCustomPatternEntries(updated)
+    syncCustomPatterns(updated)
   }
 
-  const removeCustomPattern = (key: string) => {
-    const patterns = { ...config.customPatterns }
-    delete patterns[key]
-    onChange({ ...config, customPatterns: patterns })
+  const removeCustomPatternEntry = (id: string) => {
+    const updated = customPatternEntries.filter((entry) => entry.id !== id)
+    setCustomPatternEntries(updated)
+    syncCustomPatterns(updated)
+  }
+
+  const addCustomPatternEntry = () => {
+    const newEntry: CustomPatternEntry = {
+      id: `${stableId}-cp-${Date.now()}`,
+      name: '',
+      value: '',
+    }
+    setCustomPatternEntries([...customPatternEntries, newEntry])
   }
 
   return (
@@ -128,54 +205,71 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
 
       {/* Grok pattern */}
       <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Label>Grok Pattern</Label>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <Info className="h-3.5 w-3.5 text-muted-foreground cursor-help" />
-            </TooltipTrigger>
-            <TooltipContent side="right" className="max-w-xs">
-              <p className="text-xs font-semibold mb-1">Common Patterns:</p>
-              <div className="space-y-0.5">
-                {COMMON_GROK_PATTERNS.map((p) => (
-                  <p key={p.name} className="text-xs">
-                    <code className="font-mono">{p.name}</code> — {p.desc}
-                  </p>
-                ))}
-              </div>
-            </TooltipContent>
-          </Tooltip>
-        </div>
+        <Label>Grok Pattern</Label>
         <Textarea
-          className="font-mono text-sm min-h-[80px]"
+          className="font-mono text-sm min-h-[80px] break-all [overflow-wrap:anywhere]"
           placeholder="%{COMBINEDAPACHELOG}"
           value={config.pattern}
           onChange={(e) => onChange({ ...config, pattern: e.target.value })}
         />
+
+        {/* Pattern reference (collapsible) */}
+        <Collapsible open={patternRefOpen} onOpenChange={setPatternRefOpen}>
+          <CollapsibleTrigger asChild>
+            <Button type="button" variant="ghost" size="sm" className="text-xs gap-1">
+              <Info className="h-3 w-3" />
+              {patternRefOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
+              Pattern Reference
+            </Button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="rounded-md border p-3 mt-1 space-y-3">
+              <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
+                Pattern names are CASE-SENSITIVE. Use uppercase names.
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Name fields with: <code className="font-mono">{'%{PATTERN:field_name}'}</code>
+              </p>
+              {PATTERN_REFERENCE.map((category) => (
+                <div key={category.category}>
+                  <p className="text-xs font-semibold mb-1">{category.category}</p>
+                  <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
+                    {category.patterns.map((p) => (
+                      <p key={p.name} className="text-xs">
+                        <code className="font-mono text-primary">{p.name}</code>
+                        <span className="text-muted-foreground"> — {p.desc}</span>
+                      </p>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </CollapsibleContent>
+        </Collapsible>
       </div>
 
-      {/* Custom patterns */}
+      {/* Custom patterns — stable keys for editing */}
       <div className="space-y-2">
         <Label>Custom Patterns</Label>
-        {Object.entries(config.customPatterns).map(([key, value]) => (
-          <div key={key} className="flex items-center gap-2">
+        {customPatternEntries.map((entry) => (
+          <div key={entry.id} className="flex items-center gap-2">
             <Input
               className="h-8 text-xs font-mono flex-1"
-              value={key}
-              onChange={(e) => updateCustomPattern(e.target.value, value, key)}
+              value={entry.name}
+              onChange={(e) => updateCustomPatternEntry(entry.id, { name: e.target.value })}
               placeholder="PATTERN_NAME"
             />
             <Input
               className="h-8 text-xs font-mono flex-2"
-              value={value}
-              onChange={(e) => updateCustomPattern(key, e.target.value)}
+              value={entry.value}
+              onChange={(e) => updateCustomPatternEntry(entry.id, { value: e.target.value })}
               placeholder="regex pattern"
             />
             <Button
               type="button"
               variant="ghost"
               size="icon-xs"
-              onClick={() => removeCustomPattern(key)}
+              onClick={() => removeCustomPatternEntry(entry.id)}
             >
               <Trash2 className="h-3 w-3" />
             </Button>
@@ -185,7 +279,7 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
           type="button"
           variant="outline"
           size="sm"
-          onClick={() => updateCustomPattern(`CUSTOM_${Date.now()}`, '')}
+          onClick={addCustomPatternEntry}
         >
           Add Custom Pattern
         </Button>
