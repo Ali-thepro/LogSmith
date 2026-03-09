@@ -23,7 +23,7 @@ export interface UpdateServiceRequest {
 
 export interface FieldMapping {
   sourceField: string
-  action: 'keep' | 'drop' | 'ignore'
+  action: 'KEEP' | 'DROP'
   rename: string | null
 }
 
@@ -31,7 +31,7 @@ export interface JsonParsingRules {
   type: 'JSON'
   fields: Array<{
     sourcePath: string
-    action: 'keep' | 'drop' | 'ignore'
+    action: 'KEEP' | 'DROP'
     rename: string | null
   }>
   flattenDepth: number
