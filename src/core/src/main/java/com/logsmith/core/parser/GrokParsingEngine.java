@@ -17,12 +17,9 @@ import java.util.Map;
 public class GrokParsingEngine implements ParsingEngine {
 
     private final JsonMapper jsonMapper;
-    private final GrokCompiler grokCompiler;
 
     public GrokParsingEngine(JsonMapper jsonMapper) {
         this.jsonMapper = jsonMapper;
-        this.grokCompiler = GrokCompiler.newInstance();
-        this.grokCompiler.registerDefaultPatterns();
     }
 
     @Override
@@ -38,15 +35,12 @@ public class GrokParsingEngine implements ParsingEngine {
                 throw new ParsingException("Grok pattern is required");
             }
 
-            GrokCompiler compiler;
+            GrokCompiler compiler = GrokCompiler.newInstance();
+            compiler.registerDefaultPatterns();
             if (rules.getCustomPatterns() != null && !rules.getCustomPatterns().isEmpty()) {
-                compiler = GrokCompiler.newInstance();
-                compiler.registerDefaultPatterns();
                 for (Map.Entry<String, String> entry : rules.getCustomPatterns().entrySet()) {
                     compiler.register(entry.getKey(), entry.getValue());
                 }
-            } else {
-                compiler = this.grokCompiler;
             }
 
             Grok grok = compiler.compile(rules.getPattern());
@@ -61,6 +55,17 @@ public class GrokParsingEngine implements ParsingEngine {
             return applyFieldMappings(cleaned, rules.getFieldMappings());
         } catch (JacksonException e) {
             throw new ParsingException("Invalid grok parsing rules JSON: " + e.getOriginalMessage());
+        } catch (ParsingException e) {
+            throw e;
+        } catch (Exception e) {
+            String message = e.getMessage();
+            if (message != null && message.contains("No definition for key")) {
+                String patternName = message.replaceAll(".*No definition for key '([^']*)'.*", "$1");
+                throw new ParsingException(
+                        "Unknown grok pattern: '" + patternName + "'. Pattern names are case-sensitive. " +
+                        "Use %{WORD}, %{IP}, %{NUMBER}, etc. Check the pattern reference for available patterns.");
+            }
+            throw new ParsingException("Grok pattern error: " + message);
         }
     }
 

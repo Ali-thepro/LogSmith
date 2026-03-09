@@ -1,12 +1,12 @@
 package com.logsmith.core.unit.parser;
 
-import tools.jackson.databind.json.JsonMapper;
 import com.logsmith.core.parser.JsonParsingEngine;
 import com.logsmith.core.parser.ParsingException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.Map;
 
@@ -19,7 +19,7 @@ class JsonParsingEngineTest {
 
     @BeforeEach
     void setUp() {
-        engine = new JsonParsingEngine(new JsonMapper());
+        engine = new JsonParsingEngine(JsonMapper.builder().build());
     }
 
     @Nested
@@ -27,8 +27,8 @@ class JsonParsingEngineTest {
     class BasicParsing {
 
         @Test
-        @DisplayName("should parse simple JSON object")
-        void shouldParseSimpleJson() {
+        @DisplayName("should parse a valid JSON line")
+        void shouldParseValidJsonLine() {
             String input = """
                     {"level":"INFO","message":"Request processed","status":200}""";
 
@@ -38,6 +38,18 @@ class JsonParsingEngineTest {
                     .containsEntry("level", "INFO")
                     .containsEntry("message", "Request processed")
                     .containsEntry("status", 200);
+        }
+
+        @Test
+        @DisplayName("should parse JSON with leading whitespace (H5 trim fix)")
+        void shouldParseJsonWithLeadingWhitespace() {
+            String input = "   {\"level\":\"WARN\",\"msg\":\"trimmed\"}";
+
+            Map<String, Object> result = engine.parse(input, null);
+
+            assertThat(result)
+                    .containsEntry("level", "WARN")
+                    .containsEntry("msg", "trimmed");
         }
 
         @Test
@@ -55,11 +67,39 @@ class JsonParsingEngineTest {
         }
 
         @Test
-        @DisplayName("should throw on invalid JSON input")
+        @DisplayName("should throw ParsingException on invalid JSON")
         void shouldThrowOnInvalidJson() {
-            assertThatThrownBy(() -> engine.parse("not json", null))
+            assertThatThrownBy(() -> engine.parse("not json at all", null))
                     .isInstanceOf(ParsingException.class)
                     .hasMessageContaining("Invalid JSON");
+        }
+
+        @Test
+        @DisplayName("should return raw map when rules are null")
+        void shouldReturnRawMapWhenRulesNull() {
+            String input = """
+                    {"a":"1","b":"2"}""";
+
+            Map<String, Object> result = engine.parse(input, null);
+
+            assertThat(result)
+                    .containsEntry("a", "1")
+                    .containsEntry("b", "2")
+                    .hasSize(2);
+        }
+
+        @Test
+        @DisplayName("should return raw map when rules are blank")
+        void shouldReturnRawMapWhenRulesBlank() {
+            String input = """
+                    {"a":"1","b":"2"}""";
+
+            Map<String, Object> result = engine.parse(input, "   ");
+
+            assertThat(result)
+                    .containsEntry("a", "1")
+                    .containsEntry("b", "2")
+                    .hasSize(2);
         }
     }
 
@@ -68,8 +108,8 @@ class JsonParsingEngineTest {
     class Flattening {
 
         @Test
-        @DisplayName("should flatten nested objects to configured depth")
-        void shouldFlattenToDepth() {
+        @DisplayName("should flatten nested objects to depth 1")
+        void shouldFlattenToDepthOne() {
             String input = """
                     {"level":"INFO","context":{"requestId":"abc","nested":{"deep":"value"}}}""";
             String rules = """
@@ -81,6 +121,21 @@ class JsonParsingEngineTest {
                     .containsEntry("level", "INFO")
                     .containsEntry("context.requestId", "abc")
                     .containsKey("context.nested");
+            // At depth 1, context.nested is still a Map (not flattened further)
+            assertThat(result.get("context.nested")).isInstanceOf(Map.class);
+        }
+
+        @Test
+        @DisplayName("should flatten nested objects to depth 2")
+        void shouldFlattenToDepthTwo() {
+            String input = """
+                    {"a":{"b":{"c":"deep"}}}""";
+            String rules = """
+                    {"flattenDepth":2,"dropUnmapped":false}""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            assertThat(result).containsEntry("a.b.c", "deep");
         }
 
         @Test
@@ -118,7 +173,7 @@ class JsonParsingEngineTest {
     class FieldMappings {
 
         @Test
-        @DisplayName("should keep and rename fields")
+        @DisplayName("should KEEP and rename fields")
         void shouldKeepAndRename() {
             String input = """
                     {"level":"INFO","msg":"hello","debug":"trace"}""";
@@ -143,7 +198,30 @@ class JsonParsingEngineTest {
         }
 
         @Test
-        @DisplayName("should drop unmapped fields when configured")
+        @DisplayName("should DROP fields via field mapping")
+        void shouldDropFields() {
+            String input = """
+                    {"keep_me":"yes","drop_me":"no","also_drop":"gone"}""";
+            String rules = """
+                    {
+                      "flattenDepth":0,
+                      "dropUnmapped":false,
+                      "fields":[
+                        {"sourcePath":"drop_me","action":"DROP","rename":null},
+                        {"sourcePath":"also_drop","action":"DROP","rename":null}
+                      ]
+                    }""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            assertThat(result)
+                    .containsEntry("keep_me", "yes")
+                    .doesNotContainKey("drop_me")
+                    .doesNotContainKey("also_drop");
+        }
+
+        @Test
+        @DisplayName("should drop unmapped fields when dropUnmapped is true")
         void shouldDropUnmapped() {
             String input = """
                     {"level":"INFO","extra":"data","other":"stuff"}""";
@@ -164,7 +242,7 @@ class JsonParsingEngineTest {
         }
 
         @Test
-        @DisplayName("should keep unmapped fields when not configured to drop")
+        @DisplayName("should keep unmapped fields when dropUnmapped is false")
         void shouldKeepUnmapped() {
             String input = """
                     {"level":"INFO","extra":"data"}""";

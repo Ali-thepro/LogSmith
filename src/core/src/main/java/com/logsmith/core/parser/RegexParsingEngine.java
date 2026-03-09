@@ -97,7 +97,7 @@ public class RegexParsingEngine implements ParsingEngine {
 
     List<String> extractGroupNames(String regex) {
         List<String> names = new java.util.ArrayList<>();
-        Pattern namedGroupPattern = Pattern.compile("\\(\\?<([a-zA-Z][a-zA-Z0-9]*)>");
+        Pattern namedGroupPattern = Pattern.compile("\\(\\?<([a-zA-Z][a-zA-Z0-9_]*)>");
         Matcher m = namedGroupPattern.matcher(regex);
         while (m.find()) {
             names.add(m.group(1));

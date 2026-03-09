@@ -23,7 +23,8 @@ public class JsonParsingEngine implements ParsingEngine {
     @Override
     public Map<String, Object> parse(String rawLine, String parsingRulesJson) {
         try {
-            Map<String, Object> jsonMap = jsonMapper.readValue(rawLine, new TypeReference<>() {});
+            String trimmed = rawLine.trim();
+            Map<String, Object> jsonMap = jsonMapper.readValue(trimmed, new TypeReference<>() {});
 
             if (parsingRulesJson == null || parsingRulesJson.isBlank()) {
                 return jsonMap;

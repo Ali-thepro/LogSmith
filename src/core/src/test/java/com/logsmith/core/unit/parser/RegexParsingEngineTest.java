@@ -1,12 +1,13 @@
 package com.logsmith.core.unit.parser;
 
-import tools.jackson.databind.json.JsonMapper;
 import com.logsmith.core.parser.ParsingException;
 import com.logsmith.core.parser.RegexParsingEngine;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
@@ -20,7 +21,12 @@ class RegexParsingEngineTest {
 
     @BeforeEach
     void setUp() {
-        engine = new RegexParsingEngine(new JsonMapper());
+        engine = new RegexParsingEngine(JsonMapper.builder().build());
+    }
+
+    @AfterEach
+    void tearDown() {
+        engine.shutdown();
     }
 
     @Nested
@@ -40,6 +46,22 @@ class RegexParsingEngineTest {
                     .containsEntry("timestamp", "2024-01-15")
                     .containsEntry("level", "INFO")
                     .containsEntry("message", "Request processed successfully");
+        }
+
+        @Test
+        @DisplayName("should extract multiple named groups")
+        void shouldExtractMultipleNamedGroups() {
+            String input = "192.168.1.1 GET /api/health 200";
+            String rules = """
+                    {"pattern":"^(?<clientip>\\\\S+) (?<method>\\\\S+) (?<path>\\\\S+) (?<status>\\\\d+)$"}""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            assertThat(result)
+                    .containsEntry("clientip", "192.168.1.1")
+                    .containsEntry("method", "GET")
+                    .containsEntry("path", "/api/health")
+                    .containsEntry("status", "200");
         }
 
         @Test
@@ -84,12 +106,14 @@ class RegexParsingEngineTest {
 
             Map<String, Object> result = engine.parse(input, rules);
 
-            assertThat(result).containsEntry("level", "ERROR");
+            assertThat(result)
+                    .containsEntry("level", "ERROR")
+                    .containsEntry("message", "something happened");
         }
 
         @Test
-        @DisplayName("should support combined flags")
-        void shouldSupportCombinedFlags() {
+        @DisplayName("should match case-insensitively and preserve original case")
+        void shouldPreserveOriginalCase() {
             String input = "error Something Bad Happened";
             String rules = """
                     {"pattern":"^(?<level>ERROR) (?<message>.+)$","flags":["CASE_INSENSITIVE"]}""";
@@ -111,6 +135,56 @@ class RegexParsingEngineTest {
             Map<String, Object> result = engine.parse(input, rules);
 
             assertThat(result).containsEntry("level", "INFO");
+        }
+    }
+
+    @Nested
+    @DisplayName("Error handling")
+    class ErrorHandling {
+
+        @Test
+        @DisplayName("should throw ParsingException for non-matching pattern without named groups")
+        void shouldThrowForNoNamedGroups() {
+            String rules = """
+                    {"pattern":"^(a+)+$"}""";
+            String input = "aaaaaaaaaaaab";
+
+            assertThatThrownBy(() -> engine.parse(input, rules))
+                    .isInstanceOf(ParsingException.class);
+        }
+    }
+
+    @Nested
+    @DisplayName("Named group patterns")
+    class NamedGroupPatterns {
+
+        @Test
+        @DisplayName("should extract alphanumeric named groups")
+        void shouldExtractAlphanumericGroups() {
+            String input = "192.168.1.1 GET 200";
+            String rules = """
+                    {"pattern":"^(?<clientip>\\\\S+) (?<method>\\\\S+) (?<status>\\\\d+)$"}""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            assertThat(result)
+                    .containsEntry("clientip", "192.168.1.1")
+                    .containsEntry("method", "GET")
+                    .containsEntry("status", "200");
+        }
+
+        @Test
+        @DisplayName("should extract groups with numbers in name")
+        void shouldExtractGroupsWithNumbers() {
+            String input = "test 42";
+            String rules = """
+                    {"pattern":"^(?<field1>\\\\S+) (?<value2>\\\\d+)$"}""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            assertThat(result)
+                    .containsEntry("field1", "test")
+                    .containsEntry("value2", "42");
         }
     }
 
@@ -147,7 +221,7 @@ class RegexParsingEngineTest {
     class NamedGroups {
 
         @Test
-        @DisplayName("should extract multiple named groups")
+        @DisplayName("should extract multiple named groups through full parse")
         void shouldExtractMultipleGroups() {
             String input = "2024-01-15 INFO Request processed";
             String rules = """
