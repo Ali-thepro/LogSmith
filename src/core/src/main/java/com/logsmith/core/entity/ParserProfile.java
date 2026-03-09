@@ -55,10 +55,10 @@ public class ParserProfile extends BaseEntity {
     @Builder.Default
     private Integer version = 1;
 
-    @Column(name = "timestamp_field", nullable = false)
+    @Column(name = "timestamp_field")
     private String timestampField;
 
-    @Column(name = "timestamp_format", nullable = false)
+    @Column(name = "timestamp_format")
     private String timestampFormat;
 
 }
