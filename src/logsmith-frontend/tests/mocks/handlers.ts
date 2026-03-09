@@ -112,11 +112,11 @@ export const mockParserProfile: ParserProfile = {
     customPatterns: {},
     templateId: 'nginx-access',
     fieldMappings: [
-      { sourceField: 'clientip', action: 'keep', rename: 'client_ip' },
-      { sourceField: 'verb', action: 'keep', rename: 'method' },
-      { sourceField: 'request', action: 'keep', rename: null },
-      { sourceField: 'response', action: 'keep', rename: 'status' },
-      { sourceField: 'bytes', action: 'keep', rename: null },
+      { sourceField: 'clientip', action: 'KEEP', rename: 'client_ip' },
+      { sourceField: 'verb', action: 'KEEP', rename: 'method' },
+      { sourceField: 'request', action: 'KEEP', rename: null },
+      { sourceField: 'response', action: 'KEEP', rename: 'status' },
+      { sourceField: 'bytes', action: 'KEEP', rename: null },
     ],
   }),
   redactionRules: JSON.stringify({
