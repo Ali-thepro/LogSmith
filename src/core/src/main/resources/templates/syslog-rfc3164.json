@@ -3,10 +3,10 @@
   "name": "Syslog RFC 3164",
   "category": "SYSTEM",
   "parserType": "GROK",
-  "pattern": "%{SYSLOGTIMESTAMP:timestamp} %{SYSLOGHOST:hostname} %{DATA:program}(?:\\[%{POSINT:pid}\\])?: %{GREEDYDATA:message}",
+  "pattern": "%{SYSLOGTIMESTAMP:timestamp} %{SYSLOGHOST:hostname} %{DATA:program}[%{POSINT:pid}]: %{GREEDYDATA:message}",
   "sampleLogs": [
     "Jan 15 10:30:00 web-server-01 sshd[12345]: Accepted publickey for root from 10.0.0.1 port 22 ssh2",
-    "Jan 15 10:30:01 db-server-02 kernel: Out of memory: Kill process 1234 (java) score 900",
+    "Jan 15 10:30:01 db-server-02 kernel[1]: Out of memory: Kill process 1234 (java) score 900",
     "Jan 15 10:30:02 app-server-01 cron[5678]: (root) CMD (/usr/local/bin/backup.sh)"
   ],
   "expectedFields": {

@@ -3,7 +3,7 @@
   "name": "Nginx Access Log",
   "category": "WEB_SERVER",
   "parserType": "GROK",
-  "pattern": "%{IPORHOST:client_ip} - %{DATA:ident} \\[%{HTTPDATE:timestamp}\\] \"%{WORD:method} %{URIPATHPARAM:request} HTTP/%{NUMBER:http_version}\" %{NUMBER:status} %{NUMBER:bytes}( \"%{DATA:referrer}\" \"%{DATA:user_agent}\")?",
+  "pattern": "%{IPORHOST:client_ip} - %{DATA:ident} [%{HTTPDATE:timestamp}] \"%{WORD:method} %{URIPATHPARAM:request} HTTP/%{NUMBER:http_version}\" %{NUMBER:status} %{NUMBER:bytes} \"%{DATA:referrer}\" \"%{DATA:user_agent}\"",
   "sampleLogs": [
     "172.16.0.1 - - [15/Jan/2024:10:30:00 +0000] \"GET /api/health HTTP/1.1\" 200 524 \"-\" \"curl/7.68.0\"",
     "10.0.0.5 - admin [15/Jan/2024:10:30:01 +0000] \"POST /api/login HTTP/1.1\" 302 0 \"https://example.com\" \"Mozilla/5.0\"",
