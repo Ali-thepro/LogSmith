@@ -70,9 +70,9 @@ export function ServiceDetailPage() {
     try {
       const key = await ingestionKeyService.createKey({ serviceId, name: keyName.trim() })
       setIngestionKeys((prev) => [...prev, key])
-      toast.success('Ingestion key created')
       setKeyName('')
       setKeyDialogOpen(false)
+      toast.success('Ingestion key created')
     } catch {
       toast.error('Failed to create ingestion key')
     } finally {
@@ -121,10 +121,13 @@ export function ServiceDetailPage() {
     )
   }
 
-  const curlExample = ingestionKeys.length > 0
+  const displayKey = ingestionKeys.length > 0
+    ? ingestionKeys[0].key ?? `${ingestionKeys[0].keyPrefix ?? ''}...`
+    : null
+  const curlExample = displayKey
     ? `curl -X POST http://localhost:8080/api/logs \\
   -H "Content-Type: application/json" \\
-  -H "X-Ingestion-Key: ${ingestionKeys[0].key}" \\
+  -H "X-Ingestion-Key: ${displayKey}" \\
   -d '{"message": "Hello from ${service.name}"}'`
     : 'Create an ingestion key first to get started.'
 
@@ -261,13 +264,13 @@ export function ServiceDetailPage() {
                     <div className="flex-1 min-w-0">
                       <p className="text-sm font-medium">{ik.name}</p>
                       <p className="text-xs text-muted-foreground font-mono truncate">
-                        {ik.key}
+                        {ik.key ?? `${ik.keyPrefix ?? ''}...`}
                       </p>
                     </div>
                     <Button
                       variant="ghost"
                       size="icon-xs"
-                      onClick={() => ik.key && copyToClipboard(ik.key)}
+                      onClick={() => copyToClipboard(ik.key ?? `${ik.keyPrefix ?? ''}...`)}
                       title="Copy key"
                     >
                       <Copy className="h-3 w-3" />

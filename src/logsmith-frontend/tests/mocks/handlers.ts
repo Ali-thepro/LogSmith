@@ -475,34 +475,41 @@ export const handlers = [
       try {
         if (body.format === 'JSON') {
           const parsed = JSON.parse(line)
+          const redacted = body.redactionRules
+            ? Object.fromEntries(
+              Object.entries(parsed).map(([k, v]) => {
+                if (typeof v === 'string' && /\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/.test(v)) {
+                  return [k, v.replace(/\b\d{1,3}\.\d{1,3}\.\d{1,3}\.\d{1,3}\b/g, '[REDACTED_IP]')]
+                }
+                return [k, v]
+              })
+            )
+            : null
           return {
             lineNumber: i + 1,
             raw: line,
             parsed,
-            redacted: body.redactionRules ? parsed : null,
+            redacted,
             timestamp: parsed.timestamp ?? null,
             timestampValid: !!parsed.timestamp,
             error: null,
           }
         }
+        const parsed = {
+          clientip: '172.16.0.1',
+          verb: 'GET',
+          request: '/api/users',
+          response: '200',
+          bytes: '1234',
+          timestamp: '15/Jan/2026:10:30:00 +0000',
+        }
         return {
           lineNumber: i + 1,
           raw: line,
-          parsed: {
-            clientip: '172.16.0.1',
-            verb: 'GET',
-            request: '/api/users',
-            response: '200',
-            bytes: '1234',
-            timestamp: '15/Jan/2026:10:30:00 +0000',
-          },
+          parsed,
           redacted: body.redactionRules ? {
+            ...parsed,
             clientip: '[REDACTED_IP]',
-            verb: 'GET',
-            request: '/api/users',
-            response: '200',
-            bytes: '1234',
-            timestamp: '15/Jan/2026:10:30:00 +0000',
           } : null,
           timestamp: '15/Jan/2026:10:30:00 +0000',
           timestampValid: true,
