@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.util.List;
 import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -60,10 +61,9 @@ class JsonParsingEngineTest {
 
             Map<String, Object> result = engine.parse(input, null);
 
-            assertThat(result).containsKey("context");
-            @SuppressWarnings("unchecked")
-            Map<String, Object> context = (Map<String, Object>) result.get("context");
-            assertThat(context).containsEntry("requestId", "abc");
+            assertThat(result)
+                    .containsEntry("context.requestId", "abc")
+                    .containsEntry("context.userId", 42);
         }
 
         @Test
@@ -75,8 +75,8 @@ class JsonParsingEngineTest {
         }
 
         @Test
-        @DisplayName("should return raw map when rules are null")
-        void shouldReturnRawMapWhenRulesNull() {
+        @DisplayName("should return flattened map when rules are null")
+        void shouldReturnFlattenedMapWhenRulesNull() {
             String input = """
                     {"a":"1","b":"2"}""";
 
@@ -89,8 +89,8 @@ class JsonParsingEngineTest {
         }
 
         @Test
-        @DisplayName("should return raw map when rules are blank")
-        void shouldReturnRawMapWhenRulesBlank() {
+        @DisplayName("should return flattened map when rules are blank")
+        void shouldReturnFlattenedMapWhenRulesBlank() {
             String input = """
                     {"a":"1","b":"2"}""";
 
@@ -104,67 +104,138 @@ class JsonParsingEngineTest {
     }
 
     @Nested
-    @DisplayName("Flattening")
-    class Flattening {
+    @DisplayName("Always-flatten behavior")
+    class AlwaysFlatten {
 
         @Test
-        @DisplayName("should flatten nested objects to depth 1")
-        void shouldFlattenToDepthOne() {
+        @DisplayName("should flatten deeply nested JSON (4+ levels) to dot-delimited keys")
+        void shouldFlattenDeeplyNestedJson() {
             String input = """
-                    {"level":"INFO","context":{"requestId":"abc","nested":{"deep":"value"}}}""";
-            String rules = """
-                    {"flattenDepth":1,"dropUnmapped":false}""";
+                    {"a":{"b":{"c":{"d":"value"}}}}""";
 
-            Map<String, Object> result = engine.parse(input, rules);
+            Map<String, Object> result = engine.parse(input, null);
+
+            assertThat(result)
+                    .containsEntry("a.b.c.d", "value")
+                    .hasSize(1);
+        }
+
+        @Test
+        @DisplayName("should flatten mixed types: nested objects + arrays + strings at various depths")
+        void shouldFlattenMixedTypes() {
+            String input = """
+                    {
+                      "level": "INFO",
+                      "context": {
+                        "requestId": "abc-123",
+                        "user": {
+                          "id": 42,
+                          "roles": ["admin", "user"]
+                        }
+                      },
+                      "tags": ["web", "api"],
+                      "duration": 150
+                    }""";
+
+            Map<String, Object> result = engine.parse(input, null);
 
             assertThat(result)
                     .containsEntry("level", "INFO")
-                    .containsEntry("context.requestId", "abc")
-                    .containsKey("context.nested");
-            // At depth 1, context.nested is still a Map (not flattened further)
-            assertThat(result.get("context.nested")).isInstanceOf(Map.class);
-        }
+                    .containsEntry("context.requestId", "abc-123")
+                    .containsEntry("context.user.id", 42)
+                    .containsEntry("duration", 150);
 
-        @Test
-        @DisplayName("should flatten nested objects to depth 2")
-        void shouldFlattenToDepthTwo() {
-            String input = """
-                    {"a":{"b":{"c":"deep"}}}""";
-            String rules = """
-                    {"flattenDepth":2,"dropUnmapped":false}""";
-
-            Map<String, Object> result = engine.parse(input, rules);
-
-            assertThat(result).containsEntry("a.b.c", "deep");
-        }
-
-        @Test
-        @DisplayName("should flatten deeply when depth is high")
-        void shouldFlattenDeeply() {
-            String input = """
-                    {"a":{"b":{"c":"deep"}}}""";
-            String rules = """
-                    {"flattenDepth":5,"dropUnmapped":false}""";
-
-            Map<String, Object> result = engine.parse(input, rules);
-
-            assertThat(result).containsEntry("a.b.c", "deep");
-        }
-
-        @Test
-        @DisplayName("should not flatten when depth is 0")
-        void shouldNotFlattenWhenZero() {
-            String input = """
-                    {"a":{"b":"nested"}}""";
-            String rules = """
-                    {"flattenDepth":0,"dropUnmapped":false}""";
-
-            Map<String, Object> result = engine.parse(input, rules);
-
-            assertThat(result).containsKey("a");
+            // Arrays are kept as leaf values, not flattened further
+            assertThat(result.get("context.user.roles")).isInstanceOf(List.class);
             @SuppressWarnings("unchecked")
-            Map<String, Object> nested = (Map<String, Object>) result.get("a");
-            assertThat(nested).containsEntry("b", "nested");
+            List<String> roles = (List<String>) result.get("context.user.roles");
+            assertThat(roles).containsExactly("admin", "user");
+
+            assertThat(result.get("tags")).isInstanceOf(List.class);
+            @SuppressWarnings("unchecked")
+            List<String> tags = (List<String>) result.get("tags");
+            assertThat(tags).containsExactly("web", "api");
+        }
+
+        @Test
+        @DisplayName("should keep arrays as leaf values (not flatten further)")
+        void shouldKeepArraysAsLeafValues() {
+            String input = """
+                    {"data":{"items":[1,2,3],"nested":{"list":["a","b"]}}}""";
+
+            Map<String, Object> result = engine.parse(input, null);
+
+            assertThat(result.get("data.items")).isInstanceOf(List.class);
+            @SuppressWarnings("unchecked")
+            List<Integer> items = (List<Integer>) result.get("data.items");
+            assertThat(items).containsExactly(1, 2, 3);
+
+            assertThat(result.get("data.nested.list")).isInstanceOf(List.class);
+            @SuppressWarnings("unchecked")
+            List<String> nestedList = (List<String>) result.get("data.nested.list");
+            assertThat(nestedList).containsExactly("a", "b");
+        }
+
+        @Test
+        @DisplayName("should pass through top-level flat JSON normally")
+        void shouldPassThroughFlatJsonNormally() {
+            String input = """
+                    {"name":"test","status":"ok","count":5}""";
+
+            Map<String, Object> result = engine.parse(input, null);
+
+            assertThat(result)
+                    .containsEntry("name", "test")
+                    .containsEntry("status", "ok")
+                    .containsEntry("count", 5)
+                    .hasSize(3);
+        }
+
+        @Test
+        @DisplayName("should handle empty nested objects gracefully")
+        void shouldHandleEmptyNestedObjects() {
+            String input = """
+                    {"level":"INFO","metadata":{},"context":{"extra":{}}}""";
+
+            Map<String, Object> result = engine.parse(input, null);
+
+            assertThat(result)
+                    .containsEntry("level", "INFO");
+            // Empty nested objects produce no keys since there is nothing to flatten into
+            assertThat(result).doesNotContainKey("metadata");
+            assertThat(result).doesNotContainKey("context.extra");
+        }
+
+        @Test
+        @DisplayName("should flatten 5 levels deep without issue")
+        void shouldFlattenFiveLevelsDeep() {
+            String input = """
+                    {"l1":{"l2":{"l3":{"l4":{"l5":"deep-value"}}}}}""";
+
+            Map<String, Object> result = engine.parse(input, null);
+
+            assertThat(result)
+                    .containsEntry("l1.l2.l3.l4.l5", "deep-value")
+                    .hasSize(1);
+        }
+
+        @Test
+        @DisplayName("should flatten multiple branches at different depths")
+        void shouldFlattenMultipleBranches() {
+            String input = """
+                    {
+                      "shallow": "value1",
+                      "mid": {"key": "value2"},
+                      "deep": {"a": {"b": {"c": "value3"}}}
+                    }""";
+
+            Map<String, Object> result = engine.parse(input, null);
+
+            assertThat(result)
+                    .containsEntry("shallow", "value1")
+                    .containsEntry("mid.key", "value2")
+                    .containsEntry("deep.a.b.c", "value3")
+                    .hasSize(3);
         }
     }
 

@@ -25,13 +25,13 @@ public class JsonParsingEngine implements ParsingEngine {
         try {
             String trimmed = rawLine.trim();
             Map<String, Object> jsonMap = jsonMapper.readValue(trimmed, new TypeReference<>() {});
+            Map<String, Object> flattened = flatten(jsonMap);
 
             if (parsingRulesJson == null || parsingRulesJson.isBlank()) {
-                return jsonMap;
+                return flattened;
             }
 
             JsonParsingRules rules = jsonMapper.readValue(parsingRulesJson, JsonParsingRules.class);
-            Map<String, Object> flattened = flatten(jsonMap, rules.getFlattenDepth());
             return applyFieldMappings(flattened, rules);
         } catch (JacksonException e) {
             throw new ParsingException("Invalid JSON: " + e.getOriginalMessage());
@@ -40,25 +40,21 @@ public class JsonParsingEngine implements ParsingEngine {
 
     private static final int MAX_FLATTEN_DEPTH = 10;
 
-    Map<String, Object> flatten(Map<String, Object> source, int maxDepth) {
-        int boundedDepth = Math.min(Math.max(maxDepth, 0), MAX_FLATTEN_DEPTH);
-        if (boundedDepth <= 0) {
-            return new LinkedHashMap<>(source);
-        }
+    Map<String, Object> flatten(Map<String, Object> source) {
         Map<String, Object> result = new LinkedHashMap<>();
-        flattenRecursive(source, "", boundedDepth, 0, result);
+        flattenRecursive(source, "", 0, result);
         return result;
     }
 
     @SuppressWarnings("unchecked")
-    private void flattenRecursive(Map<String, Object> source, String prefix, int maxDepth, int currentDepth,
+    private void flattenRecursive(Map<String, Object> source, String prefix, int currentDepth,
                                   Map<String, Object> result) {
         for (Map.Entry<String, Object> entry : source.entrySet()) {
             String key = prefix.isEmpty() ? entry.getKey() : prefix + "." + entry.getKey();
             Object value = entry.getValue();
 
-            if (value instanceof Map<?, ?> nested && currentDepth < maxDepth) {
-                flattenRecursive((Map<String, Object>) nested, key, maxDepth, currentDepth + 1, result);
+            if (value instanceof Map<?, ?> nested && currentDepth < MAX_FLATTEN_DEPTH) {
+                flattenRecursive((Map<String, Object>) nested, key, currentDepth + 1, result);
             } else {
                 result.put(key, value);
             }
