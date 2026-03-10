@@ -9,7 +9,6 @@ export type {
   FieldMapping,
   JsonParsingRules,
   GrokParsingRules,
-  RegexParsingRules,
   ParsingRules,
   RedactionRule,
   RedactionRules,

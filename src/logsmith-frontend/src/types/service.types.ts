@@ -46,14 +46,7 @@ export interface GrokParsingRules {
   fieldMappings: FieldMapping[]
 }
 
-export interface RegexParsingRules {
-  type: 'REGEX'
-  pattern: string
-  flags: string[]
-  fieldMappings: FieldMapping[]
-}
-
-export type ParsingRules = JsonParsingRules | GrokParsingRules | RegexParsingRules
+export type ParsingRules = JsonParsingRules | GrokParsingRules
 
 export interface RedactionRule {
   id: string

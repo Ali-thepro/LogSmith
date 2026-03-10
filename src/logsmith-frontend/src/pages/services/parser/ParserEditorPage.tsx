@@ -26,7 +26,6 @@ import { SampleLogsInput } from './components/SampleLogsInput'
 import { FormatSelector } from './components/FormatSelector'
 import { JsonParserConfig } from './components/JsonParserConfig'
 import { GrokParserConfig } from './components/GrokParserConfig'
-import { RegexParserConfig } from './components/RegexParserConfig'
 import { RedactionConfig } from './components/RedactionConfig'
 import { TimestampConfig } from './components/TimestampConfig'
 import { PreviewPanel } from './components/PreviewPanel'
@@ -37,7 +36,6 @@ import type {
   JsonParsingRules,
   GrokParsingRules,
   RegexParsingRules,
-  RedactionRule,
 } from '@/types'
 
 const DEFAULT_JSON_RULES: JsonParsingRules = {
@@ -52,13 +50,6 @@ const DEFAULT_GROK_RULES: GrokParsingRules = {
   pattern: '',
   customPatterns: {},
   templateId: null,
-  fieldMappings: [],
-}
-
-const DEFAULT_REGEX_RULES: RegexParsingRules = {
-  type: 'REGEX',
-  pattern: '',
-  flags: [],
   fieldMappings: [],
 }
 
@@ -78,7 +69,6 @@ export function ParserEditorPage() {
   const [sampleLogsRaw, setSampleLogsRaw] = useState('')
   const [jsonRules, setJsonRules] = useState<JsonParsingRules>({ ...DEFAULT_JSON_RULES })
   const [grokRules, setGrokRules] = useState<GrokParsingRules>({ ...DEFAULT_GROK_RULES })
-  const [regexRules, setRegexRules] = useState<RegexParsingRules>({ ...DEFAULT_REGEX_RULES })
   const [redactionRules, setRedactionRules] = useState<RedactionRule[]>([])
   const [timestampField, setTimestampField] = useState('')
   const [timestampFormat, setTimestampFormat] = useState('')
@@ -93,9 +83,8 @@ export function ParserEditorPage() {
     switch (format) {
       case 'JSON': return jsonRules
       case 'GROK': return grokRules
-      case 'REGEX': return regexRules
     }
-  }, [format, jsonRules, grokRules, regexRules])
+  }, [format, jsonRules, grokRules])
 
   const parsingRulesJson = useMemo(
     () => currentRules ? JSON.stringify(currentRules) : '',
@@ -148,7 +137,6 @@ export function ParserEditorPage() {
           switch (profile.format) {
             case 'JSON': setJsonRules(rules); break
             case 'GROK': setGrokRules(rules); break
-            case 'REGEX': setRegexRules(rules); break
           }
         } catch { /* invalid JSON, use defaults */ }
 
@@ -233,11 +221,6 @@ export function ParserEditorPage() {
               pattern: result.suggestedPattern,
             })
           }
-        } else if (result.detectedFormat === 'REGEX') {
-          setRegexRules({
-            ...DEFAULT_REGEX_RULES,
-            pattern: result.suggestedPattern,
-          })
         }
       }
 
@@ -405,9 +388,6 @@ export function ParserEditorPage() {
                   )}
                   {format === 'GROK' && (
                     <GrokParserConfig config={grokRules} onChange={setGrokRules} />
-                  )}
-                  {format === 'REGEX' && (
-                    <RegexParserConfig config={regexRules} onChange={setRegexRules} />
                   )}
                 </div>
               </>

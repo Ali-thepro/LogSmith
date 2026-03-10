@@ -332,7 +332,7 @@ public final class TestDataFactory {
         return UpdateParserProfileRequest.builder()
                 .name("Updated Parser Profile")
                 .description("Updated Description")
-                .format(LogFormat.REGEX)
+                .format(LogFormat.GROK)
                 .timestampField("ts")
                 .timestampFormat("epoch")
                 .build();

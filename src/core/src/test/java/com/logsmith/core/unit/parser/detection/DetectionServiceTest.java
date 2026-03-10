@@ -157,7 +157,7 @@ class DetectionServiceTest {
 
             DetectionResult result = detectionService.detect(lines);
 
-            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.REGEX);
+            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.GROK);
             assertThat(result.getConfidence()).isEqualTo(0.0);
         }
 
@@ -166,7 +166,7 @@ class DetectionServiceTest {
         void shouldFallbackForNull() {
             DetectionResult result = detectionService.detect(null);
 
-            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.REGEX);
+            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.GROK);
             assertThat(result.getConfidence()).isEqualTo(0.0);
         }
 
@@ -175,7 +175,7 @@ class DetectionServiceTest {
         void shouldFallbackForEmptyList() {
             DetectionResult result = detectionService.detect(Collections.emptyList());
 
-            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.REGEX);
+            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.GROK);
             assertThat(result.getConfidence()).isEqualTo(0.0);
         }
 
@@ -184,7 +184,7 @@ class DetectionServiceTest {
         void shouldFallbackForBlankLines() {
             DetectionResult result = detectionService.detect(List.of("", "  ", "\t"));
 
-            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.REGEX);
+            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.GROK);
             assertThat(result.getConfidence()).isEqualTo(0.0);
         }
     }

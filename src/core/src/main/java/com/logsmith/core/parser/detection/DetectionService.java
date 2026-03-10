@@ -133,7 +133,7 @@ public class DetectionService {
 
     private DetectionResult fallbackResult() {
         return DetectionResult.builder()
-                .detectedFormat(LogFormat.REGEX)
+                .detectedFormat(LogFormat.GROK)
                 .confidence(0.0)
                 .build();
     }

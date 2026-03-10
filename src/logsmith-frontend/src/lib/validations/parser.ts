@@ -14,7 +14,7 @@ export const parserProfileSchema = z.object({
     .string()
     .min(1, 'Name is required')
     .max(100, 'Name must be 100 characters or less'),
-  format: z.enum(['JSON', 'GROK', 'REGEX']),
+  format: z.enum(['JSON', 'GROK']),
   timestampField: z.string().optional(),
   timestampFormat: z.string().optional(),
 })

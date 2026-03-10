@@ -217,7 +217,7 @@ class ParserProfileControllerTest extends BaseControllerTest {
                             .name("Profile A").format(LogFormat.JSON).version(1).build(),
                     ParserProfileResponse.builder()
                             .id(UUID.randomUUID()).serviceId(serviceId)
-                            .name("Profile B").format(LogFormat.REGEX).version(2).build()
+                            .name("Profile B").format(LogFormat.GROK).version(2).build()
             );
 
             when(parserProfileService.getProfiles()).thenReturn(profiles);

@@ -10,7 +10,6 @@ interface FormatSelectorProps {
 const formats: { value: LogFormat; label: string; description: string }[] = [
   { value: 'JSON', label: 'JSON', description: 'Structured JSON logs' },
   { value: 'GROK', label: 'Grok', description: 'Pattern-based parsing' },
-  { value: 'REGEX', label: 'Regex', description: 'Custom regex extraction' },
 ]
 
 export function FormatSelector({ value, onChange }: FormatSelectorProps) {
