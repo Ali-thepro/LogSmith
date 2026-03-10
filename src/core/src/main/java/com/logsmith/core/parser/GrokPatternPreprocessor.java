@@ -1,7 +1,9 @@
 package com.logsmith.core.parser;
 
 import java.util.ArrayList;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -92,6 +94,35 @@ public final class GrokPatternPreprocessor {
         }
 
         return result.toString();
+    }
+
+    /**
+     * Extract user-named fields from a grok pattern.
+     * Only tokens with explicit names like {@code %{PATTERN:name}} produce a field name.
+     * Bare tokens like {@code %{IP}} are excluded.
+     */
+    public static Set<String> extractNamedFields(String pattern) {
+        Set<String> fields = new LinkedHashSet<>();
+        if (pattern == null || pattern.isBlank()) {
+            return fields;
+        }
+        Matcher matcher = GROK_TOKEN.matcher(pattern);
+        while (matcher.find()) {
+            String token = matcher.group();
+            // Token format: %{PATTERN:name} or %{PATTERN:name:type}
+            String inner = token.substring(2, token.length() - 1);
+            int colonIdx = inner.indexOf(':');
+            if (colonIdx > 0 && colonIdx < inner.length() - 1) {
+                String fieldName = inner.substring(colonIdx + 1);
+                // Handle %{PATTERN:name:type} - take only the name part
+                int secondColon = fieldName.indexOf(':');
+                if (secondColon > 0) {
+                    fieldName = fieldName.substring(0, secondColon);
+                }
+                fields.add(fieldName);
+            }
+        }
+        return fields;
     }
 
     public record Segment(String text, boolean isToken) {

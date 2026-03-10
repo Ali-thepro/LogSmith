@@ -14,6 +14,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 @Component
 public class GrokParsingEngine implements ParsingEngine {
@@ -34,7 +35,8 @@ public class GrokParsingEngine implements ParsingEngine {
             GrokParsingRules rules = jsonMapper.readValue(parsingRulesJson, GrokParsingRules.class);
             validatePattern(rules);
             Grok grok = compileGrok(rules);
-            return matchAndProcess(rawLine, grok, rules.getFieldMappings());
+            Set<String> userNamedFields = GrokPatternPreprocessor.extractNamedFields(rules.getPattern());
+            return matchAndProcess(rawLine, grok, rules.getFieldMappings(), userNamedFields);
         } catch (JacksonException e) {
             throw new ParsingException("Invalid grok parsing rules JSON: " + e.getOriginalMessage());
         } catch (ParsingException e) {
@@ -54,11 +56,12 @@ public class GrokParsingEngine implements ParsingEngine {
             GrokParsingRules rules = jsonMapper.readValue(parsingRulesJson, GrokParsingRules.class);
             validatePattern(rules);
             Grok grok = compileGrok(rules);
+            Set<String> userNamedFields = GrokPatternPreprocessor.extractNamedFields(rules.getPattern());
 
             List<ParsedLogPreview> results = new ArrayList<>(lines.size());
             for (int i = 0; i < lines.size(); i++) {
                 try {
-                    Map<String, Object> parsed = matchAndProcess(lines.get(i), grok, rules.getFieldMappings());
+                    Map<String, Object> parsed = matchAndProcess(lines.get(i), grok, rules.getFieldMappings(), userNamedFields);
                     results.add(ParsedLogPreview.success(i + 1, lines.get(i), parsed));
                 } catch (Exception e) {
                     results.add(ParsedLogPreview.failure(i + 1, lines.get(i), e.getMessage()));
@@ -100,7 +103,8 @@ public class GrokParsingEngine implements ParsingEngine {
         return compiler.compile(preprocessed);
     }
 
-    private Map<String, Object> matchAndProcess(String rawLine, Grok grok, List<FieldMapping> fieldMappings) {
+    private Map<String, Object> matchAndProcess(String rawLine, Grok grok,
+                                                List<FieldMapping> fieldMappings, Set<String> userNamedFields) {
         Match match = grok.match(rawLine);
         Map<String, Object> captured = match.capture();
 
@@ -109,7 +113,21 @@ public class GrokParsingEngine implements ParsingEngine {
         }
 
         Map<String, Object> cleaned = removeNullValues(captured);
-        return applyFieldMappings(cleaned, fieldMappings);
+        Map<String, Object> filtered = filterToUserFields(cleaned, userNamedFields);
+        return applyFieldMappings(filtered, fieldMappings);
+    }
+
+    private Map<String, Object> filterToUserFields(Map<String, Object> source, Set<String> userNamedFields) {
+        if (userNamedFields.isEmpty()) {
+            return source;
+        }
+        Map<String, Object> result = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : source.entrySet()) {
+            if (userNamedFields.contains(entry.getKey())) {
+                result.put(entry.getKey(), entry.getValue());
+            }
+        }
+        return result;
     }
 
     private Map<String, Object> removeNullValues(Map<String, Object> source) {

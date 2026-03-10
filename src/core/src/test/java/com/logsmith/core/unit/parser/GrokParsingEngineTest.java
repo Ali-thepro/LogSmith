@@ -10,6 +10,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.CopyOnWriteArrayList;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.ExecutorService;
@@ -116,6 +117,92 @@ class GrokParsingEngineTest {
                     {"pattern":""}"""))
                     .isInstanceOf(ParsingException.class)
                     .hasMessageContaining("Grok pattern is required");
+        }
+    }
+
+    @Nested
+    @DisplayName("Sub-field whitelist filtering")
+    class SubFieldWhitelist {
+
+        @Test
+        @DisplayName("should output ONLY user-named fields (ts, level, msg) from TIMESTAMP_ISO8601 pattern")
+        void shouldOutputOnlyUserNamedFields() {
+            String input = "2024-01-15T10:30:00.000Z INFO Hello world";
+            String rules = """
+                    {"pattern":"%{TIMESTAMP_ISO8601:ts} %{WORD:level} %{GREEDYDATA:msg}"}""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            assertThat(result)
+                    .containsEntry("ts", "2024-01-15T10:30:00.000Z")
+                    .containsEntry("level", "INFO")
+                    .containsEntry("msg", "Hello world")
+                    .containsOnlyKeys("ts", "level", "msg");
+        }
+
+        @Test
+        @DisplayName("should NOT include internal sub-fields like YEAR, MONTHNUM, MONTHDAY, HOUR, MINUTE, SECOND, ISO8601_TIMEZONE")
+        void shouldNotIncludeInternalSubFields() {
+            String input = "2024-01-15T10:30:00.000Z INFO Hello world";
+            String rules = """
+                    {"pattern":"%{TIMESTAMP_ISO8601:ts} %{WORD:level} %{GREEDYDATA:msg}"}""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            Set<String> internalSubFields = Set.of(
+                    "YEAR", "MONTHNUM", "MONTHDAY", "HOUR", "MINUTE", "SECOND",
+                    "ISO8601_TIMEZONE", "MONTHNUM2", "MONTHDAY2"
+            );
+
+            for (String internalField : internalSubFields) {
+                assertThat(result).doesNotContainKey(internalField);
+            }
+        }
+
+        @Test
+        @DisplayName("should drop bare %{IP} (no name) from output")
+        void shouldDropBarePatternWithNoName() {
+            String input = "192.168.1.1 GET";
+            String rules = """
+                    {"pattern":"%{IP} %{WORD:action}"}""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            assertThat(result)
+                    .containsEntry("action", "GET")
+                    .containsOnlyKeys("action");
+        }
+
+        @Test
+        @DisplayName("should include named %{IP:source_ip} in output")
+        void shouldIncludeNamedIpInOutput() {
+            String input = "192.168.1.1 GET";
+            String rules = """
+                    {"pattern":"%{IP:source_ip} %{WORD:action}"}""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            assertThat(result)
+                    .containsEntry("source_ip", "192.168.1.1")
+                    .containsEntry("action", "GET")
+                    .containsOnlyKeys("source_ip", "action");
+        }
+
+        @Test
+        @DisplayName("should filter sub-fields from COMMONAPACHELOG when user specifies named captures")
+        void shouldFilterSubFieldsFromComplexPattern() {
+            String input = "2024-01-15T10:30:00.000Z ERROR 12345 Server crashed";
+            String rules = """
+                    {"pattern":"%{TIMESTAMP_ISO8601:timestamp} %{LOGLEVEL:level} %{NUMBER:pid} %{GREEDYDATA:message}"}""";
+
+            Map<String, Object> result = engine.parse(input, rules);
+
+            assertThat(result)
+                    .containsOnlyKeys("timestamp", "level", "pid", "message")
+                    .containsEntry("timestamp", "2024-01-15T10:30:00.000Z")
+                    .containsEntry("level", "ERROR")
+                    .containsEntry("pid", "12345")
+                    .containsEntry("message", "Server crashed");
         }
     }
 
@@ -390,9 +477,6 @@ class GrokParsingEngineTest {
         @Test
         @DisplayName("Test 3: Multi-line log merged by Vector - full stack trace in message field")
         void shouldParseMultiLineLogMergedByVector() {
-            // This simulates what Vector/Fluent-Bit sends after multi-line merging:
-            // a single string with embedded \n characters containing the full stack trace.
-            // In Kafka it looks like: "2026-01-15 18:22:00.123 ERROR 45469 --- [...] : An error\r\njava.lang.RuntimeException..."
             String rules = String.format("""
                     {"pattern":"%s"}""", SPRING_BOOT_PATTERN);
 
@@ -419,7 +503,6 @@ class GrokParsingEngineTest {
                     .containsEntry("level", "ERROR")
                     .containsEntry("pid", "45469");
 
-            // The message field must contain the FULL stack trace including all lines
             String message = result.get("message").toString();
             assertThat(message).startsWith("An error occurred while processing the request");
             assertThat(message).contains("java.lang.RuntimeException: Something went wrong in the service layer");
@@ -435,8 +518,6 @@ class GrokParsingEngineTest {
             String rules = String.format("""
                     {"pattern":"%s"}""", SPRING_BOOT_PATTERN);
 
-            // Two log entries: first is a merged multi-line (error + stack trace),
-            // second is a normal single-line log
             String errorEntry = "2026-01-15T18:22:00.123Z ERROR 45469 --- [nio-8080-exec-1] [nio-8080-exec-1] c.e.myapp.MyController : An error occurred\n" +
                     "java.lang.RuntimeException: Something went wrong\n" +
                     "    at com.example.myapp.MyService.riskyMethod(MyService.java:42)\n" +
@@ -457,7 +538,6 @@ class GrokParsingEngineTest {
             assertThat(msg1).contains("java.lang.RuntimeException");
             assertThat(msg1).contains("at com.example.myapp.MyService.riskyMethod");
 
-            // Entry 2: normal single-line
             assertThat(results.get(1).getParsed()).isNotNull();
             assertThat(results.get(1).getError()).isNull();
             assertThat(results.get(1).getParsed()).containsEntry("level", "INFO");
@@ -482,18 +562,14 @@ class GrokParsingEngineTest {
 
             assertThat(results).hasSize(4);
 
-            // Line 1: success
             assertThat(results.get(0).getParsed()).isNotNull();
             assertThat(results.get(0).getError()).isNull();
             assertThat(results.get(0).getParsed()).containsEntry("level", "WARN");
 
-            // Line 2: failure
             assertThat(results.get(1).getError()).isNotNull();
 
-            // Line 3: failure
             assertThat(results.get(2).getError()).isNotNull();
 
-            // Line 4: success
             assertThat(results.get(3).getParsed()).isNotNull();
             assertThat(results.get(3).getError()).isNull();
             assertThat(results.get(3).getParsed()).containsEntry("level", "INFO");
@@ -506,8 +582,6 @@ class GrokParsingEngineTest {
             String rules = String.format("""
                     {"pattern":"%s"}""", SPRING_BOOT_PATTERN);
 
-            // Exactly what the frontend sends: a single string with embedded \n,
-            // continuation lines have leading spaces (as pasted by user)
             String mergedLog = "2026-03-04T09:07:09.234Z ERROR 43604 --- [core] [nio-8081-exec-4] c.l.core.service.UserService     : Failed to process request\n" +
                     "\n" +
                     "  java.lang.NullPointerException: Cannot invoke method on null\n" +
@@ -532,7 +606,6 @@ class GrokParsingEngineTest {
         @Test
         @DisplayName("Star trick: partial pattern with GREEDYDATA catches remaining text")
         void shouldSupportIncrementalPatternBuilding() {
-            // User starts by just extracting timestamp and level, using GREEDYDATA for the rest
             String rules = """
                     {"pattern":"%{TIMESTAMP_ISO8601:timestamp} %{LOGLEVEL:level} %{GREEDYDATA:rest}"}""";
 
