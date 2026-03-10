@@ -338,4 +338,211 @@ class GrokParsingEngineTest {
             assertThat(results.get(2).getParsed()).containsEntry("method", "POST");
         }
     }
+
+    @Nested
+    @DisplayName("Auto-escaping with real Spring Boot logs")
+    class AutoEscapingRealWorld {
+
+        private static final String SPRING_BOOT_PATTERN =
+                "%{TIMESTAMP_ISO8601:timestamp} %{LOGLEVEL:level} %{NUMBER:pid} --- [%{DATA:app}] [%{DATA:thread}] %{DATA:logger} : %{GREEDYDATA:message}";
+
+        private static final String SPRING_BOOT_TRACE_PATTERN =
+                "%{TIMESTAMP_ISO8601:timestamp} %{LOGLEVEL:level} %{NUMBER:pid} --- [%{DATA:app}] [%{DATA:thread}] [%{DATA:trace}] %{DATA:logger} : %{GREEDYDATA:message}";
+
+        @Test
+        @DisplayName("Test 1: Should parse Spring Boot single-line WARN log")
+        void shouldParseSpringBootWarnLog() {
+            String log = "2026-03-04T09:07:07.236Z  WARN 43604 --- [core] [nio-8081-exec-4] c.l.core.security.JwtTenantExtractor     : User 885a744b requested tenant 9305ee03 but does not belong to it.";
+            String rules = String.format("""
+                    {"pattern":"%s"}""", SPRING_BOOT_PATTERN);
+
+            Map<String, Object> result = engine.parse(log, rules);
+
+            assertThat(result)
+                    .containsEntry("timestamp", "2026-03-04T09:07:07.236Z")
+                    .containsEntry("level", "WARN")
+                    .containsEntry("pid", "43604")
+                    .containsEntry("app", "core")
+                    .containsEntry("thread", "nio-8081-exec-4");
+            assertThat(result.get("logger").toString()).contains("JwtTenantExtractor");
+            assertThat(result.get("message").toString()).startsWith("User 885a744b");
+        }
+
+        @Test
+        @DisplayName("Test 2: Should parse Spring Boot 4.0 three-bracket format with trace ID")
+        void shouldParseSpringBootTraceFormat() {
+            String log = "2026-01-16T11:21:17.969Z  INFO 8291 --- [order-service] [main] [                                                 ] org.hibernate.orm.connections.pooling    : HHH10001005: Database info:";
+            String rules = String.format("""
+                    {"pattern":"%s"}""", SPRING_BOOT_TRACE_PATTERN);
+
+            Map<String, Object> result = engine.parse(log, rules);
+
+            assertThat(result)
+                    .containsEntry("timestamp", "2026-01-16T11:21:17.969Z")
+                    .containsEntry("level", "INFO")
+                    .containsEntry("pid", "8291")
+                    .containsEntry("app", "order-service")
+                    .containsEntry("thread", "main");
+            assertThat(result.get("logger").toString()).contains("hibernate");
+            assertThat(result.get("message").toString()).startsWith("HHH10001005");
+        }
+
+        @Test
+        @DisplayName("Test 3: Multi-line log merged by Vector - full stack trace in message field")
+        void shouldParseMultiLineLogMergedByVector() {
+            // This simulates what Vector/Fluent-Bit sends after multi-line merging:
+            // a single string with embedded \n characters containing the full stack trace.
+            // In Kafka it looks like: "2026-01-15 18:22:00.123 ERROR 45469 --- [...] : An error\r\njava.lang.RuntimeException..."
+            String rules = String.format("""
+                    {"pattern":"%s"}""", SPRING_BOOT_PATTERN);
+
+            String mergedLog = "2026-01-15T18:22:00.123Z ERROR 45469 --- [nio-8080-exec-1] [nio-8080-exec-1] c.e.myapp.MyController : An error occurred while processing the request\n" +
+                    "\n" +
+                    "java.lang.RuntimeException: Something went wrong in the service layer\n" +
+                    "    at com.example.myapp.MyService.riskyMethod(MyService.java:42)\n" +
+                    "    at com.example.myapp.MyController.handleRequest(MyController.java:25)\n" +
+                    "    at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)\n" +
+                    "    at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:62)\n" +
+                    "    at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)\n" +
+                    "    at java.base/java.lang.reflect.Method.invoke(Method.java:566)\n" +
+                    "    at org.springframework.web.method.support.InvocableHandlerMethod.doInvoke(InvocableHandlerMethod.java:197)\n" +
+                    "    at org.springframework.web.method.support.InvocableHandlerMethod.invokeForRequest(InvocableHandlerMethod.java:141)\n" +
+                    "    at org.apache.tomcat.util.threads.TaskThread$WrappingRunnable.run(TaskThread.java:61)\n" +
+                    "    at java.base/java.lang.Thread.run(Thread.java:834)\n" +
+                    "Caused by: java.io.IOException: Failed to read data from database\n" +
+                    "    at com.example.myapp.MyRepository.readData(MyRepository.java:89)";
+
+            Map<String, Object> result = engine.parse(mergedLog, rules);
+
+            assertThat(result)
+                    .containsEntry("timestamp", "2026-01-15T18:22:00.123Z")
+                    .containsEntry("level", "ERROR")
+                    .containsEntry("pid", "45469");
+
+            // The message field must contain the FULL stack trace including all lines
+            String message = result.get("message").toString();
+            assertThat(message).startsWith("An error occurred while processing the request");
+            assertThat(message).contains("java.lang.RuntimeException: Something went wrong in the service layer");
+            assertThat(message).contains("at com.example.myapp.MyService.riskyMethod(MyService.java:42)");
+            assertThat(message).contains("at com.example.myapp.MyController.handleRequest(MyController.java:25)");
+            assertThat(message).contains("Caused by: java.io.IOException: Failed to read data from database");
+            assertThat(message).contains("at com.example.myapp.MyRepository.readData(MyRepository.java:89)");
+        }
+
+        @Test
+        @DisplayName("Test 4: parseAll with merged multi-line entries from Vector")
+        void shouldParseAllWithMergedMultiLineEntries() {
+            String rules = String.format("""
+                    {"pattern":"%s"}""", SPRING_BOOT_PATTERN);
+
+            // Two log entries: first is a merged multi-line (error + stack trace),
+            // second is a normal single-line log
+            String errorEntry = "2026-01-15T18:22:00.123Z ERROR 45469 --- [nio-8080-exec-1] [nio-8080-exec-1] c.e.myapp.MyController : An error occurred\n" +
+                    "java.lang.RuntimeException: Something went wrong\n" +
+                    "    at com.example.myapp.MyService.riskyMethod(MyService.java:42)\n" +
+                    "    at com.example.myapp.MyController.handleRequest(MyController.java:25)";
+
+            String normalEntry = "2026-01-15T18:22:01.456Z  INFO 45469 --- [nio-8080-exec-1] [nio-8080-exec-1] c.e.myapp.MyController : Request completed successfully";
+
+            var results = engine.parseAll(List.of(errorEntry, normalEntry), rules);
+
+            assertThat(results).hasSize(2);
+
+            // Entry 1: multi-line - message should contain full stack trace
+            assertThat(results.get(0).getParsed()).isNotNull();
+            assertThat(results.get(0).getError()).isNull();
+            assertThat(results.get(0).getParsed()).containsEntry("level", "ERROR");
+            String msg1 = results.get(0).getParsed().get("message").toString();
+            assertThat(msg1).startsWith("An error occurred");
+            assertThat(msg1).contains("java.lang.RuntimeException");
+            assertThat(msg1).contains("at com.example.myapp.MyService.riskyMethod");
+
+            // Entry 2: normal single-line
+            assertThat(results.get(1).getParsed()).isNotNull();
+            assertThat(results.get(1).getError()).isNull();
+            assertThat(results.get(1).getParsed()).containsEntry("level", "INFO");
+            assertThat(results.get(1).getParsed().get("message").toString()).contains("Request completed successfully");
+        }
+
+        @Test
+        @DisplayName("Test 5: parseAll batch with mixed success/failure (non-merged lines)")
+        void shouldHandleMixedBatchResults() {
+            String rules = String.format("""
+                    {"pattern":"%s"}""", SPRING_BOOT_PATTERN);
+
+            var results = engine.parseAll(
+                    List.of(
+                            "2026-03-04T09:07:07.236Z  WARN 43604 --- [core] [nio-8081-exec-4] c.l.core.security.JwtTenantExtractor     : User 885a744b requested tenant 9305ee03 but does not belong to it.",
+                            "\tDatabase JDBC URL [jdbc:postgresql://localhost:5432/order_db]",
+                            "\tDatabase driver: PostgreSQL JDBC Driver",
+                            "2026-03-04T09:07:08.001Z  INFO 43604 --- [core] [nio-8081-exec-4] c.l.core.service.UserService     : User lookup completed"
+                    ),
+                    rules
+            );
+
+            assertThat(results).hasSize(4);
+
+            // Line 1: success
+            assertThat(results.get(0).getParsed()).isNotNull();
+            assertThat(results.get(0).getError()).isNull();
+            assertThat(results.get(0).getParsed()).containsEntry("level", "WARN");
+
+            // Line 2: failure
+            assertThat(results.get(1).getError()).isNotNull();
+
+            // Line 3: failure
+            assertThat(results.get(2).getError()).isNotNull();
+
+            // Line 4: success
+            assertThat(results.get(3).getParsed()).isNotNull();
+            assertThat(results.get(3).getError()).isNull();
+            assertThat(results.get(3).getParsed()).containsEntry("level", "INFO");
+            assertThat(results.get(3).getParsed().get("message").toString()).contains("User lookup completed");
+        }
+
+        @Test
+        @DisplayName("Test 6: Multi-line with leading spaces on continuation - message captures full stack trace")
+        void shouldCaptureFullStackTraceWithLeadingSpaces() {
+            String rules = String.format("""
+                    {"pattern":"%s"}""", SPRING_BOOT_PATTERN);
+
+            // Exactly what the frontend sends: a single string with embedded \n,
+            // continuation lines have leading spaces (as pasted by user)
+            String mergedLog = "2026-03-04T09:07:09.234Z ERROR 43604 --- [core] [nio-8081-exec-4] c.l.core.service.UserService     : Failed to process request\n" +
+                    "\n" +
+                    "  java.lang.NullPointerException: Cannot invoke method on null\n" +
+                    "      at com.logsmith.core.service.UserService.process(UserService.java:42)\n" +
+                    "      at com.logsmith.core.controller.UserController.handle(UserController.java:25)";
+
+            Map<String, Object> result = engine.parse(mergedLog, rules);
+
+            assertThat(result)
+                    .containsEntry("timestamp", "2026-03-04T09:07:09.234Z")
+                    .containsEntry("level", "ERROR")
+                    .containsEntry("pid", "43604")
+                    .containsEntry("app", "core")
+                    .containsEntry("thread", "nio-8081-exec-4");
+
+            String message = result.get("message").toString();
+            assertThat(message).startsWith("Failed to process request");
+            assertThat(message).contains("java.lang.NullPointerException: Cannot invoke method on null");
+            assertThat(message).contains("at com.logsmith.core.service.UserService.process(UserService.java:42)");
+        }
+
+        @Test
+        @DisplayName("Star trick: partial pattern with GREEDYDATA catches remaining text")
+        void shouldSupportIncrementalPatternBuilding() {
+            // User starts by just extracting timestamp and level, using GREEDYDATA for the rest
+            String rules = """
+                    {"pattern":"%{TIMESTAMP_ISO8601:timestamp} %{LOGLEVEL:level} %{GREEDYDATA:rest}"}""";
+
+            String log = "2026-03-04T09:07:07.236Z  WARN 43604 --- [core] [nio-8081-exec-4] c.l.core.security.JwtTenantExtractor     : User 885a744b requested tenant 9305ee03 but does not belong to it.";
+            Map<String, Object> result = engine.parse(log, rules);
+
+            assertThat(result)
+                    .containsEntry("timestamp", "2026-03-04T09:07:07.236Z")
+                    .containsEntry("level", "WARN");
+            assertThat(result.get("rest").toString()).startsWith("43604");
+        }
+    }
 }
