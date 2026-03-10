@@ -18,6 +18,7 @@ import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.parser.ParsingEngine;
 import com.logsmith.core.parser.ParsingEngineFactory;
+import com.logsmith.core.parser.TimestampValidator;
 import com.logsmith.core.parser.detection.DetectionResult;
 import com.logsmith.core.parser.detection.DetectionService;
 import com.logsmith.core.parser.redaction.RedactionEngine;
@@ -32,7 +33,6 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -279,7 +279,7 @@ public class ParserProfileService {
                 timestamp = String.valueOf(tsValue);
                 // If no format specified, just show the extracted value without validation
                 String fmt = request.getTimestampFormat();
-                timestampValid = (fmt == null || fmt.isBlank()) || isValidTimestamp(timestamp, fmt);
+                timestampValid = (fmt == null || fmt.isBlank()) || TimestampValidator.isValid(timestamp, fmt);
             }
         }
 
@@ -292,53 +292,6 @@ public class ParserProfileService {
                 .timestampValid(timestampValid)
                 .error(preview.getError())
                 .build();
-    }
-
-    private boolean isValidTimestamp(String value, String format) {
-        if (value == null || format == null) {
-            return false;
-        }
-        try {
-            return switch (format) {
-                case "ISO8601" -> {
-                    try {
-                        java.time.Instant.parse(value);
-                        yield true;
-                    } catch (Exception e1) {
-                        try {
-                            java.time.LocalDateTime.parse(value);
-                            yield true;
-                        } catch (Exception e2) {
-                            yield false;
-                        }
-                    }
-                }
-                case "epoch_seconds" -> {
-                    try {
-                        Long.parseLong(value);
-                        yield true;
-                    } catch (NumberFormatException e) {
-                        yield false;
-                    }
-                }
-                case "epoch_millis" -> {
-                    try {
-                        Long.parseLong(value);
-                        yield true;
-                    } catch (NumberFormatException e) {
-                        yield false;
-                    }
-                }
-                default -> {
-                    DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format, java.util.Locale.ENGLISH);
-                    var pos = new java.text.ParsePosition(0);
-                    formatter.parseUnresolved(value, pos);
-                    yield pos.getErrorIndex() < 0 && pos.getIndex() > 0;
-                }
-            };
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     public DetectionResultResponse detectFormat(DetectFormatRequest request) {

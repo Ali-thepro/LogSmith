@@ -1,0 +1,69 @@
+package com.logsmith.core.parser;
+
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
+
+public final class TimestampValidator {
+
+    private static final long EPOCH_SECONDS_MAX = 4_102_444_800L;
+    private static final long EPOCH_MILLIS_MIN = 1_000_000_000_000L;
+    private static final long EPOCH_MILLIS_MAX = 4_102_444_800_000L;
+
+    private TimestampValidator() {
+    }
+
+    public static boolean isValid(String value, String format) {
+        if (value == null || format == null) {
+            return false;
+        }
+        try {
+            return switch (format) {
+                case "ISO8601" -> validateIso8601(value);
+                case "epoch_seconds" -> validateEpochSeconds(value);
+                case "epoch_millis" -> validateEpochMillis(value);
+                default -> validateCustomFormat(value, format);
+            };
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    private static boolean validateIso8601(String value) {
+        try {
+            java.time.Instant.parse(value);
+            return true;
+        } catch (Exception e1) {
+            try {
+                java.time.LocalDateTime.parse(value);
+                return true;
+            } catch (Exception e2) {
+                return false;
+            }
+        }
+    }
+
+    private static boolean validateEpochSeconds(String value) {
+        try {
+            long val = Long.parseLong(value);
+            return val >= 0 && val <= EPOCH_SECONDS_MAX;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static boolean validateEpochMillis(String value) {
+        try {
+            long val = Long.parseLong(value);
+            return val >= EPOCH_MILLIS_MIN && val <= EPOCH_MILLIS_MAX;
+        } catch (NumberFormatException e) {
+            return false;
+        }
+    }
+
+    private static boolean validateCustomFormat(String value, String format) {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format, Locale.ENGLISH);
+        var pos = new java.text.ParsePosition(0);
+        formatter.parseUnresolved(value, pos);
+        return pos.getErrorIndex() < 0 && pos.getIndex() > 0;
+    }
+}
