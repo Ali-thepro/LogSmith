@@ -52,7 +52,7 @@ class IngestionKeyIntegrationTest extends BaseIntegrationTest {
         assertThat(created.getKey()).startsWith(created.getKeyPrefix());
         assertThat(created.getServiceId()).isEqualTo(serviceId);
 
-        // Listing must not expose the full key — only prefix
+        // Listing must not expose the full key - only prefix
         get("/ingestion-keys")
                 .expectStatus().isOk()
                 .expectBody()
@@ -75,7 +75,7 @@ class IngestionKeyIntegrationTest extends BaseIntegrationTest {
                 .getResponseBody()
                 .getKey();
 
-        // The validate endpoint is permitAll — no JWT needed, just the ingestion key header
+        // The validate endpoint is permitAll - no JWT needed, just the ingestion key header
         http()
                 .get()
                 .uri("/internal/ingestion-keys/validate")

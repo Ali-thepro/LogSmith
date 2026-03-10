@@ -237,7 +237,7 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
                     {category.patterns.map((p) => (
                       <p key={p.name} className="text-xs">
                         <code className="font-mono text-primary">{p.name}</code>
-                        <span className="text-muted-foreground"> — {p.desc}</span>
+                        <span className="text-muted-foreground"> - {p.desc}</span>
                       </p>
                     ))}
                   </div>
@@ -248,7 +248,7 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
         </Collapsible>
       </div>
 
-      {/* Custom patterns — stable keys for editing */}
+      {/* Custom patterns - stable keys for editing */}
       <div className="space-y-2">
         <Label>Custom Patterns</Label>
         {customPatternEntries.map((entry) => (

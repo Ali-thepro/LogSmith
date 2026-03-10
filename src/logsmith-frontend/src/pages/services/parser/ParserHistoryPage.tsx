@@ -140,7 +140,7 @@ export function ParserHistoryPage() {
 
       <PageHeader
         title="Parser History"
-        description={profile ? `${profile.name} — ${history.length} versions` : 'No parser configured'}
+        description={profile ? `${profile.name} - ${history.length} versions` : 'No parser configured'}
       >
         {selectedForCompare.length === 2 && (
           <Button variant="outline" onClick={openCompare}>

@@ -39,7 +39,7 @@ export function useAuth(): UseAuthReturn {
 
     if (wasInProgress && !loginInProgress && isAuthenticated && tokenData) {
       if (user && user.id !== tokenData.sub) {
-        // Different user on same browser — wipe persisted localStorage.
+        // Different user on same browser - wipe persisted localStorage.
         persistor.purge().catch(() => {})
       }
       // Reset both slices to idle so the fetch effects below re-run with fresh data.

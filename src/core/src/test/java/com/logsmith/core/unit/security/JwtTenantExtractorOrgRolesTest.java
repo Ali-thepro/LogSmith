@@ -74,7 +74,7 @@ class JwtTenantExtractorOrgRolesTest {
         @Test
         @DisplayName("should return empty roles and permissions when org_roles claim is missing")
         void convert_NoOrgRolesClaim_EmptyRolesAndPermissions() {
-            // Given — single org, but NO organization_roles claim
+            // Given - single org, but NO organization_roles claim
             String tenantId = "org-uuid-1";
             Jwt jwt = JwtTestUtils.createTestJwt(DEFAULT_USER_ID, DEFAULT_EMAIL, Map.of(
                     "organization", Map.of("acme", Map.of("id", tenantId))
@@ -95,7 +95,7 @@ class JwtTenantExtractorOrgRolesTest {
         @Test
         @DisplayName("should return empty when tenant ID not found in org_roles")
         void convert_TenantNotInOrgRoles_EmptyRolesAndPermissions() {
-            // Given — org_roles has a different tenant than the one in organization
+            // Given - org_roles has a different tenant than the one in organization
             String tenantId = "org-uuid-1";
             Jwt jwt = JwtTestUtils.createTestJwt(DEFAULT_USER_ID, DEFAULT_EMAIL, Map.of(
                     "organization", Map.of("acme", Map.of("id", tenantId)),
@@ -164,7 +164,7 @@ class JwtTenantExtractorOrgRolesTest {
             TenantContext context = TenantContextHolder.getContext();
             assertThat(context.tenantId()).isEqualTo(tenant2Id);
 
-            // Must ONLY have org-2 permissions — org-1 permissions must NOT leak
+            // Must ONLY have org-2 permissions - org-1 permissions must NOT leak
             assertThat(context.roles()).containsExactly("VIEWER");
             assertThat(context.roles()).doesNotContain("ADMIN");
             assertThat(context.permissions()).containsExactly("log:read");
