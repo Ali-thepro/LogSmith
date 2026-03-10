@@ -1,6 +1,7 @@
 package com.logsmith.core.dto.request;
 
 import com.logsmith.core.entity.LogFormat;
+import com.logsmith.core.entity.TimestampSource;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -27,6 +28,9 @@ public class PreviewParserProfileRequest {
     private String timestampField;
 
     private String timestampFormat;
+
+    @Builder.Default
+    private TimestampSource timestampSource = TimestampSource.INGEST_TIME;
 
     @NotEmpty(message = "Sample lines are required")
     @Size(max = 50, message = "Maximum 50 sample lines allowed")

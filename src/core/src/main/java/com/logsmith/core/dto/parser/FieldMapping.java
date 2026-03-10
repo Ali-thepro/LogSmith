@@ -18,4 +18,5 @@ public class FieldMapping {
     public enum FieldAction {
         KEEP,
         DROP;
+    }
 }

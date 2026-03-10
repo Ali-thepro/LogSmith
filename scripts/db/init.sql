@@ -70,6 +70,7 @@ CREATE TABLE IF NOT EXISTS parser_profiles (
     version INTEGER NOT NULL DEFAULT 1,
     timestamp_field VARCHAR(255),
     timestamp_format VARCHAR(255),
+    timestamp_source VARCHAR(20) NOT NULL DEFAULT 'INGEST_TIME',
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     CONSTRAINT fk_parser_profiles_service
@@ -86,6 +87,7 @@ CREATE TABLE IF NOT EXISTS parser_profile_history (
     format VARCHAR(50),
     timestamp_field VARCHAR(255),
     timestamp_format VARCHAR(255),
+    timestamp_source VARCHAR(20) DEFAULT 'INGEST_TIME',
     sample_logs JSONB,
     redaction_rules JSONB,
     changed_by VARCHAR(255),

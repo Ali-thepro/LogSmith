@@ -2,6 +2,7 @@ package com.logsmith.core.dto.response;
 
 import com.logsmith.core.entity.LogFormat;
 import com.logsmith.core.entity.ParserProfileHistory;
+import com.logsmith.core.entity.TimestampSource;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -25,6 +26,7 @@ public class ParserProfileHistoryResponse {
     private LogFormat format;
     private String timestampField;
     private String timestampFormat;
+    private TimestampSource timestampSource;
     private String sampleLogs;
     private String redactionRules;
     private String changedBy;
@@ -41,6 +43,7 @@ public class ParserProfileHistoryResponse {
                 .format(history.getFormat())
                 .timestampField(history.getTimestampField())
                 .timestampFormat(history.getTimestampFormat())
+                .timestampSource(history.getTimestampSource())
                 .sampleLogs(history.getSampleLogs())
                 .redactionRules(history.getRedactionRules())
                 .changedBy(history.getChangedBy())

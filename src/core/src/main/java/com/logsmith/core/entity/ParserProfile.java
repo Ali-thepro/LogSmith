@@ -57,4 +57,9 @@ public class ParserProfile extends BaseEntity {
     @Column(name = "timestamp_format")
     private String timestampFormat;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "timestamp_source", nullable = false)
+    @Builder.Default
+    private TimestampSource timestampSource = TimestampSource.INGEST_TIME;
+
 }

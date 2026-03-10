@@ -3,6 +3,7 @@ package com.logsmith.core.dto.request;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import com.logsmith.core.entity.LogFormat;
+import com.logsmith.core.entity.TimestampSource;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -31,6 +32,9 @@ public class CreateParserProfileRequest {
     private String timestampField;
 
     private String timestampFormat;
+
+    @Builder.Default
+    private TimestampSource timestampSource = TimestampSource.INGEST_TIME;
 
     @NotNull(message = "Format is required")
     private LogFormat format;
