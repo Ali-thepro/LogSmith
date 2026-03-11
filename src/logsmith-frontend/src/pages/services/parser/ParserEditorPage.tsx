@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import { Loader2, Save, X } from 'lucide-react'
 import { toast } from 'sonner'
@@ -33,9 +33,10 @@ import type {
   Service,
   ParserProfile,
   LogFormat,
+  TimestampSource,
   JsonParsingRules,
   GrokParsingRules,
-  RegexParsingRules,
+  RedactionRule,
 } from '@/types'
 
 const DEFAULT_JSON_RULES: JsonParsingRules = {
@@ -72,11 +73,48 @@ export function ParserEditorPage() {
   const [redactionRules, setRedactionRules] = useState<RedactionRule[]>([])
   const [timestampField, setTimestampField] = useState('')
   const [timestampFormat, setTimestampFormat] = useState('')
+  const [timestampSource, setTimestampSource] = useState<TimestampSource>('INGEST_TIME')
+  const [multilineEnabled, setMultilineEnabled] = useState(false)
+  const [multilinePreset, setMultilinePreset] = useState<'timestamp' | 'syslog' | 'custom'>('timestamp')
+  const [multilinePattern, setMultilinePattern] = useState('^\\d{4}[-/]\\d{2}[-/]\\d{2}')
 
-  const sampleLines = useMemo(
-    () => sampleLogsRaw.split('\n').filter((l) => l.trim().length > 0).slice(0, 50),
-    [sampleLogsRaw]
-  )
+  const sampleLines = useMemo(() => {
+    // Normalize \r\n literal sequences into actual newlines
+    const normalized = sampleLogsRaw
+      .replace(/\r\n/g, '\n')
+
+    if (!multilineEnabled) {
+      return normalized.split('\n').filter((l) => l.trim().length > 0).slice(0, 50)
+    }
+
+    // Multiline mode: lines matching the pattern start a new log entry,
+    // all other lines are continuation and get joined with \n
+    try {
+      const boundary = new RegExp(multilinePattern)
+      const rawLines = normalized.split('\n')
+      const entries: string[] = []
+      let current = ''
+
+      for (const line of rawLines) {
+        if (boundary.test(line)) {
+          if (current.trim()) {
+            entries.push(current)
+          }
+          current = line
+        } else {
+          current = current ? current + '\n' + line : line
+        }
+      }
+      if (current.trim()) {
+        entries.push(current)
+      }
+
+      return entries.slice(0, 50)
+    } catch {
+      // Invalid regex, fall back to line-by-line
+      return normalized.split('\n').filter((l) => l.trim().length > 0).slice(0, 50)
+    }
+  }, [sampleLogsRaw, multilineEnabled, multilinePattern])
 
   const currentRules = useMemo(() => {
     if (!format) return null
@@ -86,15 +124,35 @@ export function ParserEditorPage() {
     }
   }, [format, jsonRules, grokRules])
 
-  const parsingRulesJson = useMemo(
-    () => currentRules ? JSON.stringify(currentRules) : '',
-    [currentRules]
-  )
+  const parsingRulesJson = useMemo(() => {
+    if (!currentRules) return ''
+    const rules = { ...currentRules }
+    if (rules.type === 'GROK') {
+      const grok = rules as GrokParsingRules
+      return JSON.stringify({
+        ...grok,
+        fieldMappings: grok.fieldMappings?.filter((m) => m.sourceField.trim() !== '') ?? [],
+        customPatterns: Object.fromEntries(
+          Object.entries(grok.customPatterns ?? {}).filter(([k]) => k.trim() !== '')
+        ),
+      })
+    }
+    if (rules.type === 'JSON') {
+      const json = rules as JsonParsingRules
+      return JSON.stringify({
+        ...json,
+        fields: json.fields?.filter((f) => f.sourcePath.trim() !== '') ?? [],
+      })
+    }
+    return JSON.stringify(rules)
+  }, [currentRules])
 
-  const redactionRulesJson = useMemo(
-    () => redactionRules.length > 0 ? JSON.stringify({ rules: redactionRules }) : '',
-    [redactionRules]
-  )
+  const redactionRulesJson = useMemo(() => {
+    const active = redactionRules.filter(
+      (r) => r.enabled !== false && !(r.type === 'CUSTOM' && (!r.pattern || r.pattern.trim() === ''))
+    )
+    return active.length > 0 ? JSON.stringify({ rules: active }) : ''
+  }, [redactionRules])
 
   const { preview, loading: previewLoading, error: previewError } = useParserPreview({
     format,
@@ -153,6 +211,19 @@ export function ParserEditorPage() {
           try {
             const samples = JSON.parse(profile.sampleLogs)
             if (samples.lines) setSampleLogsRaw(samples.lines.join('\n'))
+            if (samples.multiline) {
+              setMultilineEnabled(true)
+              if (samples.multilinePattern) {
+                setMultilinePattern(samples.multilinePattern)
+                if (samples.multilinePattern === '^\\d{4}[-/]\\d{2}[-/]\\d{2}') {
+                  setMultilinePreset('timestamp')
+                } else if (samples.multilinePattern === '^[A-Z][a-z]{2}\\s+\\d+\\s+\\d{2}:') {
+                  setMultilinePreset('syslog')
+                } else {
+                  setMultilinePreset('custom')
+                }
+              }
+            }
           } catch { /* invalid JSON */ }
         }
       } else {
@@ -374,6 +445,13 @@ export function ParserEditorPage() {
               onAutoDetect={handleAutoDetect}
               detecting={detecting}
               lineCount={sampleLines.length}
+              format={format}
+              multilineEnabled={multilineEnabled}
+              onMultilineEnabledChange={setMultilineEnabled}
+              multilinePreset={multilinePreset}
+              onMultilinePresetChange={handleMultilinePresetChange}
+              multilinePattern={multilinePattern}
+              onMultilinePatternChange={setMultilinePattern}
             />
 
             <Separator />

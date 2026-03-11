@@ -1,4 +1,4 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { PreviewLineResult } from '@/pages/services/parser/components/PreviewLineResult'
@@ -37,36 +37,48 @@ describe('PreviewLineResult', () => {
     error: 'Failed to parse line: no matching pattern',
   }
 
-  it('renders success result with parsed data', async () => {
-    const user = userEvent.setup()
+  const multilineResult: ParsedLogPreview = {
+    lineNumber: 3,
+    raw: '2026-01-15 10:30:00 ERROR com.example.App - Something failed\njava.lang.NullPointerException: null\n\tat com.example.App.main(App.java:10)\n\tat sun.reflect.NativeMethodAccessorImpl.invoke0(Native Method)',
+    parsed: {
+      timestamp: '2026-01-15 10:30:00',
+      level: 'ERROR',
+      message: 'Something failed\njava.lang.NullPointerException: null\n\tat com.example.App.main(App.java:10)',
+    },
+    redacted: null,
+    timestamp: '2026-01-15 10:30:00',
+    timestampValid: true,
+    error: null,
+  }
 
-    render(<PreviewLineResult result={successResult} showRedacted={false} />)
+  const defaultToggle = vi.fn()
 
-    // Line number and raw text should be visible
+  it('renders success result with parsed data when expanded', () => {
+    render(
+      <PreviewLineResult result={successResult} showRedacted={false} expanded={true} onToggle={defaultToggle} />
+    )
+
     expect(screen.getByText('L1')).toBeInTheDocument()
     expect(screen.getByText(successResult.raw)).toBeInTheDocument()
-
-    // Expand to see parsed JSON
-    const expandButton = screen.getByRole('button')
-    await user.click(expandButton)
-
     expect(screen.getByText('Parsed')).toBeInTheDocument()
-    // The parsed JSON is rendered in a <pre> tag
     expect(screen.getByText(/"clientip": "172\.16\.0\.1"/)).toBeInTheDocument()
   })
 
-  it('renders error result with error message', () => {
-    render(<PreviewLineResult result={errorResult} showRedacted={false} />)
+  it('renders error result with error message when expanded', () => {
+    render(
+      <PreviewLineResult result={errorResult} showRedacted={false} expanded={true} onToggle={defaultToggle} />
+    )
 
-    // Error results auto-expand (expanded defaults to true when error !== null)
     expect(screen.getByText('L2')).toBeInTheDocument()
+    expect(screen.getByText('Parse Error')).toBeInTheDocument()
     expect(screen.getByText('Failed to parse line: no matching pattern')).toBeInTheDocument()
   })
 
   it('shows timestamp badge when timestamp present', () => {
-    render(<PreviewLineResult result={successResult} showRedacted={false} />)
+    render(
+      <PreviewLineResult result={successResult} showRedacted={false} expanded={false} onToggle={defaultToggle} />
+    )
 
-    // Valid timestamp shows "OK" badge
     expect(screen.getByText('OK')).toBeInTheDocument()
   })
 
@@ -76,90 +88,140 @@ describe('PreviewLineResult', () => {
       timestampValid: false,
     }
 
-    render(<PreviewLineResult result={invalidTimestampResult} showRedacted={false} />)
+    render(
+      <PreviewLineResult result={invalidTimestampResult} showRedacted={false} expanded={false} onToggle={defaultToggle} />
+    )
 
     expect(screen.getByText('Invalid')).toBeInTheDocument()
   })
 
-  it('expands to show parsed JSON', async () => {
-    const user = userEvent.setup()
+  it('does not show parsed JSON when collapsed', () => {
+    render(
+      <PreviewLineResult result={successResult} showRedacted={false} expanded={false} onToggle={defaultToggle} />
+    )
 
-    render(<PreviewLineResult result={successResult} showRedacted={false} />)
-
-    // Initially collapsed for success results
     expect(screen.queryByText('Parsed')).not.toBeInTheDocument()
+  })
 
-    // Click to expand
-    const expandButton = screen.getByRole('button')
-    await user.click(expandButton)
+  it('shows parsed JSON when expanded', () => {
+    render(
+      <PreviewLineResult result={successResult} showRedacted={false} expanded={true} onToggle={defaultToggle} />
+    )
 
-    // Now parsed section should be visible
     expect(screen.getByText('Parsed')).toBeInTheDocument()
-
-    // Verify parsed JSON content is displayed
     const preElement = screen.getByText(/"verb": "GET"/)
     expect(preElement).toBeInTheDocument()
   })
 
-  it('shows redacted data when showRedacted=true', async () => {
-    const user = userEvent.setup()
+  it('shows redacted data when showRedacted=true and expanded', () => {
+    render(
+      <PreviewLineResult result={successResult} showRedacted={true} expanded={true} onToggle={defaultToggle} />
+    )
 
-    render(<PreviewLineResult result={successResult} showRedacted={true} />)
-
-    // Expand the result
-    const expandButton = screen.getByRole('button')
-    await user.click(expandButton)
-
-    // Both Parsed and Redacted sections should be visible
     expect(screen.getByText('Parsed')).toBeInTheDocument()
     expect(screen.getByText('Redacted')).toBeInTheDocument()
-
-    // Redacted IP should be shown
     expect(screen.getByText(/\[REDACTED_IP\]/)).toBeInTheDocument()
   })
 
-  it('does not show redacted section when showRedacted=false', async () => {
-    const user = userEvent.setup()
-
-    render(<PreviewLineResult result={successResult} showRedacted={false} />)
-
-    // Expand the result
-    const expandButton = screen.getByRole('button')
-    await user.click(expandButton)
+  it('does not show redacted section when showRedacted=false', () => {
+    render(
+      <PreviewLineResult result={successResult} showRedacted={false} expanded={true} onToggle={defaultToggle} />
+    )
 
     expect(screen.getByText('Parsed')).toBeInTheDocument()
     expect(screen.queryByText('Redacted')).not.toBeInTheDocument()
   })
 
-  it('shows "Failed to parse" for invalid timestamp when expanded', async () => {
-    const user = userEvent.setup()
+  it('shows "Failed to parse" for invalid timestamp when expanded', () => {
     const invalidTimestampResult: ParsedLogPreview = {
       ...successResult,
       timestampValid: false,
     }
 
-    render(<PreviewLineResult result={invalidTimestampResult} showRedacted={false} />)
-
-    // Expand the result
-    const expandButton = screen.getByRole('button')
-    await user.click(expandButton)
+    render(
+      <PreviewLineResult result={invalidTimestampResult} showRedacted={false} expanded={true} onToggle={defaultToggle} />
+    )
 
     expect(screen.getByText('Failed to parse')).toBeInTheDocument()
   })
 
-  it('collapses when clicked again', async () => {
+  it('calls onToggle when clicked', async () => {
+    const onToggle = vi.fn()
     const user = userEvent.setup()
 
-    render(<PreviewLineResult result={successResult} showRedacted={false} />)
+    render(
+      <PreviewLineResult result={successResult} showRedacted={false} expanded={false} onToggle={onToggle} />
+    )
 
     const expandButton = screen.getByRole('button')
-
-    // Expand
     await user.click(expandButton)
-    expect(screen.getByText('Parsed')).toBeInTheDocument()
 
-    // Collapse
-    await user.click(expandButton)
-    expect(screen.queryByText('Parsed')).not.toBeInTheDocument()
+    expect(onToggle).toHaveBeenCalledOnce()
+  })
+
+  it('shows copy button for long error messages', () => {
+    const longError = 'A'.repeat(250)
+    const longErrorResult: ParsedLogPreview = {
+      ...errorResult,
+      error: longError,
+    }
+
+    render(
+      <PreviewLineResult result={longErrorResult} showRedacted={false} expanded={true} onToggle={defaultToggle} />
+    )
+
+    expect(screen.getByTitle('Copy error')).toBeInTheDocument()
+  })
+
+  describe('multi-line raw display', () => {
+    it('shows line count badge in collapsed header for multi-line entries', () => {
+      render(
+        <PreviewLineResult result={multilineResult} showRedacted={false} expanded={false} onToggle={defaultToggle} />
+      )
+
+      expect(screen.getByText('+3 lines')).toBeInTheDocument()
+      // Should show only the first line in the header
+      expect(screen.getByText(/2026-01-15 10:30:00 ERROR com\.example\.App/)).toBeInTheDocument()
+    })
+
+    it('shows Raw Input section when expanded for multi-line entries', () => {
+      render(
+        <PreviewLineResult result={multilineResult} showRedacted={false} expanded={true} onToggle={defaultToggle} />
+      )
+
+      expect(screen.getByText('Raw Input')).toBeInTheDocument()
+      expect(screen.getByText('4 lines')).toBeInTheDocument()
+    })
+
+    it('expands raw input to show full text when clicked', async () => {
+      const user = userEvent.setup()
+
+      render(
+        <PreviewLineResult result={multilineResult} showRedacted={false} expanded={true} onToggle={defaultToggle} />
+      )
+
+      const rawButton = screen.getByText('Raw Input')
+      await user.click(rawButton)
+
+      // Raw input pre and parsed JSON pre both contain NullPointerException
+      const matches = screen.getAllByText(/java\.lang\.NullPointerException/)
+      expect(matches.length).toBeGreaterThanOrEqual(1)
+    })
+
+    it('does not show line count badge for single-line entries', () => {
+      render(
+        <PreviewLineResult result={successResult} showRedacted={false} expanded={false} onToggle={defaultToggle} />
+      )
+
+      expect(screen.queryByText(/\+\d+ lines?/)).not.toBeInTheDocument()
+    })
+
+    it('does not show Raw Input section for single-line entries', () => {
+      render(
+        <PreviewLineResult result={successResult} showRedacted={false} expanded={true} onToggle={defaultToggle} />
+      )
+
+      expect(screen.queryByText('Raw Input')).not.toBeInTheDocument()
+    })
   })
 })

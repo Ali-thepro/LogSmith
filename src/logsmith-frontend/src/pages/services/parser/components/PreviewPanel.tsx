@@ -1,5 +1,6 @@
-import { Loader2, CheckCircle2, XCircle } from 'lucide-react'
-import { ScrollArea } from '@/components/ui/scroll-area'
+import { useState, useRef, useEffect, useCallback } from 'react'
+import { Loader2, CheckCircle2, XCircle, ChevronsDownUp, ChevronsUpDown, AlertTriangle } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import { PreviewLineResult } from './PreviewLineResult'
 import type { PreviewParserProfileResponse } from '@/types'
 
@@ -11,7 +12,49 @@ interface PreviewPanelProps {
 }
 
 export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewPanelProps) {
-  if (loading) {
+  const [expandedLines, setExpandedLines] = useState<Set<number>>(new Set())
+  const [allExpanded, setAllExpanded] = useState(true)
+
+  // Initialize expanded state when new results arrive
+  const resultCount = preview?.results?.length ?? 0
+  const prevResultCountRef = useRef(0)
+
+  useEffect(() => {
+    if (resultCount > 0 && resultCount !== prevResultCountRef.current) {
+      prevResultCountRef.current = resultCount
+      if (allExpanded && preview) {
+        setExpandedLines(new Set(preview.results.map((r) => r.lineNumber)))
+      }
+    }
+  }, [resultCount, allExpanded, preview])
+
+  const handleToggleLine = useCallback((lineNumber: number) => {
+    setExpandedLines((prev) => {
+      const next = new Set(prev)
+      if (next.has(lineNumber)) {
+        next.delete(lineNumber)
+      } else {
+        next.add(lineNumber)
+      }
+      return next
+    })
+  }, [])
+
+  const handleToggleAll = useCallback(() => {
+    if (!preview?.results) return
+    setAllExpanded((prev) => {
+      const next = !prev
+      if (next) {
+        setExpandedLines(new Set(preview.results.map((r) => r.lineNumber)))
+      } else {
+        setExpandedLines(new Set())
+      }
+      return next
+    })
+  }, [preview])
+
+  // Show full spinner only on first load (no existing results)
+  if (loading && !preview) {
     return (
       <div className="flex flex-col items-center justify-center h-full py-12 text-muted-foreground">
         <Loader2 className="h-6 w-6 animate-spin mb-2" />
@@ -20,11 +63,18 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
     )
   }
 
-  if (error) {
+  if (error && !preview) {
     return (
-      <div className="flex flex-col items-center justify-center h-full py-12">
-        <XCircle className="h-6 w-6 text-destructive mb-2" />
-        <p className="text-sm text-destructive">{error}</p>
+      <div className="flex flex-col items-center justify-center h-full p-4">
+        <div className="w-full rounded-md border border-destructive/50 bg-destructive/5 p-4">
+          <div className="flex items-center gap-2 mb-2">
+            <XCircle className="h-4 w-4 text-destructive shrink-0" />
+            <span className="text-sm font-medium text-destructive">Preview Error</span>
+          </div>
+          <pre className="text-xs font-mono text-destructive/80 overflow-y-auto max-h-32 whitespace-pre-wrap break-all">
+            {error}
+          </pre>
+        </div>
       </div>
     )
   }
@@ -57,8 +107,31 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
             <span className="text-muted-foreground">{failureCount === 1 ? 'error' : 'errors'}</span>
           </div>
         )}
-        <div className="ml-auto text-xs text-muted-foreground">
-          {results.length} {results.length === 1 ? 'line' : 'lines'}
+        {loading && (
+          <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
+        )}
+        {error && (
+          <AlertTriangle
+            className="h-3.5 w-3.5 text-destructive shrink-0"
+          />
+        )}
+        <div className="ml-auto flex items-center gap-2">
+          <span className="text-xs text-muted-foreground">
+            {results.length} {results.length === 1 ? 'line' : 'lines'}
+          </span>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="h-6 w-6"
+            onClick={handleToggleAll}
+            title={allExpanded ? 'Collapse all' : 'Expand all'}
+          >
+            {allExpanded ? (
+              <ChevronsDownUp className="h-3.5 w-3.5" />
+            ) : (
+              <ChevronsUpDown className="h-3.5 w-3.5" />
+            )}
+          </Button>
         </div>
       </div>
 
@@ -70,6 +143,8 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
               key={result.lineNumber}
               result={result}
               showRedacted={hasRedaction}
+              expanded={expandedLines.has(result.lineNumber)}
+              onToggle={() => handleToggleLine(result.lineNumber)}
             />
           ))}
         </div>
