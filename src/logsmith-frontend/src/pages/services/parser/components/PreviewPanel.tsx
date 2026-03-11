@@ -20,11 +20,12 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
   const prevResultCountRef = useRef(0)
 
   useEffect(() => {
-    if (resultCount > 0 && resultCount !== prevResultCountRef.current) {
+    if (resultCount > 0 && resultCount !== prevResultCountRef.current && allExpanded && preview) {
       prevResultCountRef.current = resultCount
-      if (allExpanded && preview) {
+      const id = setTimeout(() => {
         setExpandedLines(new Set(preview.results.map((r) => r.lineNumber)))
-      }
+      }, 0)
+      return () => clearTimeout(id)
     }
   }, [resultCount, allExpanded, preview])
 
