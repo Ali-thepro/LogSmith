@@ -63,18 +63,18 @@ export function useAuth(): UseAuthReturn {
 
   const handleLogOut = async () => {
     // Stop the persistor from listening to further actions
-    persistor.pause();
+    persistor.pause()
 
     // Clear Redux memory
-    dispatch(clearUser());
-    dispatch(clearTenants());
+    dispatch(clearUser())
+    dispatch(clearTenants())
 
     // Ensure the disk is wiped before we leave the page
-    await persistor.purge();
+    await persistor.purge()
 
     // Trigger the OAuth/PKCE logout redirect
-    logOut();
-  };
+    logOut()
+  }
 
   return {
     token,

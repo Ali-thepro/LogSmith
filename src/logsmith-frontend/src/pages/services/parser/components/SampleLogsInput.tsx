@@ -63,46 +63,46 @@ export function SampleLogsInput({
       />
 
       {!isJson && (
-      <div className="flex items-center gap-4">
-        <div className="flex items-center gap-2">
-          <Switch
-            id="multiline-toggle"
-            checked={multilineEnabled}
-            onCheckedChange={onMultilineEnabledChange}
-          />
-          <Label htmlFor="multiline-toggle" className="text-xs cursor-pointer">
-            Multi-line logs
-          </Label>
-        </div>
-
-        {multilineEnabled && (
-          <div className="flex-1 space-y-1.5">
-            <Select value={multilinePreset} onValueChange={(v) => onMultilinePresetChange(v as MultilinePreset)}>
-              <SelectTrigger className="h-7 text-xs">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="timestamp">Timestamp (most languages)</SelectItem>
-                <SelectItem value="syslog">Syslog (month-based)</SelectItem>
-                <SelectItem value="custom">Custom regex</SelectItem>
-              </SelectContent>
-            </Select>
-
-            {multilinePreset === 'custom' && (
-              <Input
-                value={multilinePattern}
-                onChange={(e) => onMultilinePatternChange(e.target.value)}
-                placeholder="^\\d{4}-\\d{2}-\\d{2}[T ]"
-                className="font-mono text-xs h-7"
-              />
-            )}
-
-            <p className="text-[10px] text-muted-foreground">
-              Lines matching this pattern start a new log entry. Stack traces and continuations are grouped with the preceding entry.
-            </p>
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Switch
+              id="multiline-toggle"
+              checked={multilineEnabled}
+              onCheckedChange={onMultilineEnabledChange}
+            />
+            <Label htmlFor="multiline-toggle" className="text-xs cursor-pointer">
+              Multi-line logs
+            </Label>
           </div>
-        )}
-      </div>
+
+          {multilineEnabled && (
+            <div className="flex-1 space-y-1.5">
+              <Select value={multilinePreset} onValueChange={(v) => onMultilinePresetChange(v as MultilinePreset)}>
+                <SelectTrigger className="h-7 text-xs">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="timestamp">Timestamp (most languages)</SelectItem>
+                  <SelectItem value="syslog">Syslog (month-based)</SelectItem>
+                  <SelectItem value="custom">Custom regex</SelectItem>
+                </SelectContent>
+              </Select>
+
+              {multilinePreset === 'custom' && (
+                <Input
+                  value={multilinePattern}
+                  onChange={(e) => onMultilinePatternChange(e.target.value)}
+                  placeholder="^\\d{4}-\\d{2}-\\d{2}[T ]"
+                  className="font-mono text-xs h-7"
+                />
+              )}
+
+              <p className="text-[10px] text-muted-foreground">
+                Lines matching this pattern start a new log entry. Stack traces and continuations are grouped with the preceding entry.
+              </p>
+            </div>
+          )}
+        </div>
       )}
 
       <Button

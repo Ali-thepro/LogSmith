@@ -81,12 +81,12 @@ export const GROK_PATTERNS: GrokPatternEntry[] = [
   // URI
   { name: 'URIPROTO', category: 'URI', description: 'URI protocol/scheme', regex: '[A-Za-z]+(\\+[A-Za-z+]+)?' },
   { name: 'URIHOST', category: 'URI', description: 'URI host (with optional port)', regex: '%{IPORHOST}(?::%{POSINT:port})?' },
-  { name: 'URIPATH', category: 'URI', description: 'URI path component', regex: "(?:/[A-Za-z0-9$.+!*'(){},~:;=@#%_\\-]*)+" },
-  { name: 'URIPARAM', category: 'URI', description: 'URI query parameters', regex: "\\?[A-Za-z0-9$.+!*'|(){},~@#%&/=:;_?\\-\\[\\]]*" },
+  { name: 'URIPATH', category: 'URI', description: 'URI path component', regex: '(?:/[A-Za-z0-9$.+!*\'(){},~:;=@#%_\\-]*)+' },
+  { name: 'URIPARAM', category: 'URI', description: 'URI query parameters', regex: '\\?[A-Za-z0-9$.+!*\'|(){},~@#%&/=:;_?\\-\\[\\]]*' },
   { name: 'URIPATHPARAM', category: 'URI', description: 'URI path with parameters', regex: '%{URIPATH}(?:%{URIPARAM})?' },
   { name: 'URI', category: 'URI', description: 'Full URI', regex: '%{URIPROTO}://(?:%{USER}(?::[^@]*)?@)?(?:%{URIHOST})?(?:%{URIPATHPARAM})?' },
 
-  // Log Formats 
+  // Log Formats
   { name: 'SYSLOGTIMESTAMP', category: 'Log Formats', description: 'Syslog timestamp (Mon DD HH:MM:SS)', regex: '%{MONTH} +%{MONTHDAY} %{TIME}' },
   { name: 'PROG', category: 'Log Formats', description: 'Program name', regex: '(?:[\\w._/%-]+)' },
   { name: 'SYSLOGPROG', category: 'Log Formats', description: 'Syslog program with optional PID', regex: '%{PROG:program}(?:\\[%{POSINT:pid}\\])?' },
