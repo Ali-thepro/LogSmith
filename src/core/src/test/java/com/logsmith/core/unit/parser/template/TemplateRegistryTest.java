@@ -26,16 +26,16 @@ class TemplateRegistryTest {
     }
 
     @Test
-    @DisplayName("should load all 7 templates from classpath")
+    @DisplayName("should load all 6 templates from classpath")
     void shouldLoadAllTemplates() {
-        assertThat(registry.getTemplateCount()).isEqualTo(7);
+        assertThat(registry.getTemplateCount()).isEqualTo(6);
     }
 
     @Test
     @DisplayName("should return all templates as list")
     void shouldReturnAllTemplates() {
         List<ParserTemplate> templates = registry.getAllTemplates();
-        assertThat(templates).hasSize(7);
+        assertThat(templates).hasSize(6);
 
         List<String> ids = templates.stream().map(ParserTemplate::getId).toList();
         assertThat(ids).contains(
@@ -44,7 +44,6 @@ class TemplateRegistryTest {
                 "syslog-rfc3164",
                 "syslog-rfc5424",
                 "json-structured",
-                "docker-container",
                 "kubernetes-pod"
         );
     }

@@ -128,11 +128,38 @@ class DetectionServiceTest {
         }
 
         @Test
+        @DisplayName("should detect syslog RFC 3164 with priority prefix")
+        void shouldDetectSyslogWithPriority() {
+            List<String> lines = List.of(
+                    "<34>Oct 15 22:14:15 my-host-01 sudo: frank : TTY=pts/2 ; PWD=/home/frank ; USER=root ; COMMAND=/usr/bin/apt-get update",
+                    "<13>Jan 15 10:30:00 web-server-01 sshd[12345]: Accepted publickey for root"
+            );
+
+            DetectionResult result = detectionService.detect(lines);
+
+            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.GROK);
+            assertThat(result.getSuggestedTemplateId()).isEqualTo("syslog-rfc3164");
+        }
+
+        @Test
         @DisplayName("should detect syslog RFC 5424 template")
         void shouldDetectSyslog5424Template() {
             List<String> lines = List.of(
                     "<165>1 2024-01-15T10:30:00.000Z web-server-01 myapp 1234 ID47 - Application started",
                     "<134>1 2024-01-15T10:30:01.000Z db-server-02 postgres 5678 BM270 - checkpoint starting"
+            );
+
+            DetectionResult result = detectionService.detect(lines);
+
+            assertThat(result.getDetectedFormat()).isEqualTo(LogFormat.GROK);
+            assertThat(result.getSuggestedTemplateId()).isEqualTo("syslog-rfc5424");
+        }
+
+        @Test
+        @DisplayName("should detect syslog RFC 5424 with hyphenated app name")
+        void shouldDetectSyslog5424WithHyphenatedAppName() {
+            List<String> lines = List.of(
+                    "<165>1 2023-10-15T22:14:15.003Z my-host-01.example.com app-name 1234 ID47 [exampleSDID@32473 iut=\"3\"] User logged in successfully."
             );
 
             DetectionResult result = detectionService.detect(lines);
