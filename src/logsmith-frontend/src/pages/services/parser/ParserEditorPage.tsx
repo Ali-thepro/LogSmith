@@ -509,7 +509,7 @@ export function ParserEditorPage() {
       </div>
 
       {/* Split panel */}
-      <ResizablePanelGroup orientation="horizontal" className="flex-1 rounded-lg border">
+      <ResizablePanelGroup orientation="horizontal" className="flex-1 rounded-lg border overflow-hidden">
         {/* Left: Configuration */}
         <ResizablePanel defaultSize={55} minSize={35}>
           <div className="h-full overflow-y-auto overflow-x-hidden p-6 space-y-6 min-w-0">
@@ -596,7 +596,7 @@ export function ParserEditorPage() {
 
         {/* Right: Preview */}
         <ResizablePanel defaultSize={45} minSize={25}>
-          <div className="h-full flex flex-col min-w-0">
+          <div className="h-full flex flex-col min-w-0 overflow-hidden">
             <div className="px-4 py-3 border-b">
               <h3 className="text-sm font-medium">Preview Output</h3>
             </div>

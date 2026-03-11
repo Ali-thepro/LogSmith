@@ -2,6 +2,7 @@ package com.logsmith.core.parser;
 
 import java.time.format.DateTimeFormatter;
 import java.util.Locale;
+import java.text.ParsePosition;
 
 public final class TimestampValidator {
 
@@ -62,7 +63,7 @@ public final class TimestampValidator {
 
     private static boolean validateCustomFormat(String value, String format) {
         DateTimeFormatter formatter = DateTimeFormatter.ofPattern(format, Locale.ENGLISH);
-        var pos = new java.text.ParsePosition(0);
+        var pos = new ParsePosition(0);
         formatter.parseUnresolved(value, pos);
         return pos.getErrorIndex() < 0 && pos.getIndex() > 0;
     }

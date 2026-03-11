@@ -44,7 +44,7 @@ export function PreviewLineResult({ result, showRedacted, expanded, onToggle }: 
 
   return (
     <div className={cn(
-      'rounded-md border text-sm',
+      'rounded-md border text-sm overflow-hidden min-w-0',
       isSuccess ? 'border-border' : 'border-destructive/50',
     )}>
       <button
@@ -130,14 +130,14 @@ export function PreviewLineResult({ result, showRedacted, expanded, onToggle }: 
               )}
               <div>
                 <p className="text-xs font-medium text-muted-foreground mb-1">Parsed</p>
-                <pre className="text-xs font-mono bg-muted rounded p-2 overflow-y-auto max-h-60 whitespace-pre-wrap break-all">
+                <pre className="text-xs font-mono bg-muted rounded p-2 overflow-y-auto max-h-60 whitespace-pre-wrap break-words overflow-x-auto">
                   {JSON.stringify(result.parsed, null, 2)}
                 </pre>
               </div>
               {showRedacted && result.redacted && (
                 <div>
                   <p className="text-xs font-medium text-muted-foreground mb-1">Redacted</p>
-                  <pre className="text-xs font-mono bg-muted rounded p-2 overflow-y-auto max-h-60 whitespace-pre-wrap break-all">
+                  <pre className="text-xs font-mono bg-muted rounded p-2 overflow-y-auto max-h-60 whitespace-pre-wrap break-words overflow-x-auto">
                     {JSON.stringify(result.redacted, null, 2)}
                   </pre>
                 </div>

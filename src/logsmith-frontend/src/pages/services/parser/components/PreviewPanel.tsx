@@ -136,8 +136,8 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
       </div>
 
       {/* Results list */}
-      <ScrollArea className="flex-1">
-        <div className="p-3 space-y-2">
+      <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">
+        <div className={`p-3 space-y-2 min-w-0 ${loading ? 'opacity-60 transition-opacity' : ''}`}>
           {results.map((result) => (
             <PreviewLineResult
               key={result.lineNumber}
@@ -148,7 +148,9 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
             />
           ))}
         </div>
-      </ScrollArea>
+      </div>
+
+
     </div>
   )
 }
