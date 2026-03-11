@@ -77,7 +77,10 @@ export function GrokPatternReference({ onInsert }: GrokPatternReferenceProps) {
           Pattern Reference
         </Button>
       </DialogTrigger>
-      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col">
+      <DialogContent className="max-w-2xl max-h-[80vh] flex flex-col"
+        aria-describedby={undefined}
+        onCloseAutoFocus={(e) => e.preventDefault()}
+      >
         <DialogHeader>
           <DialogTitle>Grok Pattern Reference</DialogTitle>
         </DialogHeader>

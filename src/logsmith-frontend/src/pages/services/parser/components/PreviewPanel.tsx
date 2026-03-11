@@ -1,7 +1,8 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Loader2, CheckCircle2, XCircle, ChevronsDownUp, ChevronsUpDown, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { PreviewLineResult, formatGrokError } from './PreviewLineResult'
+import { PreviewLineResult } from './PreviewLineResult'
+import { formatGrokError } from '@/pages/services/parser/utils/formatGrokError'
 import type { PreviewParserProfileResponse } from '@/types'
 
 interface PreviewPanelProps {

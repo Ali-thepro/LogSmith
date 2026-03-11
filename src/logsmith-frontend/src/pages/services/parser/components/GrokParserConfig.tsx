@@ -115,6 +115,28 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
     })
   }
 
+  const handleInsertPattern = (text: string) => {
+    const textarea = patternTextareaRef.current
+        if (textarea) {
+          const start = textarea.selectionStart
+          const end = textarea.selectionEnd
+
+          const before = config.pattern.substring(0, start)
+          const after = config.pattern.substring(end)
+          const newPattern = before + text + after
+          const cursorPos = start + text.length
+
+          onChange({ ...config, pattern: newPattern })
+
+          setTimeout(() => {
+            textarea.focus()
+            textarea.setSelectionRange(cursorPos, cursorPos)
+          }, 0)
+        } else {
+          onChange({ ...config, pattern: config.pattern + text })
+        }
+  }
+
   const updateCustomPatternEntry = (id: string, updates: Partial<CustomPatternEntry>) => {
     const updated = customPatternEntries.map((entry) =>
       entry.id === id ? { ...entry, ...updates } : entry
@@ -181,25 +203,7 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
           onChange={(e) => onChange({ ...config, pattern: e.target.value })}
         />
         <div className="flex items-center gap-2">
-          <GrokPatternReference
-            onInsert={(text) => {
-              const textarea = patternTextareaRef.current
-              if (textarea) {
-                const start = textarea.selectionStart
-                const end = textarea.selectionEnd
-                const before = config.pattern.substring(0, start)
-                const after = config.pattern.substring(end)
-                onChange({ ...config, pattern: before + text + after })
-                requestAnimationFrame(() => {
-                  textarea.focus()
-                  const cursorPos = start + text.length
-                  textarea.setSelectionRange(cursorPos, cursorPos)
-                })
-              } else {
-                onChange({ ...config, pattern: config.pattern + text })
-              }
-            }}
-          />
+          <GrokPatternReference onInsert={handleInsertPattern} />
           <p className="text-xs text-muted-foreground">
             Name fields with: <code className="font-mono">{'%{PATTERN:field_name}'}</code>
           </p>
