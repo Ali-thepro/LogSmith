@@ -21,10 +21,10 @@ class DetectionServiceTest {
 
     @BeforeEach
     void setUp() {
-        JsonMapper objectMapper = new JsonMapper();
-        TemplateRegistry templateRegistry = new TemplateRegistry(objectMapper);
+        JsonMapper jsonMapper = new JsonMapper();
+        TemplateRegistry templateRegistry = new TemplateRegistry(jsonMapper);
         templateRegistry.loadTemplates();
-        detectionService = new DetectionService(objectMapper, templateRegistry);
+        detectionService = new DetectionService(jsonMapper, templateRegistry);
     }
 
     @Nested
