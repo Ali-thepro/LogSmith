@@ -1,4 +1,6 @@
-export type LogFormat = 'JSON' | 'GROK' | 'REGEX'
+export type LogFormat = 'JSON' | 'GROK'
+
+export type TimestampSource = 'FIELD' | 'INGEST_TIME'
 
 export interface Service {
   id: string
@@ -80,6 +82,7 @@ export interface ParserProfile {
   sampleLogs: string | null
   timestampField: string | null
   timestampFormat: string | null
+  timestampSource: TimestampSource
   version: number
   createdAt: string
   updatedAt: string
@@ -96,6 +99,7 @@ export interface ParserProfileHistory {
   sampleLogs: string | null
   timestampField: string | null
   timestampFormat: string | null
+  timestampSource: TimestampSource
   version: number
   changedBy: string
   createdAt: string
@@ -110,6 +114,7 @@ export interface CreateParserProfileRequest {
   sampleLogs?: string
   timestampField?: string
   timestampFormat?: string
+  timestampSource?: TimestampSource
 }
 
 export interface UpdateParserProfileRequest {
@@ -120,6 +125,7 @@ export interface UpdateParserProfileRequest {
   sampleLogs?: string
   timestampField?: string
   timestampFormat?: string
+  timestampSource?: TimestampSource
 }
 
 export interface ParsedLogPreview {
@@ -138,6 +144,7 @@ export interface PreviewParserProfileRequest {
   redactionRules?: string
   timestampField?: string
   timestampFormat?: string
+  timestampSource?: TimestampSource
   sampleLines: string[]
 }
 

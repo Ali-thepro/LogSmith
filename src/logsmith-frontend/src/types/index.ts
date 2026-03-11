@@ -3,6 +3,7 @@ export type { Tenant } from './tenant.types'
 export type { InvitationResponse, InvitationStatus } from './invitation.types'
 export type {
   LogFormat,
+  TimestampSource,
   Service,
   CreateServiceRequest,
   UpdateServiceRequest,

@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
+import { toast } from 'sonner'
 import { useDebounce } from './useDebounce'
 import { parserProfileService } from '@/lib/api/services/service.service'
-import type { LogFormat, PreviewParserProfileResponse } from '@/types'
+import type { LogFormat, TimestampSource, PreviewParserProfileResponse } from '@/types'
 
 interface UseParserPreviewConfig {
   format: LogFormat | null
@@ -9,6 +10,7 @@ interface UseParserPreviewConfig {
   redactionRules: string
   timestampField: string
   timestampFormat: string
+  timestampSource: TimestampSource
   sampleLines: string[]
 }
 
@@ -25,8 +27,8 @@ export function useParserPreview(config: UseParserPreviewConfig): UseParserPrevi
   const [error, setError] = useState<string | null>(null)
 
   const configKey = useMemo(
-    () => JSON.stringify([config.format, config.parsingRules, config.redactionRules, config.timestampField, config.timestampFormat, config.sampleLines]),
-    [config.format, config.parsingRules, config.redactionRules, config.timestampField, config.timestampFormat, config.sampleLines],
+    () => JSON.stringify([config.format, config.parsingRules, config.redactionRules, config.timestampField, config.timestampFormat, config.timestampSource, config.sampleLines]),
+    [config.format, config.parsingRules, config.redactionRules, config.timestampField, config.timestampFormat, config.timestampSource, config.sampleLines],
   )
 
   const debouncedKey = useDebounce(configKey, 500)
@@ -41,22 +43,47 @@ export function useParserPreview(config: UseParserPreviewConfig): UseParserPrevi
       return
     }
 
+    // Validate pattern is non-empty for GROK before calling API
+    if (format === 'GROK') {
+      try {
+        const parsed = JSON.parse(parsingRules) as { pattern?: string }
+        if (!parsed.pattern || parsed.pattern.trim() === '') {
+          setPreview(null)
+          return
+        }
+      } catch {
+        setPreview(null)
+        return
+      }
+    }
+
     setLoading(true)
     setError(null)
 
     try {
+      const tsSource = configRef.current.timestampSource
       const result = await parserProfileService.preview({
         format,
         parsingRules,
         redactionRules: configRef.current.redactionRules || undefined,
-        timestampField: configRef.current.timestampField || undefined,
-        timestampFormat: configRef.current.timestampFormat || undefined,
+        timestampField: tsSource === 'FIELD' ? configRef.current.timestampField || undefined : undefined,
+        timestampFormat: tsSource === 'FIELD' ? configRef.current.timestampFormat || undefined : undefined,
+        timestampSource: tsSource,
         sampleLines,
       })
       setPreview(result)
-    } catch (err) {
-      const message = err instanceof Error ? err.message : 'Preview failed'
+    } catch (err: unknown) {
+      let message = 'Preview failed'
+      if (err && typeof err === 'object') {
+        const axiosErr = err as { response?: { data?: { message?: string } } }
+        if (axiosErr.response?.data?.message) {
+          message = axiosErr.response.data.message
+        } else if (err instanceof Error) {
+          message = err.message
+        }
+      }
       setError(message)
+      toast.error(message)
     } finally {
       setLoading(false)
     }

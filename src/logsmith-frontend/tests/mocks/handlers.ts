@@ -142,6 +142,7 @@ export const mockParserProfile: ParserProfile = {
   }),
   timestampField: 'timestamp',
   timestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
+  timestampSource: 'FIELD',
   version: 3,
   createdAt: '2026-01-10T10:00:00Z',
   updatedAt: '2026-02-20T10:00:00Z',
@@ -158,6 +159,7 @@ export const mockParserHistory: ParserProfileHistory[] = [
     sampleLogs: mockParserProfile.sampleLogs,
     timestampField: 'timestamp',
     timestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
+    timestampSource: 'FIELD',
     version: 3,
     changedBy: 'test@example.com',
     createdAt: '2026-02-20T10:00:00Z',
@@ -178,6 +180,7 @@ export const mockParserHistory: ParserProfileHistory[] = [
     sampleLogs: null,
     timestampField: 'timestamp',
     timestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
+    timestampSource: 'FIELD',
     version: 2,
     changedBy: 'test@example.com',
     createdAt: '2026-01-20T10:00:00Z',
@@ -186,17 +189,19 @@ export const mockParserHistory: ParserProfileHistory[] = [
     id: 'pph-1',
     parserProfileId: 'pp-1',
     name: 'nginx-proxy parser',
-    format: 'REGEX',
+    format: 'GROK',
     parsingRules: JSON.stringify({
-      type: 'REGEX',
-      pattern: '^(?<ip>\\S+) .+$',
-      flags: [],
+      type: 'GROK',
+      pattern: '%{COMMONAPACHELOG}',
+      customPatterns: {},
+      templateId: null,
       fieldMappings: [],
     }),
     redactionRules: null,
     sampleLogs: null,
     timestampField: null,
     timestampFormat: null,
+    timestampSource: 'INGEST_TIME',
     version: 1,
     changedBy: 'test@example.com',
     createdAt: '2026-01-10T10:00:00Z',
@@ -589,6 +594,7 @@ export const handlers = [
       sampleLogs: (body.sampleLogs as string) ?? null,
       timestampField: (body.timestampField as string) ?? null,
       timestampFormat: (body.timestampFormat as string) ?? null,
+      timestampSource: (body.timestampSource as ParserProfile['timestampSource']) ?? 'INGEST_TIME',
       version: 1,
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
@@ -627,13 +633,8 @@ export const handlers = [
   }),
 
   // Ingestion Keys
-  http.get('/api/ingestion-keys', ({ request }) => {
-    const url = new URL(request.url)
-    const serviceId = url.searchParams.get('serviceId')
-    if (serviceId) {
-      return HttpResponse.json(mockIngestionKeys.filter((k) => k.serviceId === serviceId))
-    }
-    return HttpResponse.json(mockIngestionKeys)
+  http.get('/api/ingestion-keys/service/:serviceId', ({ params }) => {
+    return HttpResponse.json(mockIngestionKeys.filter((k) => k.serviceId === params.serviceId))
   }),
 
   http.post('/api/ingestion-keys', async ({ request }) => {

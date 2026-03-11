@@ -102,6 +102,7 @@ export function ParserEditorPage() {
     redactionRules: redactionRulesJson,
     timestampField,
     timestampFormat,
+    timestampSource,
     sampleLines,
   })
 
@@ -131,6 +132,7 @@ export function ParserEditorPage() {
         setFormat(profile.format)
         setTimestampField(profile.timestampField ?? '')
         setTimestampFormat(profile.timestampFormat ?? '')
+        setTimestampSource(profile.timestampSource ?? 'INGEST_TIME')
 
         try {
           const rules = JSON.parse(profile.parsingRules)
@@ -230,11 +232,11 @@ export function ParserEditorPage() {
       const confidencePercent = Math.round(result.confidence * 100)
       if (result.confidence < 0.7) {
         toast.info(
-          `Detected ${result.detectedFormat}${result.suggestedTemplateName ? ` (${result.suggestedTemplateName})` : ''} — ${confidencePercent}% confidence. Review the configuration.`
+          `Detected ${result.detectedFormat}${result.suggestedTemplateName ? ` (${result.suggestedTemplateName})` : ''} - ${confidencePercent}% confidence. Review the configuration.`
         )
       } else {
         toast.success(
-          `Detected ${result.detectedFormat}${result.suggestedTemplateName ? ` (${result.suggestedTemplateName})` : ''} — ${confidencePercent}% confidence`
+          `Detected ${result.detectedFormat}${result.suggestedTemplateName ? ` (${result.suggestedTemplateName})` : ''} - ${confidencePercent}% confidence`
         )
       }
     } catch {
@@ -262,8 +264,9 @@ export function ParserEditorPage() {
           parsingRules: parsingRulesJson,
           redactionRules: redactionRulesJson || undefined,
           sampleLogs: sampleLogsPayload,
-          timestampField: timestampField || undefined,
-          timestampFormat: timestampFormat || undefined,
+          timestampField: timestampSource === 'FIELD' ? timestampField || undefined : undefined,
+          timestampFormat: timestampSource === 'FIELD' ? timestampFormat || undefined : undefined,
+          timestampSource,
         })
         toast.success('Parser profile updated')
       } else {
@@ -274,8 +277,9 @@ export function ParserEditorPage() {
           parsingRules: parsingRulesJson,
           redactionRules: redactionRulesJson || undefined,
           sampleLogs: sampleLogsPayload,
-          timestampField: timestampField || undefined,
-          timestampFormat: timestampFormat || undefined,
+          timestampField: timestampSource === 'FIELD' ? timestampField || undefined : undefined,
+          timestampFormat: timestampSource === 'FIELD' ? timestampFormat || undefined : undefined,
+          timestampSource,
         })
         toast.success('Parser profile created')
       }
@@ -413,8 +417,10 @@ export function ParserEditorPage() {
               <TimestampConfig
                 timestampField={timestampField}
                 timestampFormat={timestampFormat}
+                timestampSource={timestampSource}
                 onFieldChange={setTimestampField}
                 onFormatChange={setTimestampFormat}
+                onSourceChange={setTimestampSource}
                 availableFields={availableFields}
               />
             </div>

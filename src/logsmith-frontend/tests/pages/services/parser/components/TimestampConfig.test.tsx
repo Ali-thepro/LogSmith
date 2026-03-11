@@ -7,34 +7,47 @@ describe('TimestampConfig', () => {
   const defaultProps = {
     timestampField: '',
     timestampFormat: '',
+    timestampSource: 'INGEST_TIME' as const,
     onFieldChange: vi.fn(),
     onFormatChange: vi.fn(),
+    onSourceChange: vi.fn(),
     availableFields: [] as string[],
   }
 
-  it('renders with empty fields', () => {
+  it('renders INGEST_TIME mode by default', () => {
     render(<TimestampConfig {...defaultProps} />)
+
+    expect(screen.getByText(/Logs will be timestamped/)).toBeInTheDocument()
+    expect(screen.queryByText('Timestamp Field')).not.toBeInTheDocument()
+  })
+
+  it('shows field controls in FIELD mode', () => {
+    render(
+      <TimestampConfig
+        {...defaultProps}
+        timestampSource="FIELD"
+      />
+    )
 
     expect(screen.getByText('Timestamp Field')).toBeInTheDocument()
     expect(screen.getByText('Timestamp Format')).toBeInTheDocument()
   })
 
-  it('shows field dropdown when availableFields provided', () => {
+  it('shows field dropdown when availableFields provided in FIELD mode', () => {
     render(
       <TimestampConfig
         {...defaultProps}
+        timestampSource="FIELD"
         availableFields={['timestamp', 'date', '@timestamp']}
       />
     )
 
-    // When fields are provided, a Select trigger is rendered instead of a text input
     const triggers = screen.getAllByRole('combobox')
-    // First combobox is the field dropdown, second is the format dropdown
     expect(triggers.length).toBeGreaterThanOrEqual(2)
   })
 
-  it('shows text input when no available fields', () => {
-    render(<TimestampConfig {...defaultProps} availableFields={[]} />)
+  it('shows text input when no available fields in FIELD mode', () => {
+    render(<TimestampConfig {...defaultProps} timestampSource="FIELD" availableFields={[]} />)
 
     const input = screen.getByPlaceholderText('e.g., timestamp, @timestamp')
     expect(input).toBeInTheDocument()
@@ -47,6 +60,7 @@ describe('TimestampConfig', () => {
     render(
       <TimestampConfig
         {...defaultProps}
+        timestampSource="FIELD"
         onFieldChange={onFieldChange}
         availableFields={[]}
       />
@@ -58,47 +72,43 @@ describe('TimestampConfig', () => {
     expect(onFieldChange).toHaveBeenCalled()
   })
 
-  it('shows format dropdown with common formats', async () => {
+  it('shows format dropdown with common formats in FIELD mode', async () => {
     const user = userEvent.setup()
 
-    render(<TimestampConfig {...defaultProps} />)
+    render(<TimestampConfig {...defaultProps} timestampSource="FIELD" />)
 
-    // Click the format Select trigger (second combobox)
     const formatTrigger = screen.getAllByRole('combobox')[0]
     await user.click(formatTrigger)
 
-    // Common formats should be visible in the dropdown
     expect(screen.getByText('ISO 8601 (auto)')).toBeInTheDocument()
     expect(screen.getByText('dd/MMM/yyyy:HH:mm:ss Z (Apache)')).toBeInTheDocument()
     expect(screen.getByText('MMM dd HH:mm:ss (Syslog)')).toBeInTheDocument()
     expect(screen.getByText('Unix Epoch (seconds)')).toBeInTheDocument()
     expect(screen.getByText('Unix Epoch (milliseconds)')).toBeInTheDocument()
     expect(screen.getByText('Custom...')).toBeInTheDocument()
-    // "None" may appear in both the trigger (selected) and dropdown content
     expect(screen.getAllByText('None').length).toBeGreaterThanOrEqual(1)
   })
 
-  it('selecting "Custom..." shows the custom input and keeps it visible', async () => {
+  it('selecting "Custom..." shows the custom input', async () => {
     const onFormatChange = vi.fn()
     const user = userEvent.setup()
 
     render(
       <TimestampConfig
         {...defaultProps}
+        timestampSource="FIELD"
         onFormatChange={onFormatChange}
       />
     )
 
-    // Open format dropdown and select Custom
     const formatTrigger = screen.getAllByRole('combobox')[0]
     await user.click(formatTrigger)
     await user.click(screen.getByText('Custom...'))
 
-    // Custom input should appear
     const customInput = screen.getByPlaceholderText('Custom format pattern')
     expect(customInput).toBeInTheDocument()
 
-    // onFormatChange called with '' when switching to custom mode
+    // Restores saved custom format (empty initially)
     expect(onFormatChange).toHaveBeenCalledWith('')
   })
 
@@ -106,24 +116,21 @@ describe('TimestampConfig', () => {
     const onFormatChange = vi.fn()
     const user = userEvent.setup()
 
-    // Start in custom mode (non-known, non-empty format)
     render(
       <TimestampConfig
         {...defaultProps}
+        timestampSource="FIELD"
         timestampFormat="some-custom-format"
         onFormatChange={onFormatChange}
       />
     )
 
-    // Custom input should be visible initially because format is not a known format
     expect(screen.getByPlaceholderText('Custom format pattern')).toBeInTheDocument()
 
-    // Open the format dropdown and select a known format
     const formatTrigger = screen.getAllByRole('combobox')[0]
     await user.click(formatTrigger)
     await user.click(screen.getByText('ISO 8601 (auto)'))
 
-    // Custom input should be gone now
     expect(screen.queryByPlaceholderText('Custom format pattern')).not.toBeInTheDocument()
     expect(onFormatChange).toHaveBeenCalledWith('ISO8601')
   })
@@ -135,16 +142,31 @@ describe('TimestampConfig', () => {
     render(
       <TimestampConfig
         {...defaultProps}
+        timestampSource="FIELD"
         timestampFormat="ISO8601"
         onFormatChange={onFormatChange}
       />
     )
 
-    // Open the format dropdown and select None
     const formatTrigger = screen.getAllByRole('combobox')[0]
     await user.click(formatTrigger)
     await user.click(screen.getByText('None'))
 
     expect(onFormatChange).toHaveBeenCalledWith('')
+  })
+
+  it('calls onSourceChange when toggling source', async () => {
+    const onSourceChange = vi.fn()
+    const user = userEvent.setup()
+
+    render(
+      <TimestampConfig
+        {...defaultProps}
+        onSourceChange={onSourceChange}
+      />
+    )
+
+    await user.click(screen.getByText('Extract from log field'))
+    expect(onSourceChange).toHaveBeenCalledWith('FIELD')
   })
 })

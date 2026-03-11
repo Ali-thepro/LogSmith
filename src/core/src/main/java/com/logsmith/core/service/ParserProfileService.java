@@ -14,6 +14,7 @@ import com.logsmith.core.entity.LogService;
 import com.logsmith.core.entity.ParserProfile;
 import com.logsmith.core.entity.ParserProfileHistory;
 import com.logsmith.core.entity.Tenant;
+import com.logsmith.core.entity.TimestampSource;
 import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.parser.ParsingEngine;
@@ -67,6 +68,10 @@ public class ParserProfileService {
         if (parserProfileRepository.existsByLogService(logService)) {
             throw new ApiException(ErrorCode.PARSER_PROFILE_EXISTS);
         }
+        TimestampSource tsSource = request.getTimestampSource() != null
+                ? request.getTimestampSource() : TimestampSource.INGEST_TIME;
+        validateTimestampSource(tsSource, request.getTimestampField(), request.getTimestampFormat());
+
         ParserProfile profile = ParserProfile.builder()
                 .logService(logService)
                 .name(request.getName())
@@ -75,6 +80,7 @@ public class ParserProfileService {
                 .format(request.getFormat())
                 .timestampField(request.getTimestampField())
                 .timestampFormat(request.getTimestampFormat())
+                .timestampSource(tsSource)
                 .sampleLogs(request.getSampleLogs())
                 .redactionRules(request.getRedactionRules())
                 .build();
@@ -153,6 +159,14 @@ public class ParserProfileService {
         if (request.getTimestampFormat() != null) {
             profile.setTimestampFormat(request.getTimestampFormat());
         }
+        if (request.getTimestampSource() != null) {
+            profile.setTimestampSource(request.getTimestampSource());
+            validateTimestampSource(
+                    request.getTimestampSource(),
+                    request.getTimestampField() != null ? request.getTimestampField() : profile.getTimestampField(),
+                    request.getTimestampFormat() != null ? request.getTimestampFormat() : profile.getTimestampFormat()
+            );
+        }
         if (request.getRedactionRules() != null) {
             profile.setRedactionRules(request.getRedactionRules());
         }
@@ -229,6 +243,8 @@ public class ParserProfileService {
         profile.setFormat(targetHistory.getFormat());
         profile.setTimestampField(targetHistory.getTimestampField());
         profile.setTimestampFormat(targetHistory.getTimestampFormat());
+        profile.setTimestampSource(targetHistory.getTimestampSource() != null
+                ? targetHistory.getTimestampSource() : TimestampSource.INGEST_TIME);
         profile.setSampleLogs(targetHistory.getSampleLogs());
         profile.setRedactionRules(targetHistory.getRedactionRules());
 
@@ -249,7 +265,8 @@ public class ParserProfileService {
         List<ParsedLogPreview> results = engine.parseAll(request.getSampleLines(), request.getParsingRules());
 
         boolean hasRedaction = request.getRedactionRules() != null && !request.getRedactionRules().isBlank();
-        boolean hasTimestamp = request.getTimestampField() != null && !request.getTimestampField().isBlank();
+        TimestampSource tsSource = request.getTimestampSource() != null ? request.getTimestampSource() : TimestampSource.INGEST_TIME;
+        boolean hasTimestamp = tsSource == TimestampSource.FIELD && request.getTimestampField() != null && !request.getTimestampField().isBlank();
 
         List<ParsedLogPreview> enriched = results.stream()
                 .map(preview -> enrichPreview(preview, request, hasRedaction, hasTimestamp))
@@ -309,5 +326,18 @@ public class ParserProfileService {
         return templateRegistry.getTemplate(templateId)
                 .map(ParserTemplateResponse::fromTemplate)
                 .orElseThrow(() -> new ApiException(ErrorCode.TEMPLATE_NOT_FOUND));
+    }
+
+    private void validateTimestampSource(TimestampSource source, String field, String format) {
+        if (source == TimestampSource.FIELD) {
+            if (field == null || field.isBlank()) {
+                throw new ApiException(ErrorCode.VALIDATION_ERROR,
+                        "Timestamp field is required when timestamp source is FIELD");
+            }
+            if (format == null || format.isBlank()) {
+                throw new ApiException(ErrorCode.VALIDATION_ERROR,
+                        "Timestamp format is required when timestamp source is FIELD");
+            }
+        }
     }
 }
