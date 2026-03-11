@@ -64,6 +64,21 @@ export function ParserEditorPage() {
   const [saving, setSaving] = useState(false)
   const [detecting, setDetecting] = useState(false)
 
+  // Snapshot taken after load or successful save - used for dirty detection
+  type Snapshot = {
+    profileName: string
+    format: LogFormat | null
+    parsingRulesJson: string
+    redactionRulesJson: string
+    timestampField: string
+    timestampFormat: string
+    timestampSource: TimestampSource
+    sampleLogsRaw: string
+    multilineEnabled: boolean
+    multilinePattern: string
+  }
+  const savedSnapshot = useRef<Snapshot | null>(null)
+
   // Editor state
   const [profileName, setProfileName] = useState('')
   const [format, setFormat] = useState<LogFormat | null>(null)
@@ -236,15 +251,68 @@ export function ParserEditorPage() {
     }
   }, [serviceId])
 
+  // Store a snapshot of the saved state so we can detect dirty changes
+  const captureSnapshot = useCallback(() => {
+    savedSnapshot.current = {
+      profileName,
+      format,
+      parsingRulesJson,
+      redactionRulesJson,
+      timestampField,
+      timestampFormat,
+      timestampSource,
+      sampleLogsRaw,
+      multilineEnabled,
+      multilinePattern,
+    }
+  }, [profileName, format, parsingRulesJson, redactionRulesJson, timestampField, timestampFormat, timestampSource, sampleLogsRaw, multilineEnabled, multilinePattern])
+
   useEffect(() => {
     loadExisting()
   }, [loadExisting])
 
+  // Capture snapshot once the initial load is done
+  useEffect(() => {
+    if (!loading) {
+      captureSnapshot()
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading])
+
+  const isDirty = (() => {
+    const s = savedSnapshot.current
+    if (!s) return true
+    return (
+      profileName !== s.profileName ||
+      format !== s.format ||
+      parsingRulesJson !== s.parsingRulesJson ||
+      redactionRulesJson !== s.redactionRulesJson ||
+      timestampField !== s.timestampField ||
+      timestampFormat !== s.timestampFormat ||
+      timestampSource !== s.timestampSource ||
+      sampleLogsRaw !== s.sampleLogsRaw ||
+      multilineEnabled !== s.multilineEnabled ||
+      multilinePattern !== s.multilinePattern
+    )
+  })()
+
   const handleFormatChange = (newFormat: LogFormat) => {
     setFormat(newFormat)
-    if (newFormat === 'JSON') setJsonRules({ ...DEFAULT_JSON_RULES })
-    else if (newFormat === 'GROK') setGrokRules({ ...DEFAULT_GROK_RULES })
-    else if (newFormat === 'REGEX') setRegexRules({ ...DEFAULT_REGEX_RULES })
+    if (newFormat === 'JSON') {
+      setJsonRules({ ...DEFAULT_JSON_RULES })
+      setMultilineEnabled(false)
+    } else if (newFormat === 'GROK') {
+      setGrokRules({ ...DEFAULT_GROK_RULES })
+    }
+  }
+
+  const handleMultilinePresetChange = (preset: 'timestamp' | 'syslog' | 'custom') => {
+    setMultilinePreset(preset)
+    if (preset === 'timestamp') {
+      setMultilinePattern('^\\d{4}[-/]\\d{2}[-/]\\d{2}')
+    } else if (preset === 'syslog') {
+      setMultilinePattern('^[A-Z][a-z]{2}\\s+\\d+\\s+\\d{2}:')
+    }
   }
 
   const handleAutoDetect = async () => {
@@ -319,12 +387,26 @@ export function ParserEditorPage() {
 
   const handleSave = async () => {
     if (!serviceId || !format || !currentRules) return
+
+    if (!isDirty) {
+      toast.info('No changes to save')
+      return
+    }
+
+    if (timestampSource === 'FIELD' && preview?.results && preview.results.length > 0) {
+      const hasTimestampErrors = preview.results.some((r) => r.timestamp && !r.timestampValid)
+      if (hasTimestampErrors) {
+        toast.error('Cannot save: one or more log lines have an invalid timestamp. Fix the timestamp field or format before saving.')
+        return
+      }
+    }
+
     setSaving(true)
 
     const sampleLogsPayload = JSON.stringify({
       lines: sampleLines,
-      multiline: false,
-      multilinePattern: null,
+      multiline: multilineEnabled,
+      multilinePattern: multilineEnabled ? multilinePattern : null,
     })
 
     try {
@@ -340,6 +422,7 @@ export function ParserEditorPage() {
           timestampSource,
         })
         toast.success('Parser profile updated')
+        captureSnapshot()
       } else {
         await parserProfileService.createProfile({
           serviceId,
@@ -353,8 +436,8 @@ export function ParserEditorPage() {
           timestampSource,
         })
         toast.success('Parser profile created')
+        captureSnapshot()
       }
-      navigate(`/services/${serviceId}`)
     } catch {
       toast.error('Failed to save parser profile')
     } finally {
@@ -362,7 +445,11 @@ export function ParserEditorPage() {
     }
   }
 
-  const canSave = profileName.trim().length > 0 && format !== null && parsingRulesJson.length > 0
+  const canSave = isDirty
+    && profileName.trim().length > 0
+    && format !== null
+    && parsingRulesJson.length > 0
+    && (timestampSource !== 'FIELD' || (timestampField.trim().length > 0 && timestampFormat.trim().length > 0))
 
   if (loading) {
     return (
