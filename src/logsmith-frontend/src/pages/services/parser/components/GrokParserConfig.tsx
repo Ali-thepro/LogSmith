@@ -1,5 +1,5 @@
-import { useState, useEffect, useId } from 'react'
-import { Loader2, Info, Trash2, ChevronDown, ChevronRight } from 'lucide-react'
+import { useState, useEffect, useId, useRef } from 'react'
+import { Loader2, Trash2 } from 'lucide-react'
 import { Label } from '@/components/ui/label'
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
@@ -13,45 +13,12 @@ import {
 } from '@/components/ui/select'
 import { parserProfileService } from '@/lib/api/services/service.service'
 import type { GrokParsingRules, ParserTemplate, FieldMapping } from '@/types'
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible'
+import { GrokPatternReference } from './GrokPatternReference'
 
 interface GrokParserConfigProps {
   config: GrokParsingRules
   onChange: (config: GrokParsingRules) => void
 }
-
-const PATTERN_REFERENCE = [
-  { category: 'General', patterns: [
-    { name: '%{WORD}', desc: 'Word characters' },
-    { name: '%{NUMBER}', desc: 'Integer or float' },
-    { name: '%{INT}', desc: 'Integer' },
-    { name: '%{GREEDYDATA}', desc: 'Match everything' },
-    { name: '%{DATA}', desc: 'Non-greedy match' },
-    { name: '%{NOTSPACE}', desc: 'Non-space characters' },
-    { name: '%{SPACE}', desc: 'Whitespace' },
-    { name: '%{QS}', desc: 'Quoted string' },
-  ] },
-  { category: 'Networking', patterns: [
-    { name: '%{IP}', desc: 'IPv4 or IPv6 address' },
-    { name: '%{IPV4}', desc: 'IPv4 address' },
-    { name: '%{IPV6}', desc: 'IPv6 address' },
-    { name: '%{HOSTNAME}', desc: 'Hostname' },
-    { name: '%{HOSTPORT}', desc: 'Host:port' },
-    { name: '%{URIPATH}', desc: 'URI path' },
-    { name: '%{URI}', desc: 'Full URI' },
-  ] },
-  { category: 'Dates', patterns: [
-    { name: '%{HTTPDATE}', desc: 'HTTP date format' },
-    { name: '%{TIMESTAMP_ISO8601}', desc: 'ISO 8601 timestamp' },
-    { name: '%{DATESTAMP}', desc: 'Date with timestamp' },
-  ] },
-  { category: 'Logs', patterns: [
-    { name: '%{COMBINEDAPACHELOG}', desc: 'Apache combined log' },
-    { name: '%{COMMONAPACHELOG}', desc: 'Apache common log' },
-    { name: '%{SYSLOGBASE}', desc: 'Syslog base' },
-    { name: '%{LOGLEVEL}', desc: 'Log level' },
-  ] },
-]
 
 interface CustomPatternEntry {
   id: string
@@ -62,8 +29,8 @@ interface CustomPatternEntry {
 export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
   const [templates, setTemplates] = useState<ParserTemplate[]>([])
   const [loadingTemplates, setLoadingTemplates] = useState(true)
-  const [patternRefOpen, setPatternRefOpen] = useState(false)
   const stableId = useId()
+  const patternTextareaRef = useRef<HTMLTextAreaElement>(null)
 
   // Maintain custom patterns as stable array for editing
   const [customPatternEntries, setCustomPatternEntries] = useState<CustomPatternEntry[]>(() =>
@@ -207,45 +174,36 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
       <div className="space-y-2">
         <Label>Grok Pattern</Label>
         <Textarea
+          ref={patternTextareaRef}
           className="font-mono text-sm min-h-[80px] break-all [overflow-wrap:anywhere]"
           placeholder="%{COMBINEDAPACHELOG}"
           value={config.pattern}
           onChange={(e) => onChange({ ...config, pattern: e.target.value })}
         />
-
-        {/* Pattern reference (collapsible) */}
-        <Collapsible open={patternRefOpen} onOpenChange={setPatternRefOpen}>
-          <CollapsibleTrigger asChild>
-            <Button type="button" variant="ghost" size="sm" className="text-xs gap-1">
-              <Info className="h-3 w-3" />
-              {patternRefOpen ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-              Pattern Reference
-            </Button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="rounded-md border p-3 mt-1 space-y-3">
-              <p className="text-xs text-amber-600 dark:text-amber-400 font-medium">
-                Pattern names are CASE-SENSITIVE. Use uppercase names.
-              </p>
-              <p className="text-xs text-muted-foreground">
-                Name fields with: <code className="font-mono">{'%{PATTERN:field_name}'}</code>
-              </p>
-              {PATTERN_REFERENCE.map((category) => (
-                <div key={category.category}>
-                  <p className="text-xs font-semibold mb-1">{category.category}</p>
-                  <div className="grid grid-cols-2 gap-x-4 gap-y-0.5">
-                    {category.patterns.map((p) => (
-                      <p key={p.name} className="text-xs">
-                        <code className="font-mono text-primary">{p.name}</code>
-                        <span className="text-muted-foreground"> - {p.desc}</span>
-                      </p>
-                    ))}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </CollapsibleContent>
-        </Collapsible>
+        <div className="flex items-center gap-2">
+          <GrokPatternReference
+            onInsert={(text) => {
+              const textarea = patternTextareaRef.current
+              if (textarea) {
+                const start = textarea.selectionStart
+                const end = textarea.selectionEnd
+                const before = config.pattern.substring(0, start)
+                const after = config.pattern.substring(end)
+                onChange({ ...config, pattern: before + text + after })
+                requestAnimationFrame(() => {
+                  textarea.focus()
+                  const cursorPos = start + text.length
+                  textarea.setSelectionRange(cursorPos, cursorPos)
+                })
+              } else {
+                onChange({ ...config, pattern: config.pattern + text })
+              }
+            }}
+          />
+          <p className="text-xs text-muted-foreground">
+            Name fields with: <code className="font-mono">{'%{PATTERN:field_name}'}</code>
+          </p>
+        </div>
       </div>
 
       {/* Custom patterns - stable keys for editing */}
