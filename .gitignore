@@ -155,6 +155,8 @@
 # Log files
 **/.data/
 **/data/
+!**/logsmith-frontend/src/pages/services/parser/data/
+!**/logsmith-frontend/src/pages/services/parser/data/**
 **/*.log
 **/logs/
 **/lerna-debug.log*
