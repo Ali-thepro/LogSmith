@@ -62,7 +62,7 @@ describe('ServiceDetailPage', () => {
         await new Promise(() => {})
         return HttpResponse.json({})
       }),
-      http.get('/api/ingestion-keys', async () => {
+      http.get('/api/ingestion-keys/service/:serviceId', async () => {
         await new Promise(() => {})
         return HttpResponse.json([])
       }),
@@ -133,7 +133,7 @@ describe('ServiceDetailPage', () => {
 
   it('shows key prefix when key is null (M1 fix)', async () => {
     server.use(
-      http.get('/api/ingestion-keys', () => {
+      http.get('/api/ingestion-keys/service/:serviceId', () => {
         return HttpResponse.json([
           {
             id: 'ik-null-1',
@@ -159,7 +159,7 @@ describe('ServiceDetailPage', () => {
 
   it('shows curl example with key prefix when key is null', async () => {
     server.use(
-      http.get('/api/ingestion-keys', () => {
+      http.get('/api/ingestion-keys/service/:serviceId', () => {
         return HttpResponse.json([
           {
             id: 'ik-null-2',
@@ -189,7 +189,7 @@ describe('ServiceDetailPage', () => {
 
   it('shows "no ingestion keys" message when empty', async () => {
     server.use(
-      http.get('/api/ingestion-keys', () => {
+      http.get('/api/ingestion-keys/service/:serviceId', () => {
         return HttpResponse.json([])
       }),
     )

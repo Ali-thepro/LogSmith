@@ -72,7 +72,7 @@ describe('useAuth', () => {
     expect(mockLogIn).toHaveBeenCalled()
   })
 
-  it('provides logOut function from PKCE context', () => {
+  it('provides logOut function from PKCE context', async () => {
     const mockLogOut = vi.fn()
     const authContext: IAuthContext = {
       ...defaultAuthContext,
@@ -83,7 +83,7 @@ describe('useAuth', () => {
       wrapper: createWrapper(authContext),
     })
 
-    result.current.logOut()
+    await result.current.logOut()
     expect(mockLogOut).toHaveBeenCalled()
   })
 
