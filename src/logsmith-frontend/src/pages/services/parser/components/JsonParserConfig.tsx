@@ -140,32 +140,20 @@ export function JsonParserConfig({ config, onChange }: JsonParserConfigProps) {
         </Button>
       </div>
 
-      <div className="grid grid-cols-2 gap-4">
-        <div className="space-y-2">
-          <Label>Flatten Depth</Label>
-          <Input
-            type="number"
-            min={0}
-            max={10}
-            value={config.flattenDepth}
-            onChange={(e) => onChange({ ...config, flattenDepth: parseInt(e.target.value) || 0 })}
+      <div className="space-y-2">
+        <Label>Drop Unmapped</Label>
+        <div className="flex items-center gap-2 pt-1">
+          <Switch
+            checked={config.dropUnmapped}
+            onCheckedChange={(checked) => onChange({ ...config, dropUnmapped: checked })}
           />
-          <p className="text-xs text-muted-foreground">
-            How many levels of nesting to flatten (0 = keep structure)
-          </p>
+          <span className="text-sm text-muted-foreground">
+            {config.dropUnmapped ? 'Unlisted fields discarded' : 'Unlisted fields pass through'}
+          </span>
         </div>
-        <div className="space-y-2">
-          <Label>Drop Unmapped</Label>
-          <div className="flex items-center gap-2 pt-1">
-            <Switch
-              checked={config.dropUnmapped}
-              onCheckedChange={(checked) => onChange({ ...config, dropUnmapped: checked })}
-            />
-            <span className="text-sm text-muted-foreground">
-              {config.dropUnmapped ? 'Unlisted fields discarded' : 'Unlisted fields pass through'}
-            </span>
-          </div>
-        </div>
+        <p className="text-xs text-muted-foreground">
+          Nested JSON is automatically flattened to dot-notation paths (e.g. user.name).
+        </p>
       </div>
     </div>
   )
