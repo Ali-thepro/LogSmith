@@ -117,24 +117,24 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
 
   const handleInsertPattern = (text: string) => {
     const textarea = patternTextareaRef.current
-        if (textarea) {
-          const start = textarea.selectionStart
-          const end = textarea.selectionEnd
+    if (textarea) {
+      const start = textarea.selectionStart
+      const end = textarea.selectionEnd
 
-          const before = config.pattern.substring(0, start)
-          const after = config.pattern.substring(end)
-          const newPattern = before + text + after
-          const cursorPos = start + text.length
+      const before = config.pattern.substring(0, start)
+      const after = config.pattern.substring(end)
+      const newPattern = before + text + after
+      const cursorPos = start + text.length
 
-          onChange({ ...config, pattern: newPattern })
+      onChange({ ...config, pattern: newPattern })
 
-          setTimeout(() => {
-            textarea.focus()
-            textarea.setSelectionRange(cursorPos, cursorPos)
-          }, 0)
-        } else {
-          onChange({ ...config, pattern: config.pattern + text })
-        }
+      setTimeout(() => {
+        textarea.focus()
+        textarea.setSelectionRange(cursorPos, cursorPos)
+      }, 0)
+    } else {
+      onChange({ ...config, pattern: config.pattern + text })
+    }
   }
 
   const updateCustomPatternEntry = (id: string, updates: Partial<CustomPatternEntry>) => {
