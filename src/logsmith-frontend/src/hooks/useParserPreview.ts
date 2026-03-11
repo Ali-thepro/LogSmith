@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react'
-import { toast } from 'sonner'
 import { useDebounce } from './useDebounce'
 import { parserProfileService } from '@/lib/api/services/service.service'
 import type { LogFormat, TimestampSource, PreviewParserProfileResponse } from '@/types'
@@ -83,7 +82,6 @@ export function useParserPreview(config: UseParserPreviewConfig): UseParserPrevi
         }
       }
       setError(message)
-      toast.error(message)
     } finally {
       setLoading(false)
     }

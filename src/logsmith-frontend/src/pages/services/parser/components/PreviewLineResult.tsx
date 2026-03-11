@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
 import type { ParsedLogPreview } from '@/types'
 
-function formatGrokError(error: string): string {
+export function formatGrokError(error: string): string {
   if (error.includes('Illegal repetition') || error.includes('PatternSyntaxException')) {
     const match = error.match(/Illegal repetition near index (\d+)/)
     if (match) {

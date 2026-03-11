@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect, useCallback } from 'react'
 import { Loader2, CheckCircle2, XCircle, ChevronsDownUp, ChevronsUpDown, AlertTriangle } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { PreviewLineResult } from './PreviewLineResult'
+import { PreviewLineResult, formatGrokError } from './PreviewLineResult'
 import type { PreviewParserProfileResponse } from '@/types'
 
 interface PreviewPanelProps {
@@ -73,7 +73,7 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
             <span className="text-sm font-medium text-destructive">Preview Error</span>
           </div>
           <pre className="text-xs font-mono text-destructive/80 overflow-y-auto max-h-32 whitespace-pre-wrap break-all">
-            {error}
+            {formatGrokError(error)}
           </pre>
         </div>
       </div>
@@ -111,11 +111,6 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
         {loading && (
           <Loader2 className="h-3.5 w-3.5 animate-spin text-muted-foreground" />
         )}
-        {error && (
-          <AlertTriangle
-            className="h-3.5 w-3.5 text-destructive shrink-0"
-          />
-        )}
         <div className="ml-auto flex items-center gap-2">
           <span className="text-xs text-muted-foreground">
             {results.length} {results.length === 1 ? 'line' : 'lines'}
@@ -135,6 +130,19 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
           </Button>
         </div>
       </div>
+
+      {/* Error banner — shown when stale results are visible but the latest preview failed */}
+      {error && (
+        <div className="mx-3 mt-3 rounded-md border border-destructive/50 bg-destructive/5 p-3">
+          <div className="flex items-center gap-2 mb-1">
+            <AlertTriangle className="h-3.5 w-3.5 text-destructive shrink-0" />
+            <span className="text-xs font-medium text-destructive">Preview failed  showing last results</span>
+          </div>
+          <p className="text-xs font-mono text-destructive/80 break-words whitespace-pre-wrap">
+            {formatGrokError(error)}
+          </p>
+        </div>
+      )}
 
       {/* Results list */}
       <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden">

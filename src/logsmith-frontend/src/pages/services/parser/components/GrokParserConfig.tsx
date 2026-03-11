@@ -248,7 +248,7 @@ export function GrokParserConfig({ config, onChange }: GrokParserConfigProps) {
         <Label>Field Mappings</Label>
         {config.fieldMappings.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            Run preview to auto-populate fields from pattern named groups.
+            Run preview to rename or drop fields.
           </p>
         ) : (
           <div className="space-y-2">
