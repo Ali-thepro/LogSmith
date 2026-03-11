@@ -12,8 +12,8 @@ import java.util.regex.Pattern;
  * {@code %{PATTERN:name}} tokens. Users write patterns with plain text (brackets,
  * dashes, etc.) and this preprocessor handles the regex escaping automatically.
  *
- * <p>Supports the "star trick" - patterns ending with {@code %{GREEDYDATA:...}} or
- * {@code .*} will match anything after the last token, allowing incremental pattern building.
+ * <p>To match remaining text after the last token, use {@code %{GREEDYDATA:field}} or
+ * {@code %{DATA:field}}.
  */
 public final class GrokPatternPreprocessor {
 

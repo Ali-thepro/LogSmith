@@ -163,21 +163,9 @@ class GrokPatternPreprocessorTest {
             assertThat(GrokPatternPreprocessor.preprocess(input)).isEqualTo(input);
         }
 
-        @Test
-        @DisplayName("star trick: partial pattern with .* suffix should work")
-        void shouldSupportStarTrick() {
-            // Users can build patterns incrementally using .* at the end
-            String input = "%{TIMESTAMP_ISO8601:timestamp} %{LOGLEVEL:level} .*";
-            String result = GrokPatternPreprocessor.preprocess(input);
-
-            // The .* is literal text and gets escaped to \.\*
-            // But in practice, users would use %{GREEDYDATA:rest} instead
-            assertThat(result).isEqualTo(
-                    "%{TIMESTAMP_ISO8601:timestamp}\\s+%{LOGLEVEL:level}\\s+\\.\\*");
-        }
 
         @Test
-        @DisplayName("star trick: pattern ending with GREEDYDATA matches remaining")
+        @DisplayName("GREEDYDATA matches all remaining text after last token")
         void shouldSupportGreedyDataStarTrick() {
             // Recommended approach: use GREEDYDATA to match everything after known tokens
             String input = "%{TIMESTAMP_ISO8601:timestamp} %{GREEDYDATA:rest}";
