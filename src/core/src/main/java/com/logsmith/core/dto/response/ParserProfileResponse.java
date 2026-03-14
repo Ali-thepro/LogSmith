@@ -2,6 +2,7 @@ package com.logsmith.core.dto.response;
 
 import com.logsmith.core.entity.LogFormat;
 import com.logsmith.core.entity.ParserProfile;
+import com.logsmith.core.entity.TimestampSource;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -24,8 +25,9 @@ public class ParserProfileResponse {
     private LogFormat format;
     private String timestampField;
     private String timestampFormat;
+    private TimestampSource timestampSource;
     private String sampleLogs;
-    private String formatDetails;
+    private String redactionRules;
     private Integer version;
     private Instant createdAt;
     private Instant updatedAt;
@@ -40,8 +42,9 @@ public class ParserProfileResponse {
                 .format(profile.getFormat())
                 .timestampField(profile.getTimestampField())
                 .timestampFormat(profile.getTimestampFormat())
+                .timestampSource(profile.getTimestampSource())
                 .sampleLogs(profile.getSampleLogs())
-                .formatDetails(profile.getFormatDetails())
+                .redactionRules(profile.getRedactionRules())
                 .version(profile.getVersion())
                 .createdAt(profile.getCreatedAt())
                 .updatedAt(profile.getUpdatedAt())

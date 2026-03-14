@@ -84,7 +84,7 @@ class IngestionKeyServiceTest extends BaseUnitTest {
             assertThat(response.getKey()).startsWith("lsk_");
             assertThat(response.getKey()).hasSize(68);
             assertThat(response.getKeyPrefix()).isEqualTo(response.getKey().substring(0, 8));
-            assertThat(response.getLogServiceId()).isEqualTo(logService.getId());
+            assertThat(response.getServiceId()).isEqualTo(logService.getId());
             verify(ingestionKeyRepository).save(any(IngestionKey.class));
         }
 
@@ -204,31 +204,33 @@ class IngestionKeyServiceTest extends BaseUnitTest {
     class GetKeysForCurrentTenantTests {
 
         @Test
-        @DisplayName("should return key list with null key field for each entry")
+        @DisplayName("should return key list with null key field for each entry when filtered by service")
         void getKeysForCurrentTenant_Success() {
             // Given
             IngestionKey key = TestDataFactory.createIngestionKey(tenant, logService);
 
-            when(ingestionKeyRepository.findByTenant(tenant)).thenReturn(List.of(key));
+            when(ingestionKeyRepository.findByTenantAndLogServiceId(tenant, logService.getId()))
+                    .thenReturn(List.of(key));
 
             // When
-            List<IngestionKeyResponse> result = ingestionKeyService.getKeysForCurrentTenant();
+            List<IngestionKeyResponse> result = ingestionKeyService.getKeysForCurrentTenant(logService.getId());
 
             // Then
             assertThat(result).hasSize(1);
             assertThat(result.get(0).getKey()).isNull();
             assertThat(result.get(0).getKeyPrefix()).isEqualTo(key.getKeyPrefix());
-            assertThat(result.get(0).getLogServiceId()).isEqualTo(logService.getId());
+            assertThat(result.get(0).getServiceId()).isEqualTo(logService.getId());
         }
 
         @Test
-        @DisplayName("should return empty list when tenant has no keys")
+        @DisplayName("should return empty list when service has no keys")
         void getKeysForCurrentTenant_Empty() {
             // Given
-            when(ingestionKeyRepository.findByTenant(tenant)).thenReturn(List.of());
+            when(ingestionKeyRepository.findByTenantAndLogServiceId(tenant, logService.getId()))
+                    .thenReturn(List.of());
 
             // When
-            List<IngestionKeyResponse> result = ingestionKeyService.getKeysForCurrentTenant();
+            List<IngestionKeyResponse> result = ingestionKeyService.getKeysForCurrentTenant(logService.getId());
 
             // Then
             assertThat(result).isEmpty();

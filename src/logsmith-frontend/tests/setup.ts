@@ -3,6 +3,21 @@ import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll, vi } from 'vitest'
 import { server } from './mocks/server'
 
+// Polyfill pointer capture methods for jsdom (used by Radix UI Select)
+if (!Element.prototype.hasPointerCapture) {
+  Element.prototype.hasPointerCapture = () => false
+}
+if (!Element.prototype.setPointerCapture) {
+  Element.prototype.setPointerCapture = () => {}
+}
+if (!Element.prototype.releasePointerCapture) {
+  Element.prototype.releasePointerCapture = () => {}
+}
+// Polyfill scrollIntoView for jsdom (used by Radix UI Select)
+if (!Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {}
+}
+
 // Mock ResizeObserver for jsdom (used by @tanstack/react-virtual and cmdk)
 class ResizeObserverMock {
   observe() {}

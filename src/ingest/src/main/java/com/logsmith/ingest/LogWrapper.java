@@ -1,16 +1,19 @@
 package com.logsmith.ingest;
 
+import java.time.Instant;
 import java.util.UUID;
 
 /**
  * Wrapper sent to Kafka from the ingest service.
- * Now includes tenantId so downstream consumers (e.g. coldwriter) can partition by tenant.
+ * Includes tenantId so downstream consumers can partition by tenant,
+ * and ingestedAt to stamp when LogSmith received the log.
  */
 public class LogWrapper {
     private UUID tenantId;
     private UUID serviceId;
     private UUID parserProfileId;
     private Object payload;
+    private String ingestedAt;
 
     public LogWrapper() {
     }
@@ -20,6 +23,7 @@ public class LogWrapper {
         this.serviceId = serviceId;
         this.parserProfileId = parserProfileId;
         this.payload = payload;
+        this.ingestedAt = Instant.now().toString();
     }
 
     public UUID getTenantId() {
@@ -38,6 +42,10 @@ public class LogWrapper {
         return payload;
     }
 
+    public String getIngestedAt() {
+        return ingestedAt;
+    }
+
     public void setTenantId(UUID tenantId) {
         this.tenantId = tenantId;
     }
@@ -52,5 +60,9 @@ public class LogWrapper {
 
     public void setPayload(Object payload) {
         this.payload = payload;
+    }
+
+    public void setIngestedAt(String ingestedAt) {
+        this.ingestedAt = ingestedAt;
     }
 }

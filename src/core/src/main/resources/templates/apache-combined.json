@@ -1,0 +1,30 @@
+{
+  "id": "apache-combined",
+  "name": "Apache Combined Access Log",
+  "category": "WEB_SERVER",
+  "parserType": "GROK",
+  "pattern": "%{COMBINEDAPACHELOG}",
+  "sampleLogs": [
+    "127.0.0.1 - frank [10/Oct/2000:13:55:36 -0700] \"GET /apache_pb.gif HTTP/1.0\" 200 2326 \"http://www.example.com/start.html\" \"Mozilla/4.08\"",
+    "192.168.1.1 - - [10/Oct/2000:13:56:00 -0700] \"POST /submit HTTP/1.1\" 301 512 \"-\" \"curl/7.68.0\""
+  ],
+  "expectedFields": {
+    "clientip": { "type": "ip", "sample": "127.0.0.1", "description": "Client IP address" },
+    "ident": { "type": "keyword", "sample": "-", "description": "Remote identity" },
+    "auth": { "type": "keyword", "sample": "frank", "description": "Auth user" },
+    "timestamp": { "type": "date", "sample": "10/Oct/2000:13:55:36 -0700", "description": "Request timestamp" },
+    "verb": { "type": "keyword", "sample": "GET", "description": "HTTP method" },
+    "request": { "type": "text", "sample": "/apache_pb.gif", "description": "Request path" },
+    "httpversion": { "type": "keyword", "sample": "1.0", "description": "HTTP version" },
+    "response": { "type": "integer", "sample": "200", "description": "Response status code" },
+    "bytes": { "type": "long", "sample": "2326", "description": "Response size in bytes" },
+    "referrer": { "type": "text", "sample": "http://www.example.com/start.html", "description": "Referrer URL" },
+    "agent": { "type": "text", "sample": "Mozilla/4.08", "description": "User agent string" }
+  },
+  "suggestedTimestampField": "timestamp",
+  "suggestedTimestampFormat": "dd/MMM/yyyy:HH:mm:ss Z",
+  "detectionPatterns": [
+    "^\\S+ \\S+ \\S+ \\[\\d{2}/\\w{3}/\\d{4}:\\d{2}:\\d{2}:\\d{2} [+\\-]\\d{4}\\] \"\\w+ \\S+ HTTP/",
+    "apache"
+  ]
+}

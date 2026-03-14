@@ -1,9 +1,14 @@
 package com.logsmith.core.controller;
 
 import com.logsmith.core.dto.request.CreateParserProfileRequest;
+import com.logsmith.core.dto.request.DetectFormatRequest;
+import com.logsmith.core.dto.request.PreviewParserProfileRequest;
 import com.logsmith.core.dto.request.UpdateParserProfileRequest;
+import com.logsmith.core.dto.response.DetectionResultResponse;
 import com.logsmith.core.dto.response.ParserProfileHistoryResponse;
 import com.logsmith.core.dto.response.ParserProfileResponse;
+import com.logsmith.core.dto.response.ParserTemplateResponse;
+import com.logsmith.core.dto.response.PreviewParserProfileResponse;
 import com.logsmith.core.service.ParserProfileService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -83,5 +88,39 @@ public class ParserProfileController {
         log.info("Deleting parser profile: {}", id);
         parserProfileService.deleteProfile(id);
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/preview")
+    @PreAuthorize("@auth.hasPermission('parser:read')")
+    public ResponseEntity<PreviewParserProfileResponse> previewProfile(
+            @Valid @RequestBody PreviewParserProfileRequest request) {
+        log.debug("Previewing parser profile with format: {}", request.getFormat());
+        PreviewParserProfileResponse response = parserProfileService.previewProfile(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/detect")
+    @PreAuthorize("@auth.hasPermission('parser:read')")
+    public ResponseEntity<DetectionResultResponse> detectFormat(
+            @Valid @RequestBody DetectFormatRequest request) {
+        log.debug("Detecting format from {} sample lines", request.getSampleLines().size());
+        DetectionResultResponse response = parserProfileService.detectFormat(request);
+        return ResponseEntity.ok(response);
+    }
+
+    @GetMapping("/templates")
+    @PreAuthorize("@auth.hasPermission('parser:read')")
+    public ResponseEntity<List<ParserTemplateResponse>> getTemplates() {
+        log.debug("Getting all parser templates");
+        List<ParserTemplateResponse> templates = parserProfileService.getTemplates();
+        return ResponseEntity.ok(templates);
+    }
+
+    @GetMapping("/templates/{templateId}")
+    @PreAuthorize("@auth.hasPermission('parser:read')")
+    public ResponseEntity<ParserTemplateResponse> getTemplateById(@PathVariable String templateId) {
+        log.debug("Getting parser template: {}", templateId);
+        ParserTemplateResponse template = parserProfileService.getTemplateById(templateId);
+        return ResponseEntity.ok(template);
     }
 }

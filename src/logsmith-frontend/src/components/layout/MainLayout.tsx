@@ -17,9 +17,9 @@ export function MainLayout({ children }: MainLayoutProps) {
     <SidebarProvider>
       <CommandPaletteProvider>
         <AppSidebar />
-        <SidebarInset>
+        <SidebarInset className="min-w-0 overflow-hidden">
           <Header />
-          <main className="flex-1 p-6">{children}</main>
+          <main className="flex-1 overflow-hidden p-6">{children}</main>
         </SidebarInset>
         <CommandPalette />
       </CommandPaletteProvider>

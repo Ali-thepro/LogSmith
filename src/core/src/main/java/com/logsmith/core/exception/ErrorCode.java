@@ -22,6 +22,8 @@ public enum ErrorCode {
     PARSER_PROFILE_NOT_FOUND(HttpStatus.NOT_FOUND, "Parser profile not found"),
     PARSER_PROFILE_EXISTS(HttpStatus.CONFLICT, "Parser profile for this Log Service already exists"),
     PARSER_PROFILE_VERSION_NOT_FOUND(HttpStatus.NOT_FOUND, "Parser profile version not found"),
+    TEMPLATE_NOT_FOUND(HttpStatus.NOT_FOUND, "Parser template not found"),
+    INVALID_PARSER_CONFIG(HttpStatus.BAD_REQUEST, "Invalid parser configuration"),
     INGESTION_KEY_NOT_FOUND(HttpStatus.NOT_FOUND, "Ingestion key not found"),
     SERVICE_NOT_FOUND(HttpStatus.NOT_FOUND, "Service not found"),
     SERVICE_EXISTS(HttpStatus.CONFLICT, "Service with this name already exists"),

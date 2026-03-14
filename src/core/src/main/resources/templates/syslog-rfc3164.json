@@ -1,0 +1,23 @@
+{
+  "id": "syslog-rfc3164",
+  "name": "Syslog RFC 3164",
+  "category": "SYSTEM",
+  "parserType": "GROK",
+  "pattern": "%{DATA}%{SYSLOGTIMESTAMP:timestamp} %{SYSLOGHOST:hostname} %{DATA:program}: %{GREEDYDATA:message}",
+  "sampleLogs": [
+    "Jan 15 10:30:00 web-server-01 sshd[12345]: Accepted publickey for root from 10.0.0.1 port 22 ssh2",
+    "<34>Oct 15 22:14:15 my-host-01 sudo: frank : TTY=pts/2 ; PWD=/home/frank ; USER=root ; COMMAND=/usr/bin/apt-get update",
+    "Jan 15 10:30:02 app-server-01 cron[5678]: (root) CMD (/usr/local/bin/backup.sh)"
+  ],
+  "expectedFields": {
+    "timestamp": { "type": "date", "sample": "Jan 15 10:30:00", "description": "Syslog timestamp" },
+    "hostname": { "type": "keyword", "sample": "web-server-01", "description": "Log source host" },
+    "program": { "type": "keyword", "sample": "sshd[12345]", "description": "Program name (may include [pid])" },
+    "message": { "type": "text", "sample": "Accepted publickey for root from 10.0.0.1 port 22 ssh2", "description": "Log message" }
+  },
+  "suggestedTimestampField": "timestamp",
+  "suggestedTimestampFormat": "MMM dd HH:mm:ss",
+  "detectionPatterns": [
+    "^(<\\d+>)?\\w{3}\\s+[\\d ]{2}\\s+\\d{2}:\\d{2}:\\d{2}\\s+\\S+\\s+\\S+"
+  ]
+}

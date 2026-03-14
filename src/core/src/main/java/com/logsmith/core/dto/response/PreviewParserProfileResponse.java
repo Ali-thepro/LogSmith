@@ -5,6 +5,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.util.ArrayList;
 import java.util.List;
 
 @Data
@@ -13,18 +14,27 @@ import java.util.List;
 @NoArgsConstructor
 public class PreviewParserProfileResponse {
 
-    private boolean success;
-
     private List<ParsedLogPreview> results;
-
     private List<String> errors;
+    private int successCount;
+    private int failureCount;
 
-    public static PreviewParserProfileResponse fromResults(List<ParsedLogPreview> results, List<String> errors) {
+    public static PreviewParserProfileResponse fromResults(List<ParsedLogPreview> results) {
+        List<String> errors = new ArrayList<>();
+        int failures = 0;
+
+        for (ParsedLogPreview result : results) {
+            if (result.getError() != null) {
+                errors.add("Line " + result.getLineNumber() + ": " + result.getError());
+                failures++;
+            }
+        }
+
         return PreviewParserProfileResponse.builder()
-                .success(errors.isEmpty())
                 .results(results)
                 .errors(errors)
+                .successCount(results.size() - failures)
+                .failureCount(failures)
                 .build();
     }
 }
-

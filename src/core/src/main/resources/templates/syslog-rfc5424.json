@@ -1,0 +1,27 @@
+{
+  "id": "syslog-rfc5424",
+  "name": "Syslog RFC 5424",
+  "category": "SYSTEM",
+  "parserType": "GROK",
+  "pattern": "<%{NONNEGINT:priority}>%{NONNEGINT:syslog_version} %{TIMESTAMP_ISO8601:timestamp} %{NOTSPACE:hostname} %{NOTSPACE:app_name} %{NOTSPACE:proc_id} %{NOTSPACE:msg_id} %{GREEDYDATA:message}",
+  "sampleLogs": [
+    "<165>1 2024-01-15T10:30:00.000Z my-host-01.example.com myapp 1234 ID47 - Application started successfully",
+    "<134>1 2024-01-15T10:30:01.000Z db-server-02 postgres 5678 BM270 - checkpoint starting: time",
+    "<165>1 2023-10-15T22:14:15.003Z my-host-01.example.com app-name 1234 ID47 [exampleSDID@32473 iut=\"3\"] User logged in successfully."
+  ],
+  "expectedFields": {
+    "priority": { "type": "integer", "sample": "165", "description": "Syslog priority" },
+    "syslog_version": { "type": "integer", "sample": "1", "description": "Syslog version" },
+    "timestamp": { "type": "date", "sample": "2024-01-15T10:30:00.000Z", "description": "Event timestamp" },
+    "hostname": { "type": "keyword", "sample": "my-host-01.example.com", "description": "Source hostname" },
+    "app_name": { "type": "keyword", "sample": "myapp", "description": "Application name" },
+    "proc_id": { "type": "keyword", "sample": "1234", "description": "Process ID" },
+    "msg_id": { "type": "keyword", "sample": "ID47", "description": "Message ID" },
+    "message": { "type": "text", "sample": "- Application started successfully", "description": "Log message (may include structured data)" }
+  },
+  "suggestedTimestampField": "timestamp",
+  "suggestedTimestampFormat": "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
+  "detectionPatterns": [
+    "^<\\d+>\\d+ \\d{4}-\\d{2}-\\d{2}T"
+  ]
+}

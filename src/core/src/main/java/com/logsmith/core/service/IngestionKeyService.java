@@ -46,7 +46,7 @@ public class IngestionKeyService {
     public IngestionKeyResponse createIngestionKey(IngestionKeyRequest request) {
         Tenant tenant = tenantService.getCurrentTenantEntity();
 
-        LogService logService = logServiceRepository.findById(request.getLogServiceId())
+        LogService logService = logServiceRepository.findById(request.getServiceId())
                 .orElseThrow(() -> new ApiException(ErrorCode.SERVICE_NOT_FOUND));
         if (!logService.getTenant().getId().equals(tenant.getId())) {
             throw new ApiException(ErrorCode.SERVICE_NOT_FOUND);
@@ -71,7 +71,8 @@ public class IngestionKeyService {
                 .name(key.getName())
                 .key(plainKey)
                 .keyPrefix(keyPrefix)
-                .logServiceId(logService.getId())
+                .serviceId(logService.getId())
+                .createdAt(key.getCreatedAt())
                 .build();
     }
 
@@ -94,15 +95,19 @@ public class IngestionKeyService {
     }
 
     @Transactional(readOnly = true)
-    public List<IngestionKeyResponse> getKeysForCurrentTenant() {
+    public List<IngestionKeyResponse> getKeysForCurrentTenant(UUID serviceId) {
         Tenant tenant = tenantService.getCurrentTenantEntity();
-        return ingestionKeyRepository.findByTenant(tenant).stream()
+        List<IngestionKey> keys = (serviceId != null)
+                ? ingestionKeyRepository.findByTenantAndLogServiceId(tenant, serviceId)
+                : ingestionKeyRepository.findByTenant(tenant);
+        return keys.stream()
                 .map(k -> IngestionKeyResponse.builder()
                         .id(k.getId())
                         .name(k.getName())
                         .key(null)
                         .keyPrefix(k.getKeyPrefix())
-                        .logServiceId(k.getLogService().getId())
+                        .serviceId(k.getLogService().getId())
+                        .createdAt(k.getCreatedAt())
                         .build())
                 .toList();
     }

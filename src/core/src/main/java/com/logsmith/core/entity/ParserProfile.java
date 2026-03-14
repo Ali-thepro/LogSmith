@@ -44,17 +44,22 @@ public class ParserProfile extends BaseEntity {
     private String sampleLogs;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "format_details", columnDefinition = "jsonb")
-    private String formatDetails;
+    @Column(name = "redaction_rules", columnDefinition = "jsonb")
+    private String redactionRules;
 
     @Column(nullable = false)
     @Builder.Default
     private Integer version = 1;
 
-    @Column(name = "timestamp_field", nullable = false)
+    @Column(name = "timestamp_field")
     private String timestampField;
 
-    @Column(name = "timestamp_format", nullable = false)
+    @Column(name = "timestamp_format")
     private String timestampFormat;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "timestamp_source", nullable = false)
+    @Builder.Default
+    private TimestampSource timestampSource = TimestampSource.INGEST_TIME;
 
 }

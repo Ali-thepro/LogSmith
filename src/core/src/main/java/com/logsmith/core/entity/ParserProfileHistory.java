@@ -55,13 +55,17 @@ public class ParserProfileHistory extends BaseEntity {
     @Column(name = "timestamp_format")
     private String timestampFormat;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "timestamp_source")
+    private TimestampSource timestampSource;
+
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "sample_logs", columnDefinition = "jsonb")
     private String sampleLogs;
 
     @JdbcTypeCode(SqlTypes.JSON)
-    @Column(name = "format_details", columnDefinition = "jsonb")
-    private String formatDetails;
+    @Column(name = "redaction_rules", columnDefinition = "jsonb")
+    private String redactionRules;
 
     @Column(name = "changed_by")
     private String changedBy;
@@ -76,8 +80,9 @@ public class ParserProfileHistory extends BaseEntity {
                 .format(profile.getFormat())
                 .timestampField(profile.getTimestampField())
                 .timestampFormat(profile.getTimestampFormat())
+                .timestampSource(profile.getTimestampSource())
                 .sampleLogs(profile.getSampleLogs())
-                .formatDetails(profile.getFormatDetails())
+                .redactionRules(profile.getRedactionRules())
                 .changedBy(changedBy)
                 .build();
     }

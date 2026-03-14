@@ -3,21 +3,25 @@ package com.logsmith.core.service;
 import com.logsmith.core.dto.request.CreateServiceRequest;
 import com.logsmith.core.dto.request.UpdateServiceRequest;
 import com.logsmith.core.dto.response.ServiceResponse;
-import com.logsmith.core.dto.response.TenantResponse;
 import com.logsmith.core.entity.LogService;
+import com.logsmith.core.entity.ParserProfile;
 import com.logsmith.core.entity.Tenant;
 import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
+import com.logsmith.core.repository.IngestionKeyRepository;
 import com.logsmith.core.repository.LogServiceRepository;
+import com.logsmith.core.repository.ParserProfileRepository;
 import com.logsmith.core.repository.TenantRepository;
-import com.logsmith.core.security.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -27,6 +31,8 @@ public class LogServiceService {
     private final LogServiceRepository logServiceRepository;
     private final TenantRepository tenantRepository;
     private final TenantService tenantService;
+    private final ParserProfileRepository parserProfileRepository;
+    private final IngestionKeyRepository ingestionKeyRepository;
 
     @Transactional
     public ServiceResponse createService(CreateServiceRequest request) {
@@ -45,15 +51,35 @@ public class LogServiceService {
         logService = logServiceRepository.save(logService);
         log.info("Created log service: {} for tenant: {}", logService.getId(), tenant.getId());
 
-        return ServiceResponse.fromEntity(logService);
+        return ServiceResponse.fromEntity(logService, null, 0);
     }
 
     @Transactional(readOnly = true)
     public List<ServiceResponse> getServices() {
         Tenant tenant = tenantService.getCurrentTenantEntity();
+        List<LogService> services = logServiceRepository.findByTenant(tenant);
+        if (services.isEmpty()) {
+            return List.of();
+        }
 
-        return logServiceRepository.findByTenant(tenant).stream()
-                .map(ServiceResponse::fromEntity)
+        Map<UUID, UUID> profileIdByServiceId = parserProfileRepository.findByLogServiceIn(services)
+                .stream()
+                .collect(Collectors.toMap(
+                        p -> p.getLogService().getId(),
+                        ParserProfile::getId,
+                        (a, b) -> a
+                ));
+
+        Map<UUID, Integer> keyCountByServiceId = new HashMap<>();
+        for (Object[] row : ingestionKeyRepository.countByTenantGroupedByServiceId(tenant)) {
+            keyCountByServiceId.put((UUID) row[0], ((Long) row[1]).intValue());
+        }
+
+        return services.stream()
+                .map(svc -> ServiceResponse.fromEntity(
+                        svc,
+                        profileIdByServiceId.get(svc.getId()),
+                        keyCountByServiceId.getOrDefault(svc.getId(), 0)))
                 .toList();
     }
 
@@ -64,7 +90,7 @@ public class LogServiceService {
         LogService logService = logServiceRepository.findByIdAndTenant(serviceId, tenant)
                 .orElseThrow(() -> new ApiException(ErrorCode.SERVICE_NOT_FOUND));
 
-        return ServiceResponse.fromEntity(logService);
+        return toResponseWithRelations(logService);
     }
 
     @Transactional
@@ -88,7 +114,7 @@ public class LogServiceService {
         logService = logServiceRepository.save(logService);
         log.info("Updated log service: {}", serviceId);
 
-        return ServiceResponse.fromEntity(logService);
+        return toResponseWithRelations(logService);
     }
 
     @Transactional
@@ -100,5 +126,18 @@ public class LogServiceService {
 
         logServiceRepository.delete(logService);
         log.info("Deleted log service: {}", serviceId);
+    }
+
+    private ServiceResponse toResponseWithRelations(LogService logService) {
+        UUID parserProfileId = parserProfileRepository.findByLogService(logService)
+                .stream()
+                .findFirst()
+                .map(ParserProfile::getId)
+                .orElse(null);
+
+        int keyCount = ingestionKeyRepository.findByTenantAndLogServiceId(
+                logService.getTenant(), logService.getId()).size();
+
+        return ServiceResponse.fromEntity(logService, parserProfileId, keyCount);
     }
 }

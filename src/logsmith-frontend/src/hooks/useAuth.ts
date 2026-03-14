@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useAuthContext, type IAuthContext } from 'react-oauth2-code-pkce'
-import { useAppDispatch, useAppSelector } from '@/store'
+import { persistor, useAppDispatch, useAppSelector } from '@/store'
 import { fetchCurrentUser, clearUser } from '@/store/slices/userSlice'
 import { fetchUserTenants, clearTenants } from '@/store/slices/tenantSlice'
 import type { User, TokenData } from '@/types'
@@ -41,9 +41,18 @@ export function useAuth(): UseAuthReturn {
     }
   }, [isAuthenticated, tenantStatus, dispatch])
 
-  const handleLogOut = () => {
+  const handleLogOut = async () => {
+    // Stop the persistor from listening to further actions
+    persistor.pause()
+
+    // Clear Redux memory
     dispatch(clearUser())
     dispatch(clearTenants())
+
+    // Ensure the disk is wiped before we leave the page
+    await persistor.purge()
+
+    // Trigger the OAuth/PKCE logout redirect
     logOut()
   }
 

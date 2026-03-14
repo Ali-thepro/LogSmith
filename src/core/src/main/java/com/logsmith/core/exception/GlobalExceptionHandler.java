@@ -1,6 +1,7 @@
 package com.logsmith.core.exception;
 
 import com.logsmith.core.dto.response.ErrorResponse;
+import com.logsmith.core.parser.ParsingException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
@@ -91,6 +92,21 @@ public class GlobalExceptionHandler {
                 .build();
 
         return ResponseEntity.status(403).body(response);
+    }
+
+    @ExceptionHandler(ParsingException.class)
+    public ResponseEntity<ErrorResponse> handleParsingException(ParsingException ex, HttpServletRequest request) {
+        log.warn("Parsing error: {}", ex.getMessage());
+
+        ErrorResponse response = ErrorResponse.builder()
+                .timestamp(Instant.now())
+                .status(400)
+                .code("PARSING_ERROR")
+                .message(ex.getMessage())
+                .path(request.getRequestURI())
+                .build();
+
+        return ResponseEntity.badRequest().body(response);
     }
 
     @ExceptionHandler(Exception.class)
