@@ -375,6 +375,53 @@ export const handlers = [
     return new HttpResponse(null, { status: 204 })
   }),
 
+  // Get member roles
+  http.get('/api/tenants/:tenantId/members/:userId/roles', () => {
+    return HttpResponse.json({
+      userId: 'user-123',
+      roles: [{ id: 'role-1', name: 'ADMIN', description: 'Administrator', isSystem: true, isImmutable: true, permissions: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }],
+      effectivePermissions: [],
+    })
+  }),
+
+  // Assign role
+  http.post('/api/tenants/:tenantId/members/:userId/roles', () => {
+    return new HttpResponse(null, { status: 201 })
+  }),
+
+  // Remove role
+  http.delete('/api/tenants/:tenantId/members/:userId/roles/:roleId', () => {
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // Get all permissions
+  http.get('/api/roles/permissions', () => {
+    return HttpResponse.json([])
+  }),
+
+  // Get tenant roles
+  http.get('/api/roles', () => {
+    return HttpResponse.json([])
+  }),
+
+  // Get role by ID
+  http.get('/api/roles/:id', () => {
+    return HttpResponse.json({
+      id: 'role-1', name: 'ADMIN', description: 'Administrator',
+      isSystem: true, isImmutable: true, permissions: [],
+      createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+    })
+  }),
+
+  // Get user permissions
+  http.get('/api/users/me/permissions', () => {
+    return HttpResponse.json({
+      userId: 'user-123',
+      roles: [],
+      effectivePermissions: [],
+    })
+  }),
+
   // Get users in tenant
   http.get('/api/users', () => {
     return HttpResponse.json(mockMembers)

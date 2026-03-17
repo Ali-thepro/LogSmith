@@ -20,6 +20,18 @@ describe('GeneralSettingsPage', () => {
       status: 'succeeded' as const,
       error: null,
     },
+    rbac: {
+      permissions: ['tenant:read', 'tenant:update', 'tenant:delete'],
+      roles: ['ADMIN'],
+      roleDetails: [],
+      allPermissions: [],
+      tenantRoles: [],
+      status: 'succeeded' as const,
+      allPermissionsStatus: 'idle' as const,
+      tenantRolesStatus: 'idle' as const,
+      error: null,
+      lastRefreshedAt: null,
+    },
   }
 
   it('loads and displays tenant details', async () => {
