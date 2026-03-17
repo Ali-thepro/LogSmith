@@ -3,6 +3,7 @@ import { useAuthContext, type IAuthContext } from 'react-oauth2-code-pkce'
 import { persistor, useAppDispatch, useAppSelector } from '@/store'
 import { fetchCurrentUser, clearUser } from '@/store/slices/userSlice'
 import { fetchUserTenants, clearTenants } from '@/store/slices/tenantSlice'
+import { clearRbac } from '@/store/slices/rbacSlice'
 import type { User, TokenData } from '@/types'
 
 export interface UseAuthReturn {
@@ -48,6 +49,7 @@ export function useAuth(): UseAuthReturn {
     // Clear Redux memory
     dispatch(clearUser())
     dispatch(clearTenants())
+    dispatch(clearRbac())
 
     // Ensure the disk is wiped before we leave the page
     await persistor.purge()
