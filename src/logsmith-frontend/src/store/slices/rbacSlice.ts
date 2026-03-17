@@ -93,7 +93,9 @@ const rbacSlice = createSlice({
   extraReducers: (builder) => {
     builder
       .addCase(fetchUserPermissions.pending, (state) => {
-        return { ...state, status: 'loading', error: null }
+        // Only show loading on initial fetch, not on background refreshes
+        const nextStatus = state.status === 'succeeded' ? 'succeeded' : 'loading'
+        return { ...state, status: nextStatus, error: null }
       })
       .addCase(fetchUserPermissions.fulfilled, (state, action) => {
         return {
