@@ -22,4 +22,5 @@ export interface TokenData {
   iat: number
   iss: string
   organization?: string
+  organization_roles?: Record<string, { roles: string[]; permissions: string[] }>
 }
