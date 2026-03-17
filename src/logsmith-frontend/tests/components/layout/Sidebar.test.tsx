@@ -19,6 +19,23 @@ describe('Sidebar', () => {
       status: 'succeeded' as const,
       error: null,
     },
+    rbac: {
+      permissions: [
+        'service:read', 'log:read', 'tenant:read', 'user:read', 'role:read',
+        'parser:read', 'tenant:invite', 'tenant:remove_member', 'tenant:update',
+        'tenant:delete', 'role:create', 'role:update', 'role:delete',
+        'user:manage_roles',
+      ],
+      roles: ['ADMIN'],
+      roleDetails: [],
+      allPermissions: [],
+      tenantRoles: [],
+      status: 'succeeded' as const,
+      allPermissionsStatus: 'idle' as const,
+      tenantRolesStatus: 'idle' as const,
+      error: null,
+      lastRefreshedAt: null,
+    },
   }
 
   beforeEach(() => {

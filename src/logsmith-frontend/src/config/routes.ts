@@ -5,6 +5,7 @@ import {
   Settings,
   Users,
   User,
+  Shield,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -15,6 +16,7 @@ export interface RouteEntry {
   keywords?: string[]
   shortcut?: string
   group: 'Navigation' | 'Settings'
+  requiredPermission?: string
   children?: RouteEntry[]
 }
 
@@ -37,6 +39,7 @@ export const routeRegistry: RouteEntry[] = [
     icon: Server,
     group: 'Navigation',
     keywords: ['log service', 'parser', 'ingestion'],
+    requiredPermission: 'service:read',
   },
   {
     path: '/logs',
@@ -44,6 +47,7 @@ export const routeRegistry: RouteEntry[] = [
     icon: ScrollText,
     group: 'Navigation',
     keywords: ['entries', 'log'],
+    requiredPermission: 'log:read',
   },
   {
     path: '/settings',
@@ -57,6 +61,7 @@ export const routeRegistry: RouteEntry[] = [
         icon: Settings,
         group: 'Settings',
         keywords: ['organization', 'org'],
+        requiredPermission: 'tenant:read',
       },
       {
         path: '/settings/team',
@@ -64,6 +69,15 @@ export const routeRegistry: RouteEntry[] = [
         icon: Users,
         group: 'Settings',
         keywords: ['members', 'invite'],
+        requiredPermission: 'user:read',
+      },
+      {
+        path: '/settings/roles',
+        label: 'Roles',
+        icon: Shield,
+        group: 'Settings',
+        keywords: ['permissions', 'rbac'],
+        requiredPermission: 'role:read',
       },
       {
         path: '/settings/profile',

@@ -23,8 +23,10 @@ type Option = {
   label: string;
 }
 
+const ITEM_HEIGHT = 35
+
 interface VirtualizedCommandProps {
-  height: string;
+  maxVisible: number;
   options: Option[];
   placeholder: string;
   selectedOption: string;
@@ -32,7 +34,7 @@ interface VirtualizedCommandProps {
 }
 
 const VirtualizedCommand = ({
-  height,
+  maxVisible,
   options,
   placeholder,
   selectedOption,
@@ -48,13 +50,13 @@ const VirtualizedCommand = ({
     setFilteredOptions(options)
   }, [options])
 
-  const parentRef = React.useRef(null)
+  const parentRef = React.useRef<HTMLDivElement>(null)
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const virtualizer = useVirtualizer({
     count: filteredOptions.length,
     getScrollElement: () => parentRef.current,
-    estimateSize: () => 35,
+    estimateSize: () => ITEM_HEIGHT,
   })
 
   const virtualOptions = virtualizer.getVirtualItems()
@@ -112,6 +114,12 @@ const VirtualizedCommand = ({
     }
   }
 
+  const handleWheel = React.useCallback((e: React.WheelEvent) => {
+    const el = parentRef.current
+    if (!el) return
+    el.scrollTop += e.deltaY
+  }, [])
+
   React.useEffect(() => {
     if (selectedOption) {
       const option = filteredOptions.find(
@@ -127,68 +135,78 @@ const VirtualizedCommand = ({
     }
   }, [selectedOption, filteredOptions, virtualizer])
 
+  const dynamicHeight = Math.min(filteredOptions.length, maxVisible) * ITEM_HEIGHT + 10
+  const isEmpty = filteredOptions.length === 0
+
   return (
     <Command shouldFilter={false} onKeyDown={handleKeyDown}>
       <CommandInput onValueChange={handleSearch} placeholder={placeholder} />
-      <CommandList
-        ref={parentRef}
-        style={{
-          height: height,
-          width: '100%',
-          overflow: 'auto',
-        }}
-        onMouseDown={() => setIsKeyboardNavActive(false)}
-        onMouseMove={() => setIsKeyboardNavActive(false)}
-      >
-        <CommandEmpty>No item found.</CommandEmpty>
-        <CommandGroup>
-          <div
-            style={{
-              height: `${virtualizer.getTotalSize()}px`,
-              width: '100%',
-              position: 'relative',
-            }}
-          >
-            {virtualOptions.map((virtualOption) => (
-              <CommandItem
-                key={filteredOptions[virtualOption.index].value}
-                className={cn(
-                  'absolute left-0 top-0 w-full bg-transparent',
-                  focusedIndex === virtualOption.index &&
-                    'bg-accent text-accent-foreground',
-                  isKeyboardNavActive &&
-                    focusedIndex !== virtualOption.index &&
-                    'aria-selected:bg-transparent aria-selected:text-primary',
-                  isKeyboardNavActive && 'pointer-events-none',
-                )}
-                style={{
-                  height: `${virtualOption.size}px`,
-                  transform: `translateY(${virtualOption.start}px)`,
-                }}
-                value={filteredOptions[virtualOption.index].value}
-                onMouseEnter={() =>
-                  !isKeyboardNavActive && setFocusedIndex(virtualOption.index)
-                }
-                onMouseLeave={() => !isKeyboardNavActive && setFocusedIndex(-1)}
-                onSelect={onSelectOption}
-              >
-                <Check
+      {isEmpty ? (
+        <CommandList className="max-h-none">
+          <CommandEmpty>No item found.</CommandEmpty>
+        </CommandList>
+      ) : (
+        <CommandList
+          ref={parentRef}
+          className="max-h-none"
+          style={{
+            height: `${dynamicHeight}px`,
+            width: '100%',
+            overflow: 'auto',
+          }}
+          onMouseDown={() => setIsKeyboardNavActive(false)}
+          onMouseMove={() => setIsKeyboardNavActive(false)}
+          onWheel={handleWheel}
+        >
+          <CommandGroup>
+            <div
+              style={{
+                height: `${virtualizer.getTotalSize()}px`,
+                width: '100%',
+                position: 'relative',
+              }}
+            >
+              {virtualOptions.map((virtualOption) => (
+                <CommandItem
+                  key={filteredOptions[virtualOption.index].value}
                   className={cn(
-                    'mr-2 h-4 w-4',
-                    selectedOption ===
-                      filteredOptions[virtualOption.index].value
-                      ? 'opacity-100'
-                      : 'opacity-0',
+                    'absolute left-0 top-0 w-full bg-transparent',
+                    focusedIndex === virtualOption.index &&
+                      'bg-accent text-accent-foreground',
+                    isKeyboardNavActive &&
+                      focusedIndex !== virtualOption.index &&
+                      'aria-selected:bg-transparent aria-selected:text-primary',
+                    isKeyboardNavActive && 'pointer-events-none',
                   )}
-                />
-                <span className="truncate">
-                  {filteredOptions[virtualOption.index].label}
-                </span>
-              </CommandItem>
-            ))}
-          </div>
-        </CommandGroup>
-      </CommandList>
+                  style={{
+                    height: `${virtualOption.size}px`,
+                    transform: `translateY(${virtualOption.start}px)`,
+                  }}
+                  value={filteredOptions[virtualOption.index].value}
+                  onMouseEnter={() =>
+                    !isKeyboardNavActive && setFocusedIndex(virtualOption.index)
+                  }
+                  onMouseLeave={() => !isKeyboardNavActive && setFocusedIndex(-1)}
+                  onSelect={onSelectOption}
+                >
+                  <Check
+                    className={cn(
+                      'mr-2 h-4 w-4',
+                      selectedOption ===
+                        filteredOptions[virtualOption.index].value
+                        ? 'opacity-100'
+                        : 'opacity-0',
+                    )}
+                  />
+                  <span className="truncate">
+                    {filteredOptions[virtualOption.index].label}
+                  </span>
+                </CommandItem>
+              ))}
+            </div>
+          </CommandGroup>
+        </CommandList>
+      )}
     </Command>
   )
 }
@@ -207,8 +225,6 @@ interface VirtualizedComboboxProps {
   onChange?: (value: string) => void;
   shortcutHint?: string;
 }
-
-const ITEM_HEIGHT = 35
 
 export function VirtualizedCombobox({
   options,
@@ -238,8 +254,6 @@ export function VirtualizedCombobox({
   const isValueControlled = controlledValue !== undefined
   const [internalSelectedOption, setInternalSelectedOption] = React.useState('')
   const selectedOption = isValueControlled ? controlledValue : internalSelectedOption
-
-  const listHeight = `${Math.min(options.length, maxVisible) * ITEM_HEIGHT + 10}px`
 
   const handleSelectOption = (currentValue: string) => {
     const newValue = currentValue === selectedOption ? '' : currentValue
@@ -277,7 +291,7 @@ export function VirtualizedCombobox({
       <PopoverContent className="p-0 w-(--radix-popover-trigger-width)" align="start">
         <div className="flex flex-col">
           <VirtualizedCommand
-            height={listHeight}
+            maxVisible={maxVisible}
             options={options}
             placeholder={searchPlaceholder}
             selectedOption={selectedOption}

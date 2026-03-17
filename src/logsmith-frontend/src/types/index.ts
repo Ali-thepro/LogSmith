@@ -2,6 +2,15 @@ export type { User, UserTenant, TokenData } from './auth.types'
 export type { Tenant } from './tenant.types'
 export type { InvitationResponse, InvitationStatus } from './invitation.types'
 export type {
+  PermissionResponse,
+  RoleResponse,
+  UserRolesResponse,
+  CreateRoleRequest,
+  UpdateRoleRequest,
+  SetRolePermissionsRequest,
+  AssignRoleRequest,
+} from './rbac.types'
+export type {
   LogFormat,
   TimestampSource,
   Service,
