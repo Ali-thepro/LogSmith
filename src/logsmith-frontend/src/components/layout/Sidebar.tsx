@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback, useEffect } from 'react'
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react'
 import { NavLink, useLocation } from 'react-router-dom'
 import { ChevronRight, ScrollText } from 'lucide-react'
 import {
@@ -22,14 +22,9 @@ import {
   CollapsibleTrigger,
 } from '@radix-ui/react-collapsible'
 import { routeRegistry, type RouteEntry } from '@/config/routes'
+import { usePermission } from '@/hooks/usePermission'
 
 const COLLAPSIBLE_STATE_KEY = 'logsmith:sidebar-collapsible'
-
-function getNavGroups() {
-  const navigation = routeRegistry.filter((r) => r.group === 'Navigation' && !r.children)
-  const settings = routeRegistry.filter((r) => r.group === 'Settings' && r.children)
-  return { navigation, settings }
-}
 
 function getPersistedCollapsibleState(): Record<string, boolean> {
   try {
@@ -45,10 +40,28 @@ function persistCollapsibleState(state: Record<string, boolean>) {
 }
 
 export function AppSidebar() {
-  const { navigation, settings } = getNavGroups()
+  const { hasPermission } = usePermission()
   const { state: sidebarState, isMobile } = useSidebar()
   const isCollapsed = sidebarState === 'collapsed' && !isMobile
   const navRef = useRef<HTMLElement>(null)
+
+  const { navigation, settings } = useMemo(() => {
+    const nav = routeRegistry
+      .filter((r) => r.group === 'Navigation' && !r.children)
+      .filter((r) => !r.requiredPermission || hasPermission(r.requiredPermission))
+
+    const settingsGroups = routeRegistry
+      .filter((r) => r.group === 'Settings' && r.children)
+      .map((group) => ({
+        ...group,
+        children: group.children?.filter(
+          (child) => !child.requiredPermission || hasPermission(child.requiredPermission)
+        ),
+      }))
+      .filter((group) => group.children && group.children.length > 0)
+
+    return { navigation: nav, settings: settingsGroups }
+  }, [hasPermission])
 
   const handleNavKeyDown = useCallback(
     (e: React.KeyboardEvent<HTMLElement>) => {
@@ -218,8 +231,7 @@ function CollapsibleGroup({ group, isCollapsed }: CollapsibleGroupProps) {
   const handleOpenChange = (isOpen: boolean) => {
     setOpen(isOpen)
     const state = getPersistedCollapsibleState()
-    state[group.path] = isOpen
-    persistCollapsibleState(state)
+    persistCollapsibleState({ ...state, [group.path]: isOpen })
   }
 
   if (isCollapsed) {
