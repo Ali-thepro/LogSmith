@@ -34,6 +34,14 @@ public enum ErrorCode {
     ROLE_IS_SYSTEM(HttpStatus.FORBIDDEN, "System roles cannot be deleted"),
     PERMISSION_NOT_FOUND(HttpStatus.NOT_FOUND, "Permission not found"),
 
+    // Alert
+    ALERT_RULE_NOT_FOUND(HttpStatus.NOT_FOUND, "Alert rule not found"),
+    ALERT_RULE_EXISTS(HttpStatus.CONFLICT, "Alert rule with this name already exists in this tenant"),
+    ALERT_RULE_INVALID_TYPE(HttpStatus.BAD_REQUEST, "Only THRESHOLD and SILENCE alert types are supported"),
+    ALERT_RULE_THRESHOLD_REQUIRED(HttpStatus.BAD_REQUEST, "Threshold is required for THRESHOLD alerts"),
+    ALERT_RULE_NOT_OWNER(HttpStatus.FORBIDDEN, "Only the creator or an admin can modify this alert rule"),
+    ALERT_NOTIFICATION_FAILED(HttpStatus.INTERNAL_SERVER_ERROR, "Failed to send test notification"),
+
     // Keycloak
     KEYCLOAK_ERROR(HttpStatus.SERVICE_UNAVAILABLE, "Identity service unavailable"),
 
