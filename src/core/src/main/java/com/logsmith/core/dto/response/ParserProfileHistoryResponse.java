@@ -1,5 +1,7 @@
 package com.logsmith.core.dto.response;
 
+import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.logsmith.core.entity.LogFormat;
 import com.logsmith.core.entity.ParserProfileHistory;
 import com.logsmith.core.entity.TimestampSource;
@@ -9,6 +11,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Data
@@ -30,6 +33,7 @@ public class ParserProfileHistoryResponse {
     private String sampleLogs;
     private String redactionRules;
     private String changedBy;
+    private List<String> extractedFields;
     private Instant createdAt;
 
     public static ParserProfileHistoryResponse fromEntity(ParserProfileHistory history) {
@@ -47,8 +51,19 @@ public class ParserProfileHistoryResponse {
                 .sampleLogs(history.getSampleLogs())
                 .redactionRules(history.getRedactionRules())
                 .changedBy(history.getChangedBy())
+                .extractedFields(history.getExtractedFields() != null
+                        ? parseJsonArray(history.getExtractedFields())
+                        : List.of())
                 .createdAt(history.getCreatedAt())
                 .build();
+    }
+
+    private static List<String> parseJsonArray(String json) {
+        try {
+            return new JsonMapper().readValue(json, new TypeReference<List<String>>() {});
+        } catch (Exception e) {
+            return List.of();
+        }
     }
 }
 
