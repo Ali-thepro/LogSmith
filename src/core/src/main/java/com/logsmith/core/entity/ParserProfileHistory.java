@@ -70,6 +70,10 @@ public class ParserProfileHistory extends BaseEntity {
     @Column(name = "changed_by")
     private String changedBy;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "extracted_fields", columnDefinition = "jsonb")
+    private String extractedFields;
+
     public static ParserProfileHistory fromProfile(ParserProfile profile, String changedBy) {
         return ParserProfileHistory.builder()
                 .parserProfile(profile)
@@ -83,6 +87,7 @@ public class ParserProfileHistory extends BaseEntity {
                 .timestampSource(profile.getTimestampSource())
                 .sampleLogs(profile.getSampleLogs())
                 .redactionRules(profile.getRedactionRules())
+                .extractedFields(profile.getExtractedFields())
                 .changedBy(changedBy)
                 .build();
     }
