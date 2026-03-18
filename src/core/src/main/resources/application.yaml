@@ -34,6 +34,11 @@ keycloak:
     username: admin
     password: admin
 
+opensearch:
+  host: ${OPENSEARCH_HOST:localhost}
+  port: ${OPENSEARCH_PORT:9200}
+  scheme: ${OPENSEARCH_SCHEME:http}
+
 logsmith:
   webhook:
     secret: dev-webhook-secret
