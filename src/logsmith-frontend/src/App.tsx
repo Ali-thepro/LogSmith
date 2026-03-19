@@ -11,6 +11,9 @@ import { ServicesListPage } from '@/pages/services/ServicesListPage'
 import { ServiceDetailPage } from '@/pages/services/ServiceDetailPage'
 import { ParserEditorPage } from '@/pages/services/parser/ParserEditorPage'
 import { ParserHistoryPage } from '@/pages/services/parser/ParserHistoryPage'
+import { AlertRulesPage } from '@/pages/alerts/AlertRulesPage'
+import { AlertRuleFormPage } from '@/pages/alerts/AlertRuleFormPage'
+import { AlertRuleDetailPage } from '@/pages/alerts/AlertRuleDetailPage'
 import { SettingsLayout } from '@/pages/settings/SettingsLayout'
 import { GeneralSettingsPage } from '@/pages/settings/GeneralSettingsPage'
 import { useAuth } from '@/hooks/useAuth'
@@ -60,6 +63,10 @@ function App() {
                       <Route path="/services/:serviceId" element={<ServiceDetailPage />} />
                       <Route path="/services/:serviceId/parser" element={<ParserEditorPage />} />
                       <Route path="/services/:serviceId/parser/history" element={<ParserHistoryPage />} />
+                      <Route path="/alerts" element={<AlertRulesPage />} />
+                      <Route path="/alerts/new" element={<AlertRuleFormPage />} />
+                      <Route path="/alerts/:id" element={<AlertRuleDetailPage />} />
+                      <Route path="/alerts/:id/edit" element={<AlertRuleFormPage />} />
                       <Route path="/settings" element={<SettingsLayout />}>
                         <Route index element={<Navigate to="general" replace />} />
                         <Route path="general" element={<GeneralSettingsPage />} />

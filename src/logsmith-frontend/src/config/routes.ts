@@ -2,6 +2,7 @@ import {
   LayoutDashboard,
   ScrollText,
   Server,
+  Bell,
   Settings,
   Users,
   User,
@@ -40,6 +41,14 @@ export const routeRegistry: RouteEntry[] = [
     group: 'Navigation',
     keywords: ['log service', 'parser', 'ingestion'],
     requiredPermission: 'service:read',
+  },
+  {
+    path: '/alerts',
+    label: 'Alerts',
+    icon: Bell,
+    group: 'Navigation',
+    keywords: ['alert', 'notification', 'threshold', 'silence', 'monitor'],
+    requiredPermission: 'alert:read',
   },
   {
     path: '/logs',
