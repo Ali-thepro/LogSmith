@@ -36,3 +36,16 @@ export type {
   IngestionKey,
   CreateIngestionKeyRequest,
 } from './service.types'
+export type {
+  AlertType,
+  AlertStatus,
+  NotificationChannelType,
+  NotificationStatus,
+  AlertChannel,
+  AlertRule,
+  AlertRuleFire,
+  Page,
+  CreateAlertRuleRequest,
+  UpdateAlertRuleRequest,
+  UpdateAlertStatusRequest,
+} from './alert.types'
