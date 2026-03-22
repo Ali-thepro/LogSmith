@@ -16,7 +16,9 @@ export const createAlertRuleSchema = z.object({
   cooldownSeconds: z.number().int().min(60, 'Min 60 seconds').max(86400, 'Max 24 hours'),
   channels: z.array(channelSchema).min(1, 'At least one email channel is required'),
 }).refine(
-  (data) => data.type !== 'THRESHOLD' || (data.threshold != null && data.threshold >= 0),
+  (data) =>
+    data.type !== 'THRESHOLD' ||
+    (typeof data.threshold === 'number' && data.threshold >= 0),
   { message: 'Threshold is required for THRESHOLD alerts', path: ['threshold'] }
 )
 

@@ -16,11 +16,15 @@ export function useQueryValidation(query: string): ValidationState {
 
   useEffect(() => {
     if (!query.trim()) {
-      setState({ valid: true, error: null, isValidating: false })
-      return
+      const id = requestAnimationFrame(() => {
+        setState({ valid: true, error: null, isValidating: false })
+      })
+      return () => cancelAnimationFrame(id)
     }
 
-    setState(prev => ({ ...prev, isValidating: true }))
+    const id = requestAnimationFrame(() => {
+      setState(prev => ({ ...prev, isValidating: true }))
+    })
 
     const timer = setTimeout(async () => {
       try {
@@ -31,7 +35,10 @@ export function useQueryValidation(query: string): ValidationState {
       }
     }, 400)
 
-    return () => clearTimeout(timer)
+    return () => {
+      cancelAnimationFrame(id)
+      clearTimeout(timer)
+    }
   }, [query])
 
   return state

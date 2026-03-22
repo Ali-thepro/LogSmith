@@ -56,7 +56,7 @@ export function QueryEditor({
 }: QueryEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [cursorPosition, setCursorPosition] = useState(0)
-  const [showSuggestions, setShowSuggestions] = useState(false)
+  const [suppressSuggestions, setSuppressSuggestions] = useState(false)
   const [selectedIndex, setSelectedIndex] = useState(0)
   const [browserSearch, setBrowserSearch] = useState('')
   const [browserOpen, setBrowserOpen] = useState(false)
@@ -75,10 +75,18 @@ export function QueryEditor({
     f.toLowerCase().includes(browserSearch.toLowerCase())
   )
 
+  const showSuggestions =
+    shouldShowSuggestions && filteredFields.length > 0 && !suppressSuggestions
+
+  const filterKey = filteredFields.join('|')
   useEffect(() => {
-    setShowSuggestions(shouldShowSuggestions && filteredFields.length > 0)
-    setSelectedIndex(0)
-  }, [shouldShowSuggestions, filteredFields.length])
+    queueMicrotask(() => setSelectedIndex(0))
+  }, [filterKey])
+
+  const safeSelectedIndex =
+    filteredFields.length === 0
+      ? 0
+      : Math.min(selectedIndex, filteredFields.length - 1)
 
   const updateCursor = useCallback(() => {
     if (textareaRef.current) {
@@ -91,7 +99,6 @@ export function QueryEditor({
     const start = cursorPosition - word.length
     const newValue = value.substring(0, start) + field + ':' + value.substring(cursorPosition)
     onChange(newValue)
-    setShowSuggestions(false)
 
     requestAnimationFrame(() => {
       if (textareaRef.current) {
@@ -136,10 +143,10 @@ export function QueryEditor({
     } else if (e.key === 'Tab' || e.key === 'Enter') {
       if (showSuggestions && filteredFields.length > 0) {
         e.preventDefault()
-        acceptSuggestion(filteredFields[selectedIndex])
+        acceptSuggestion(filteredFields[safeSelectedIndex])
       }
     } else if (e.key === 'Escape') {
-      setShowSuggestions(false)
+      setSuppressSuggestions(true)
     }
   }
 
@@ -171,13 +178,19 @@ export function QueryEditor({
       </div>
 
       <div className="relative">
-        <Popover open={showSuggestions} onOpenChange={setShowSuggestions}>
+        <Popover
+          open={showSuggestions}
+          onOpenChange={(open) => {
+            if (!open) setSuppressSuggestions(true)
+          }}
+        >
           <PopoverTrigger asChild>
             <div>
               <Textarea
                 ref={textareaRef}
                 value={value}
                 onChange={(e) => {
+                  setSuppressSuggestions(false)
                   onChange(e.target.value)
                   updateCursor()
                 }}
@@ -212,7 +225,7 @@ export function QueryEditor({
                     key={field}
                     type="button"
                     className={`w-full text-left px-3 py-1.5 text-sm font-mono hover:bg-accent ${
-                      idx === selectedIndex ? 'bg-accent' : ''
+                      idx === safeSelectedIndex ? 'bg-accent' : ''
                     }`}
                     onMouseDown={(e) => {
                       e.preventDefault()

@@ -1,6 +1,6 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bell, Plus, MoreHorizontal, Loader2 } from 'lucide-react'
+import { Bell, Plus, MoreHorizontal } from 'lucide-react'
 import { toast } from 'sonner'
 import { alertService } from '@/lib/api/services/alert.service'
 import { usePermission } from '@/hooks/usePermission'
@@ -51,11 +51,22 @@ export function AlertRulesPage() {
   const currentUserId = tokenData?.sub
 
   useEffect(() => {
-    setLoading(true)
-    alertService.getAlertRules(page, 20)
-      .then(setRules)
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled) setLoading(true)
+    })
+    void alertService
+      .getAlertRules(page, 20)
+      .then((data) => {
+        if (!cancelled) setRules(data)
+      })
       .catch(() => toast.error('Failed to load alert rules'))
-      .finally(() => setLoading(false))
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [page])
 
   const handleToggleStatus = async (rule: AlertRule) => {

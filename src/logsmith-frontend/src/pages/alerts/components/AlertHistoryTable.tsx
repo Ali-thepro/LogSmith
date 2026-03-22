@@ -45,11 +45,22 @@ export function AlertHistoryTable({ ruleId }: AlertHistoryTableProps) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    setLoading(true)
-    alertService.getHistory(ruleId, page, 10)
-      .then(setHistory)
+    let cancelled = false
+    queueMicrotask(() => {
+      if (!cancelled) setLoading(true)
+    })
+    void alertService
+      .getHistory(ruleId, page, 10)
+      .then((data) => {
+        if (!cancelled) setHistory(data)
+      })
       .catch(() => toast.error('Failed to load fire history'))
-      .finally(() => setLoading(false))
+      .finally(() => {
+        if (!cancelled) setLoading(false)
+      })
+    return () => {
+      cancelled = true
+    }
   }, [ruleId, page])
 
   if (loading) {
