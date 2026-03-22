@@ -8,38 +8,61 @@ interface ValidationState {
 }
 
 export function useQueryValidation(query: string): ValidationState {
-  const [state, setState] = useState<ValidationState>({
-    valid: true,
-    error: null,
-    isValidating: false,
-  })
+  const trimmed = query.trim()
+
+  const [asyncResult, setAsyncResult] = useState<{
+    valid: boolean
+    error: string | null
+  } | null>(null)
+  const [isValidating, setIsValidating] = useState(false)
 
   useEffect(() => {
-    if (!query.trim()) {
-      const id = requestAnimationFrame(() => {
-        setState({ valid: true, error: null, isValidating: false })
-      })
-      return () => cancelAnimationFrame(id)
+    /* eslint-disable react-hooks/set-state-in-effect */
+    if (!trimmed) {
+      setAsyncResult(null)
+      setIsValidating(false)
+      /* eslint-enable react-hooks/set-state-in-effect */
+      return
     }
 
-    const id = requestAnimationFrame(() => {
-      setState(prev => ({ ...prev, isValidating: true }))
-    })
-
-    const timer = setTimeout(async () => {
+    let cancelled = false
+    const run = async () => {
+      setIsValidating(true)
+      setAsyncResult(null)
       try {
+        await new Promise<void>(resolve => {
+          setTimeout(resolve, 400)
+        })
+        if (cancelled) return
         const result = await alertService.validateQuery(query)
-        setState({ valid: result.valid, error: result.error, isValidating: false })
+        if (!cancelled) {
+          setAsyncResult({ valid: result.valid, error: result.error })
+        }
       } catch {
-        setState({ valid: true, error: null, isValidating: false })
+        if (!cancelled) {
+          setAsyncResult({ valid: true, error: null })
+        }
+      } finally {
+        if (!cancelled) {
+          setIsValidating(false)
+        }
       }
-    }, 400)
-
-    return () => {
-      cancelAnimationFrame(id)
-      clearTimeout(timer)
     }
-  }, [query])
 
-  return state
+    void run()
+    /* eslint-enable react-hooks/set-state-in-effect */
+    return () => {
+      cancelled = true
+    }
+  }, [query, trimmed])
+
+  if (!trimmed) {
+    return { valid: true, error: null, isValidating: false }
+  }
+
+  return {
+    valid: asyncResult?.valid ?? true,
+    error: asyncResult?.error ?? null,
+    isValidating,
+  }
 }

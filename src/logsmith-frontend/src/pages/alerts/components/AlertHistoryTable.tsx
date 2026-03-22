@@ -45,19 +45,21 @@ export function AlertHistoryTable({ ruleId }: AlertHistoryTableProps) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect*/
     let cancelled = false
-    queueMicrotask(() => {
-      if (!cancelled) setLoading(true)
-    })
-    void alertService
-      .getHistory(ruleId, page, 10)
-      .then((data) => {
+    const run = async () => {
+      setLoading(true)
+      try {
+        const data = await alertService.getHistory(ruleId, page, 10)
         if (!cancelled) setHistory(data)
-      })
-      .catch(() => toast.error('Failed to load fire history'))
-      .finally(() => {
+      } catch {
+        toast.error('Failed to load fire history')
+      } finally {
         if (!cancelled) setLoading(false)
-      })
+      }
+    }
+    void run()
+    /* eslint-enable react-hooks/set-state-in-effect */
     return () => {
       cancelled = true
     }

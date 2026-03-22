@@ -51,19 +51,21 @@ export function AlertRulesPage() {
   const currentUserId = tokenData?.sub
 
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect*/
     let cancelled = false
-    queueMicrotask(() => {
-      if (!cancelled) setLoading(true)
-    })
-    void alertService
-      .getAlertRules(page, 20)
-      .then((data) => {
+    const run = async () => {
+      setLoading(true)
+      try {
+        const data = await alertService.getAlertRules(page, 20)
         if (!cancelled) setRules(data)
-      })
-      .catch(() => toast.error('Failed to load alert rules'))
-      .finally(() => {
+      } catch {
+        toast.error('Failed to load alert rules')
+      } finally {
         if (!cancelled) setLoading(false)
-      })
+      }
+    }
+    void run()
+    /* eslint-enable react-hooks/set-state-in-effect */
     return () => {
       cancelled = true
     }

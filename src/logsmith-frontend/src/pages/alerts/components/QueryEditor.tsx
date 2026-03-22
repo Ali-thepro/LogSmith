@@ -80,7 +80,9 @@ export function QueryEditor({
 
   const filterKey = filteredFields.join('|')
   useEffect(() => {
-    queueMicrotask(() => setSelectedIndex(0))
+    /* eslint-disable react-hooks/set-state-in-effect -- reset highlight when completion list changes */
+    setSelectedIndex(0)
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [filterKey])
 
   const safeSelectedIndex =
