@@ -1,7 +1,7 @@
 package com.logsmith.core.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
-import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.json.JsonMapper;
 import com.logsmith.core.entity.LogFormat;
 import com.logsmith.core.parser.GrokPatternPreprocessor;
 import lombok.extern.slf4j.Slf4j;
@@ -15,7 +15,7 @@ import java.util.Set;
 @Service
 public class FieldExtractionService {
 
-    private final ObjectMapper objectMapper = new ObjectMapper();
+    private final JsonMapper jsonMapper = new JsonMapper();
 
     /**
      * Extracts field names from parsing rules based on format type.
@@ -31,7 +31,7 @@ public class FieldExtractionService {
                 case GROK -> extractGrokFields(parsingRules);
                 case JSON -> extractJsonFields(parsingRules);
             };
-            return objectMapper.writeValueAsString(fields);
+            return jsonMapper.writeValueAsString(fields);
         } catch (Exception e) {
             log.warn("Failed to extract fields from parsing rules: {}", e.getMessage());
             return "[]";
@@ -39,7 +39,7 @@ public class FieldExtractionService {
     }
 
     private List<String> extractGrokFields(String parsingRules) throws Exception {
-        JsonNode rulesNode = objectMapper.readTree(parsingRules);
+        JsonNode rulesNode = jsonMapper.readTree(parsingRules);
         String pattern = rulesNode.path("pattern").asText("");
 
         Set<String> fields = GrokPatternPreprocessor.extractNamedFields(pattern);
@@ -58,7 +58,7 @@ public class FieldExtractionService {
     }
 
     private List<String> extractJsonFields(String parsingRules) throws Exception {
-        JsonNode rulesNode = objectMapper.readTree(parsingRules);
+        JsonNode rulesNode = jsonMapper.readTree(parsingRules);
         JsonNode fieldsNode = rulesNode.path("fields");
 
         List<String> result = new ArrayList<>();
