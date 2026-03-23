@@ -22,9 +22,11 @@ import com.logsmith.core.repository.AlertRuleFireRepository;
 import com.logsmith.core.repository.AlertRuleRepository;
 import com.logsmith.core.repository.LogServiceRepository;
 import com.logsmith.core.repository.UserRepository;
+import com.logsmith.core.security.TenantContext;
 import com.logsmith.core.service.AlertRuleService;
 import com.logsmith.core.service.TenantService;
 import com.logsmith.core.security.TenantContextHolder;
+import com.logsmith.core.security.TenantInfo;
 import com.logsmith.core.unit.base.BaseUnitTest;
 import com.logsmith.core.util.TestDataFactory;
 import org.junit.jupiter.api.BeforeEach;
@@ -39,6 +41,8 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -46,9 +50,8 @@ import java.util.UUID;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -248,7 +251,12 @@ class AlertRuleServiceTest extends BaseUnitTest {
                     .windowSeconds(60)
                     .cooldownSeconds(60)
                     .createdBy(DEFAULT_KEYCLOAK_USER_ID)
-                    .channels(List.of())
+                    .channels(new ArrayList<>(List.of(
+                            AlertNotificationChannel.builder()
+                                    .type(NotificationChannelType.EMAIL)
+                                    .target("old@example.com")
+                                    .build()
+                    )))
                     .build();
 
             when(alertRuleRepository.findByIdAndTenant(alertRuleId, tenant)).thenReturn(Optional.of(rule));
@@ -263,6 +271,290 @@ class AlertRuleServiceTest extends BaseUnitTest {
                     .isInstanceOf(ApiException.class)
                     .satisfies(ex -> assertThat(((ApiException) ex).getErrorCode())
                             .isEqualTo(ErrorCode.ALERT_RULE_EXISTS));
+        }
+
+        @Test
+        @DisplayName("should update alert rule when owner edits fields")
+        void updateAlertRule_Success() {
+            UUID alertRuleId = UUID.randomUUID();
+            AlertRule rule = AlertRule.builder()
+                    .tenant(tenant)
+                    .logService(logService)
+                    .name("Old name")
+                    .description("desc")
+                    .type(AlertType.THRESHOLD)
+                    .status(AlertStatus.ENABLED)
+                    .query("level:ERROR")
+                    .threshold(10L)
+                    .windowSeconds(60)
+                    .cooldownSeconds(60)
+                    .createdBy(DEFAULT_KEYCLOAK_USER_ID)
+                    .channels(new ArrayList<>(List.of(
+                            AlertNotificationChannel.builder()
+                                    .type(NotificationChannelType.EMAIL)
+                                    .target("old@example.com")
+                                    .build()
+                    )))
+                    .build();
+
+            when(alertRuleRepository.findByIdAndTenant(alertRuleId, tenant)).thenReturn(Optional.of(rule));
+            when(alertRuleRepository.existsByNameAndTenant("New name", tenant)).thenReturn(false);
+            when(alertRuleRepository.save(any(AlertRule.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            UpdateAlertRuleRequest request = UpdateAlertRuleRequest.builder()
+                    .name("New name")
+                    .description("new desc")
+                    .query("service:payments")
+                    .threshold(22L)
+                    .windowSeconds(120)
+                    .cooldownSeconds(300)
+                    .channels(List.of(
+                            ChannelRequest.builder()
+                                    .type(NotificationChannelType.EMAIL)
+                                    .target("new@example.com")
+                                    .build()
+                    ))
+                    .build();
+
+            AlertRuleResponse response = alertRuleService.updateAlertRule(alertRuleId, request);
+
+            assertThat(response.getName()).isEqualTo("New name");
+            assertThat(response.getQuery()).isEqualTo("service:payments");
+            assertThat(response.getThreshold()).isEqualTo(22L);
+            assertThat(response.getChannels()).hasSize(1);
+            verify(alertRuleRepository).save(rule);
+        }
+
+        @Test
+        @DisplayName("should allow admin to update rule even when not owner")
+        void updateAlertRule_AdminOverride_Success() {
+            UUID alertRuleId = UUID.randomUUID();
+            TenantContextHolder.setContext(new TenantContext(
+                    DEFAULT_KEYCLOAK_TENANT_ID,
+                    DEFAULT_TENANT_ALIAS,
+                    DEFAULT_KEYCLOAK_USER_ID,
+                    DEFAULT_EMAIL,
+                    List.of(new TenantInfo(DEFAULT_KEYCLOAK_TENANT_ID, DEFAULT_TENANT_ALIAS)),
+                    List.of("ADMIN"),
+                    Collections.emptySet()
+            ));
+
+            AlertRule rule = AlertRule.builder()
+                    .tenant(tenant)
+                    .logService(logService)
+                    .name("Old name")
+                    .description("desc")
+                    .type(AlertType.THRESHOLD)
+                    .status(AlertStatus.ENABLED)
+                    .query("level:ERROR")
+                    .threshold(10L)
+                    .windowSeconds(60)
+                    .cooldownSeconds(60)
+                    .createdBy("some-other-user")
+                    .channels(List.of())
+                    .build();
+
+            when(alertRuleRepository.findByIdAndTenant(alertRuleId, tenant)).thenReturn(Optional.of(rule));
+            when(alertRuleRepository.save(any(AlertRule.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            UpdateAlertRuleRequest request = UpdateAlertRuleRequest.builder()
+                    .description("admin updated")
+                    .build();
+
+            AlertRuleResponse response = alertRuleService.updateAlertRule(alertRuleId, request);
+
+            assertThat(response.getDescription()).isEqualTo("admin updated");
+            verify(alertRuleRepository).save(rule);
+        }
+    }
+
+    @Nested
+    @DisplayName("getAlertRules()")
+    class GetAlertRulesTests {
+
+        @Test
+        @DisplayName("should return paged alert rules in requested order")
+        void getAlertRules_Success() {
+            Pageable pageable = PageRequest.of(0, 20);
+            UUID firstId = UUID.randomUUID();
+            UUID secondId = UUID.randomUUID();
+
+            Page<UUID> idPage = new PageImpl<>(List.of(firstId, secondId), pageable, 2);
+
+            AlertRule first = AlertRule.builder()
+                    .tenant(tenant)
+                    .name("first")
+                    .description("a")
+                    .type(AlertType.SILENCE)
+                    .status(AlertStatus.ENABLED)
+                    .query("q1")
+                    .windowSeconds(60)
+                    .cooldownSeconds(60)
+                    .createdBy(DEFAULT_KEYCLOAK_USER_ID)
+                    .channels(List.of())
+                    .build();
+            first.setId(firstId);
+
+            AlertRule second = AlertRule.builder()
+                    .tenant(tenant)
+                    .name("second")
+                    .description("b")
+                    .type(AlertType.SILENCE)
+                    .status(AlertStatus.ENABLED)
+                    .query("q2")
+                    .windowSeconds(60)
+                    .cooldownSeconds(60)
+                    .createdBy(DEFAULT_KEYCLOAK_USER_ID)
+                    .channels(List.of())
+                    .build();
+            second.setId(secondId);
+
+            when(alertRuleRepository.findIdsByTenant(tenant, pageable)).thenReturn(idPage);
+            when(alertRuleRepository.findAllByIdWithRelations(List.of(firstId, secondId)))
+                    .thenReturn(List.of(first, second));
+
+            Page<AlertRuleResponse> response = alertRuleService.getAlertRules(pageable);
+
+            assertThat(response.getTotalElements()).isEqualTo(2);
+            assertThat(response.getContent()).extracting(AlertRuleResponse::getId)
+                    .containsExactly(firstId, secondId);
+        }
+    }
+
+    @Nested
+    @DisplayName("getAlertRuleById()")
+    class GetAlertRuleByIdTests {
+
+        @Test
+        @DisplayName("should return alert rule by id")
+        void getAlertRuleById_Success() {
+            UUID id = UUID.randomUUID();
+            AlertRule rule = AlertRule.builder()
+                    .tenant(tenant)
+                    .name("my rule")
+                    .description("desc")
+                    .type(AlertType.SILENCE)
+                    .status(AlertStatus.ENABLED)
+                    .query("q")
+                    .windowSeconds(60)
+                    .cooldownSeconds(60)
+                    .createdBy(DEFAULT_KEYCLOAK_USER_ID)
+                    .channels(List.of())
+                    .build();
+            rule.setId(id);
+
+            when(alertRuleRepository.findByIdAndTenant(id, tenant)).thenReturn(Optional.of(rule));
+
+            AlertRuleResponse response = alertRuleService.getAlertRuleById(id);
+
+            assertThat(response.getId()).isEqualTo(id);
+            assertThat(response.getName()).isEqualTo("my rule");
+        }
+    }
+
+    @Nested
+    @DisplayName("deleteAlertRule()")
+    class DeleteAlertRuleTests {
+
+        @Test
+        @DisplayName("should delete alert rule when owner")
+        void deleteAlertRule_Success() {
+            UUID id = UUID.randomUUID();
+            AlertRule rule = AlertRule.builder()
+                    .tenant(tenant)
+                    .name("my rule")
+                    .description("desc")
+                    .type(AlertType.SILENCE)
+                    .status(AlertStatus.ENABLED)
+                    .query("q")
+                    .windowSeconds(60)
+                    .cooldownSeconds(60)
+                    .createdBy(DEFAULT_KEYCLOAK_USER_ID)
+                    .channels(List.of())
+                    .build();
+
+            when(alertRuleRepository.findByIdAndTenant(id, tenant)).thenReturn(Optional.of(rule));
+
+            alertRuleService.deleteAlertRule(id);
+
+            verify(alertRuleRepository).delete(rule);
+        }
+
+        @Test
+        @DisplayName("should throw ALERT_RULE_NOT_FOUND when deleting missing rule")
+        void deleteAlertRule_NotFound_Throws() {
+            UUID id = UUID.randomUUID();
+            when(alertRuleRepository.findByIdAndTenant(id, tenant)).thenReturn(Optional.empty());
+
+            assertThatThrownBy(() -> alertRuleService.deleteAlertRule(id))
+                    .isInstanceOf(ApiException.class)
+                    .satisfies(ex -> assertThat(((ApiException) ex).getErrorCode())
+                            .isEqualTo(ErrorCode.ALERT_RULE_NOT_FOUND));
+        }
+    }
+
+    @Nested
+    @DisplayName("updateStatus()")
+    class UpdateStatusTests {
+
+        @Test
+        @DisplayName("should update status when owner")
+        void updateStatus_Success() {
+            UUID id = UUID.randomUUID();
+            AlertRule rule = AlertRule.builder()
+                    .tenant(tenant)
+                    .name("my rule")
+                    .description("desc")
+                    .type(AlertType.SILENCE)
+                    .status(AlertStatus.ENABLED)
+                    .query("q")
+                    .windowSeconds(60)
+                    .cooldownSeconds(60)
+                    .createdBy(DEFAULT_KEYCLOAK_USER_ID)
+                    .channels(List.of())
+                    .build();
+
+            when(alertRuleRepository.findByIdAndTenant(id, tenant)).thenReturn(Optional.of(rule));
+            when(alertRuleRepository.save(any(AlertRule.class))).thenAnswer(inv -> inv.getArgument(0));
+
+            UpdateAlertStatusRequest request = UpdateAlertStatusRequest.builder()
+                    .status(AlertStatus.DISABLED)
+                    .build();
+
+            AlertRuleResponse response = alertRuleService.updateStatus(id, request);
+
+            assertThat(response.getStatus()).isEqualTo(AlertStatus.DISABLED);
+            verify(alertRuleRepository).save(rule);
+        }
+
+        @Test
+        @DisplayName("should throw ALERT_RULE_NOT_OWNER when non-owner updates status")
+        void updateStatus_NotOwner_Throws() {
+            UUID id = UUID.randomUUID();
+            AlertRule rule = AlertRule.builder()
+                    .tenant(tenant)
+                    .name("my rule")
+                    .description("desc")
+                    .type(AlertType.SILENCE)
+                    .status(AlertStatus.ENABLED)
+                    .query("q")
+                    .windowSeconds(60)
+                    .cooldownSeconds(60)
+                    .createdBy("different-user")
+                    .channels(List.of())
+                    .build();
+
+            when(alertRuleRepository.findByIdAndTenant(id, tenant)).thenReturn(Optional.of(rule));
+
+            UpdateAlertStatusRequest request = UpdateAlertStatusRequest.builder()
+                    .status(AlertStatus.DISABLED)
+                    .build();
+
+            assertThatThrownBy(() -> alertRuleService.updateStatus(id, request))
+                    .isInstanceOf(ApiException.class)
+                    .satisfies(ex -> assertThat(((ApiException) ex).getErrorCode())
+                            .isEqualTo(ErrorCode.ALERT_RULE_NOT_OWNER));
+            verify(alertRuleRepository, never()).save(any());
         }
     }
 
