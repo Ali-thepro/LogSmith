@@ -84,6 +84,7 @@ export interface ParserProfile {
   timestampFormat: string | null
   timestampSource: TimestampSource
   version: number
+  extractedFields: string[]
   createdAt: string
   updatedAt: string
 }
@@ -101,6 +102,7 @@ export interface ParserProfileHistory {
   timestampFormat: string | null
   timestampSource: TimestampSource
   version: number
+  extractedFields: string[]
   changedBy: string
   createdAt: string
 }

@@ -13,6 +13,7 @@ import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.repository.LogServiceRepository;
 import com.logsmith.core.repository.ParserProfileHistoryRepository;
 import com.logsmith.core.repository.ParserProfileRepository;
+import com.logsmith.core.service.FieldExtractionService;
 import com.logsmith.core.service.ParserProfileService;
 import com.logsmith.core.service.TenantService;
 import com.logsmith.core.unit.base.BaseUnitTest;
@@ -51,6 +52,9 @@ class ParserProfileServiceTest extends BaseUnitTest {
     @Mock
     private TenantService tenantService;
 
+    @Mock
+    private FieldExtractionService fieldExtractionService;
+
     @InjectMocks
     private ParserProfileService parserProfileService;
 
@@ -62,6 +66,7 @@ class ParserProfileServiceTest extends BaseUnitTest {
         tenant = TestDataFactory.createTenant();
         logService = TestDataFactory.createLogService(tenant);
         lenient().when(tenantService.getCurrentTenantEntity()).thenReturn(tenant);
+        lenient().when(fieldExtractionService.extractFields(any(), any())).thenReturn("[]");
     }
 
     @Nested

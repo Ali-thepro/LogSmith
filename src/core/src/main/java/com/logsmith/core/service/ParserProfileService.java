@@ -51,6 +51,7 @@ public class ParserProfileService {
     private final RedactionEngine redactionEngine;
     private final DetectionService detectionService;
     private final TemplateRegistry templateRegistry;
+    private final FieldExtractionService fieldExtractionService;
 
 
 
@@ -72,6 +73,8 @@ public class ParserProfileService {
                 ? request.getTimestampSource() : TimestampSource.INGEST_TIME;
         validateTimestampSource(tsSource, request.getTimestampField(), request.getTimestampFormat());
 
+        String extractedFields = fieldExtractionService.extractFields(request.getFormat(), request.getParsingRules());
+
         ParserProfile profile = ParserProfile.builder()
                 .logService(logService)
                 .name(request.getName())
@@ -83,6 +86,7 @@ public class ParserProfileService {
                 .timestampSource(tsSource)
                 .sampleLogs(request.getSampleLogs())
                 .redactionRules(request.getRedactionRules())
+                .extractedFields(extractedFields)
                 .build();
 
         profile = parserProfileRepository.save(profile);
@@ -173,6 +177,12 @@ public class ParserProfileService {
         if (request.getSampleLogs() != null) {
             profile.setSampleLogs(request.getSampleLogs());
         }
+
+        if (request.getParsingRules() != null || request.getFormat() != null) {
+            String extractedFields = fieldExtractionService.extractFields(profile.getFormat(), profile.getParsingRules());
+            profile.setExtractedFields(extractedFields);
+        }
+
         profile.setVersion(profile.getVersion() + 1);
         profile = parserProfileRepository.save(profile);
         log.info("Updated parser profile: {} to version: {}", profileId, profile.getVersion());
@@ -247,7 +257,7 @@ public class ParserProfileService {
                 ? targetHistory.getTimestampSource() : TimestampSource.INGEST_TIME);
         profile.setSampleLogs(targetHistory.getSampleLogs());
         profile.setRedactionRules(targetHistory.getRedactionRules());
-
+        profile.setExtractedFields(targetHistory.getExtractedFields());
 
         profile.setVersion(profile.getVersion() + 1);
         profile = parserProfileRepository.save(profile);
