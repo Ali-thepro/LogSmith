@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { Pencil, Trash2, Clock, Zap, Timer, Shield, Mail, User, Calendar } from 'lucide-react'
 import { toast } from 'sonner'
@@ -59,16 +59,27 @@ export function AlertRuleDetailPage() {
   const { tokenData } = useAuth()
   const currentUserId = tokenData?.sub
 
-  useEffect(() => {
-    if (!id) return
-    alertService.getAlertRule(id)
-      .then(setRule)
-      .catch(() => {
-        toast.error('Alert rule not found')
-        navigate('/alerts')
-      })
-      .finally(() => setLoading(false))
+  const loadRule = useCallback(async () => {
+    if (!id) {
+      setLoading(false)
+      return
+    }
+
+    setLoading(true)
+    try {
+      const data = await alertService.getAlertRule(id)
+      setRule(data)
+    } catch {
+      toast.error('Alert rule not found')
+      navigate('/alerts')
+    } finally {
+      setLoading(false)
+    }
   }, [id, navigate])
+
+  useEffect(() => {
+    void loadRule()
+  }, [loadRule])
 
   const canModify = rule
     ? rule.createdBy === currentUserId || isAdmin

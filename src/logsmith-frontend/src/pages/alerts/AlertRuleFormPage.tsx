@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react'
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { useForm, useFieldArray, Controller } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
@@ -60,20 +60,25 @@ export function AlertRuleFormPage() {
   const currentSnapshot = useMemo(() => JSON.stringify(formValues), [formValues])
   const isDirty = savedSnapshot.current !== null && currentSnapshot !== savedSnapshot.current
 
-  const captureSnapshot = () => {
+  const captureSnapshot = useCallback(() => {
     savedSnapshot.current = JSON.stringify(form.getValues())
-  }
+  }, [form])
 
   const serviceOptions = useMemo(() => [
     { value: '__all__', label: 'All Services' },
     ...services.map(s => ({ value: s.id, label: s.name })),
   ], [services])
 
-  useEffect(() => {
-    serviceService.getServices().then(setServices)
+  const loadServices = useCallback(async () => {
+    try {
+      const loadedServices = await serviceService.getServices()
+      setServices(loadedServices)
+    } catch {
+      setServices([])
+    }
   }, [])
 
-  useEffect(() => {
+  const loadFields = useCallback(async () => {
     if (!selectedServiceId || selectedServiceId === '__all__') {
       setFields([])
       setNoProfile(false)
@@ -87,18 +92,24 @@ export function AlertRuleFormPage() {
     }
     setFieldsLoading(true)
     setNoProfile(false)
-    parserProfileService.getProfile(service.parserProfileId)
-      .then(profile => setFields(profile.extractedFields ?? []))
-      .catch(() => setFields([]))
-      .finally(() => setFieldsLoading(false))
+    try {
+      const profile = await parserProfileService.getProfile(service.parserProfileId)
+      setFields(profile.extractedFields ?? [])
+    } catch {
+      setFields([])
+    } finally {
+      setFieldsLoading(false)
+    }
   }, [selectedServiceId, services])
 
-  useEffect(() => {
+  const loadRule = useCallback(async () => {
     if (!id) {
       captureSnapshot()
       return
     }
-    alertService.getAlertRule(id).then(rule => {
+
+    try {
+      const rule = await alertService.getAlertRule(id)
       form.reset({
         name: rule.name,
         description: rule.description ?? '',
@@ -110,15 +121,27 @@ export function AlertRuleFormPage() {
         cooldownSeconds: rule.cooldownSeconds,
         channels: rule.channels.map(ch => ({ type: ch.type, target: ch.target })),
       })
-      setTimeout(() => captureSnapshot(), 0)
-    })
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [id])
+      captureSnapshot()
+    } catch {
+      // Keep existing form values if loading fails.
+    }
+  }, [id, form, captureSnapshot])
+
+  useEffect(() => {
+    void loadServices()
+  }, [loadServices])
+
+  useEffect(() => {
+    void loadFields()
+  }, [loadFields])
+
+  useEffect(() => {
+    void loadRule()
+  }, [loadRule])
 
   useEffect(() => {
     if (!isEditMode) captureSnapshot()
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
+  }, [isEditMode, captureSnapshot])
 
   const onSubmit = async (data: CreateAlertRuleFormData) => {
     setSubmitting(true)

@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react'
 import { alertService } from '@/lib/api/services/alert.service'
+import { useDebounce } from '@/hooks/useDebounce'
 
 interface ValidationState {
   valid: boolean
@@ -9,6 +10,8 @@ interface ValidationState {
 
 export function useQueryValidation(query: string): ValidationState {
   const trimmed = query.trim()
+  const debouncedQuery = useDebounce(query, 400)
+  const debouncedTrimmed = debouncedQuery.trim()
 
   const [asyncResult, setAsyncResult] = useState<{
     valid: boolean
@@ -17,11 +20,9 @@ export function useQueryValidation(query: string): ValidationState {
   const [isValidating, setIsValidating] = useState(false)
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect */
-    if (!trimmed) {
+    if (!debouncedTrimmed) {
       setAsyncResult(null)
       setIsValidating(false)
-      /* eslint-enable react-hooks/set-state-in-effect */
       return
     }
 
@@ -30,11 +31,7 @@ export function useQueryValidation(query: string): ValidationState {
       setIsValidating(true)
       setAsyncResult(null)
       try {
-        await new Promise<void>(resolve => {
-          setTimeout(resolve, 400)
-        })
-        if (cancelled) return
-        const result = await alertService.validateQuery(query)
+        const result = await alertService.validateQuery(debouncedQuery)
         if (!cancelled) {
           setAsyncResult({ valid: result.valid, error: result.error })
         }
@@ -50,11 +47,10 @@ export function useQueryValidation(query: string): ValidationState {
     }
 
     void run()
-    /* eslint-enable react-hooks/set-state-in-effect */
     return () => {
       cancelled = true
     }
-  }, [query, trimmed])
+  }, [debouncedQuery, debouncedTrimmed])
 
   if (!trimmed) {
     return { valid: true, error: null, isValidating: false }
