@@ -1,5 +1,6 @@
 package com.logsmith.core.dto.response;
 
+import com.logsmith.parser.dto.ParsedLogPreview;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

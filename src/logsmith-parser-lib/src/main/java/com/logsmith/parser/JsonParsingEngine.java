@@ -1,0 +1,91 @@
+package com.logsmith.parser;
+
+import com.logsmith.parser.dto.FieldMapping;
+import com.logsmith.parser.dto.JsonParsingRules;
+import tools.jackson.core.JacksonException;
+import tools.jackson.core.type.TypeReference;
+import tools.jackson.databind.json.JsonMapper;
+
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+public class JsonParsingEngine implements ParsingEngine {
+
+    private final JsonMapper jsonMapper;
+
+    public JsonParsingEngine(JsonMapper jsonMapper) {
+        this.jsonMapper = jsonMapper;
+    }
+
+    @Override
+    public Map<String, Object> parse(String rawLine, String parsingRulesJson) {
+        try {
+            String trimmed = rawLine.trim();
+            Map<String, Object> jsonMap = jsonMapper.readValue(trimmed, new TypeReference<>() {});
+            Map<String, Object> flattened = flatten(jsonMap);
+
+            if (parsingRulesJson == null || parsingRulesJson.isBlank()) {
+                return flattened;
+            }
+
+            JsonParsingRules rules = jsonMapper.readValue(parsingRulesJson, JsonParsingRules.class);
+            return applyFieldMappings(flattened, rules);
+        } catch (JacksonException e) {
+            throw new ParsingException("Invalid JSON: " + e.getOriginalMessage());
+        }
+    }
+
+    private static final int MAX_FLATTEN_DEPTH = 10;
+
+    Map<String, Object> flatten(Map<String, Object> source) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        flattenRecursive(source, "", 0, result);
+        return result;
+    }
+
+    @SuppressWarnings("unchecked")
+    private void flattenRecursive(Map<String, Object> source, String prefix, int currentDepth,
+                                  Map<String, Object> result) {
+        for (Map.Entry<String, Object> entry : source.entrySet()) {
+            String key = prefix.isEmpty() ? entry.getKey() : prefix + "." + entry.getKey();
+            Object value = entry.getValue();
+
+            if (value instanceof Map<?, ?> nested && currentDepth < MAX_FLATTEN_DEPTH) {
+                flattenRecursive((Map<String, Object>) nested, key, currentDepth + 1, result);
+            } else {
+                result.put(key, value);
+            }
+        }
+    }
+
+    private Map<String, Object> applyFieldMappings(Map<String, Object> parsed, JsonParsingRules rules) {
+        List<JsonParsingRules.JsonFieldMapping> fields = rules.getFields();
+        if (fields == null || fields.isEmpty()) {
+            return parsed;
+        }
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        Map<String, JsonParsingRules.JsonFieldMapping> mappingsByPath = new LinkedHashMap<>();
+
+        for (JsonParsingRules.JsonFieldMapping field : fields) {
+            mappingsByPath.put(field.getSourcePath(), field);
+        }
+
+        for (Map.Entry<String, Object> entry : parsed.entrySet()) {
+            JsonParsingRules.JsonFieldMapping mapping = mappingsByPath.get(entry.getKey());
+
+            if (mapping != null) {
+                if (mapping.getAction() == FieldMapping.FieldAction.DROP) {
+                    continue;
+                }
+                String outputKey = mapping.getRename() != null ? mapping.getRename() : entry.getKey();
+                result.put(outputKey, entry.getValue());
+            } else if (!rules.isDropUnmapped()) {
+                result.put(entry.getKey(), entry.getValue());
+            }
+        }
+
+        return result;
+    }
+}

@@ -1,7 +1,7 @@
 package com.logsmith.core.unit.parser.detection;
 
 import tools.jackson.databind.json.JsonMapper;
-import com.logsmith.core.entity.LogFormat;
+import com.logsmith.parser.model.LogFormat;
 import com.logsmith.core.parser.detection.DetectionResult;
 import com.logsmith.core.parser.detection.DetectionService;
 import com.logsmith.core.parser.template.TemplateRegistry;

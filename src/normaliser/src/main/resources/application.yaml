@@ -1,0 +1,62 @@
+server:
+  port: 8084
+
+spring:
+  application:
+    name: normaliser
+  kafka:
+    bootstrap-servers: localhost:9092
+    consumer:
+      group-id: normaliser-group
+      auto-offset-reset: earliest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.logsmith.parser.model,com.logsmith.ingest"
+        spring.json.value.default.type: "com.logsmith.parser.model.LogWrapper"
+        max.poll.records: 50
+        max.poll.interval.ms: 300000
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+      properties:
+        max.block.ms: 5000
+        request.timeout.ms: 5000
+        delivery.timeout.ms: 10000
+
+logsmith:
+  core:
+    url: http://localhost:8081
+  internal:
+    secret: dev-internal-secret
+  normaliser:
+    profile-cache-ttl-seconds: 60
+    profile-cache-max-size: 200
+    dlq-topic: logs.dlq.normaliser
+    consumer-concurrency: 3
+
+resilience4j:
+  circuitbreaker:
+    instances:
+      core-profile-client:
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 5
+        minimumNumberOfCalls: 3
+        failureRateThreshold: 50
+        waitDurationInOpenState: 10s
+        permittedNumberOfCallsInHalfOpenState: 2
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+  retry:
+    instances:
+      core-profile-client:
+        maxAttempts: 3
+        waitDuration: 500ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"

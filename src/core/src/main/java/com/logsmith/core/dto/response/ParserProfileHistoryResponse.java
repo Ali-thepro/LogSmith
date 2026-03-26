@@ -2,9 +2,9 @@ package com.logsmith.core.dto.response;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.logsmith.core.entity.LogFormat;
 import com.logsmith.core.entity.ParserProfileHistory;
-import com.logsmith.core.entity.TimestampSource;
+import com.logsmith.parser.model.LogFormat;
+import com.logsmith.parser.model.TimestampSource;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

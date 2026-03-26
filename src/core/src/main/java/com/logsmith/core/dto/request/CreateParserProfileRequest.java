@@ -2,8 +2,8 @@ package com.logsmith.core.dto.request;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
-import com.logsmith.core.entity.LogFormat;
-import com.logsmith.core.entity.TimestampSource;
+import com.logsmith.parser.model.LogFormat;
+import com.logsmith.parser.model.TimestampSource;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

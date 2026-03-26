@@ -1,12 +1,12 @@
 package com.logsmith.core.unit.parser.redaction;
 
 import tools.jackson.databind.json.JsonMapper;
-import com.logsmith.core.dto.parser.RedactionRulesDto;
-import com.logsmith.core.dto.parser.RedactionRulesDto.RedactionRule;
-import com.logsmith.core.dto.parser.RedactionRulesDto.RedactionScope;
-import com.logsmith.core.dto.parser.RedactionRulesDto.RedactionType;
-import com.logsmith.core.parser.ParsingException;
-import com.logsmith.core.parser.redaction.RedactionEngine;
+import com.logsmith.parser.dto.RedactionRulesDto;
+import com.logsmith.parser.dto.RedactionRulesDto.RedactionRule;
+import com.logsmith.parser.dto.RedactionRulesDto.RedactionScope;
+import com.logsmith.parser.dto.RedactionRulesDto.RedactionType;
+import com.logsmith.parser.ParsingException;
+import com.logsmith.parser.redaction.RedactionEngine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
