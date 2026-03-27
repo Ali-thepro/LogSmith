@@ -62,4 +62,8 @@ public class ParserProfile extends BaseEntity {
     @Builder.Default
     private TimestampSource timestampSource = TimestampSource.INGEST_TIME;
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "extracted_fields", columnDefinition = "jsonb")
+    private String extractedFields;
+
 }

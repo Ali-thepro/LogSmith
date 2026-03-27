@@ -8,6 +8,7 @@ import { AuthContext } from 'react-oauth2-code-pkce'
 import { CommandPaletteProvider } from '@/components/command-palette/CommandPaletteContext'
 import userReducer, { type UserState } from '@/store/slices/userSlice'
 import tenantReducer, { type TenantState } from '@/store/slices/tenantSlice'
+import rbacReducer, { type RbacState } from '@/store/slices/rbacSlice'
 import { vi } from 'vitest'
 
 // eslint-disable react-refresh/only-export-components
@@ -40,6 +41,7 @@ export const defaultAuthContext: IAuthContext = {
 export interface PreloadedState {
   user?: Partial<UserState>
   tenant?: Partial<TenantState>
+  rbac?: Partial<RbacState>
 }
 
 // Create a test store
@@ -48,10 +50,12 @@ export function setupStore(preloadedState?: PreloadedState) {
     reducer: {
       user: userReducer,
       tenant: tenantReducer,
+      rbac: rbacReducer,
     },
     preloadedState: preloadedState as {
       user: UserState
       tenant: TenantState
+      rbac: RbacState
     },
   })
 }

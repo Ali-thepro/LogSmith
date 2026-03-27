@@ -14,10 +14,12 @@ import storage from 'redux-persist/lib/storage'
 
 import userReducer from './slices/userSlice'
 import tenantReducer from './slices/tenantSlice'
+import rbacReducer from './slices/rbacSlice'
 
 const rootReducer = combineReducers({
   user: userReducer,
   tenant: tenantReducer,
+  rbac: rbacReducer,
 })
 
 type RootReducerState = ReturnType<typeof rootReducer>
@@ -26,7 +28,7 @@ const persistConfig: PersistConfig<RootReducerState> = {
   key: 'logsmith',
   version: 1,
   storage,
-  whitelist: ['tenant', 'user'],
+  whitelist: ['tenant', 'user', 'rbac'],
 }
 
 const persistedReducer = persistReducer(persistConfig, rootReducer)

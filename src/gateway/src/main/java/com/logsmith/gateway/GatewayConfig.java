@@ -29,7 +29,7 @@ public class GatewayConfig {
                 .route("core", r -> r
                         .path("/api/users/**", "/api/auth/**", "/api/tenants/**",
                               "/api/parser-profiles/**", "/api/services/**", "/api/ingestion-keys/**",
-                              "/api/roles/**")
+                              "/api/roles/**", "/api/alert-rules/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri(coreServiceUrl))
                 .route("core-internal", r -> r

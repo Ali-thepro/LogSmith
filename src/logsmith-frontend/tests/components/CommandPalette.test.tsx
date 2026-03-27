@@ -24,13 +24,31 @@ vi.mock('@/hooks/useTheme', () => ({
   })),
 }))
 
+const rbacState = {
+  permissions: [
+    'service:read', 'log:read', 'tenant:read', 'user:read', 'role:read',
+    'parser:read', 'tenant:invite', 'tenant:remove_member', 'tenant:update',
+    'tenant:delete', 'role:create', 'role:update', 'role:delete',
+    'user:manage_roles',
+  ],
+  roles: ['ADMIN'],
+  roleDetails: [],
+  allPermissions: [],
+  tenantRoles: [],
+  status: 'succeeded' as const,
+  allPermissionsStatus: 'idle' as const,
+  tenantRolesStatus: 'idle' as const,
+  error: null,
+  lastRefreshedAt: null,
+}
+
 describe('CommandPalette', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
 
   it('does not render dialog by default', () => {
-    renderWithProviders(<CommandPalette />)
+    renderWithProviders(<CommandPalette />, { preloadedState: { rbac: rbacState } })
 
     expect(screen.queryByPlaceholderText('Type a command or search...')).not.toBeInTheDocument()
   })
@@ -38,7 +56,7 @@ describe('CommandPalette', () => {
   it('opens on Ctrl+K', async () => {
     const user = userEvent.setup()
 
-    renderWithProviders(<CommandPalette />)
+    renderWithProviders(<CommandPalette />, { preloadedState: { rbac: rbacState } })
 
     await user.keyboard('{Control>}k{/Control}')
 
@@ -50,7 +68,7 @@ describe('CommandPalette', () => {
   it('shows navigation routes when open', async () => {
     const user = userEvent.setup()
 
-    renderWithProviders(<CommandPalette />)
+    renderWithProviders(<CommandPalette />, { preloadedState: { rbac: rbacState } })
 
     await user.keyboard('{Control>}k{/Control}')
 
@@ -59,6 +77,7 @@ describe('CommandPalette', () => {
       expect(screen.getByText('Logs')).toBeInTheDocument()
       expect(screen.getByText('General')).toBeInTheDocument()
       expect(screen.getByText('Team')).toBeInTheDocument()
+      expect(screen.getByText('Roles')).toBeInTheDocument()
       expect(screen.getByText('Profile')).toBeInTheDocument()
     })
   })
@@ -66,7 +85,7 @@ describe('CommandPalette', () => {
   it('shows action commands when open', async () => {
     const user = userEvent.setup()
 
-    renderWithProviders(<CommandPalette />)
+    renderWithProviders(<CommandPalette />, { preloadedState: { rbac: rbacState } })
 
     await user.keyboard('{Control>}k{/Control}')
 
@@ -79,7 +98,7 @@ describe('CommandPalette', () => {
   it('shows empty state when no results match', async () => {
     const user = userEvent.setup()
 
-    renderWithProviders(<CommandPalette />)
+    renderWithProviders(<CommandPalette />, { preloadedState: { rbac: rbacState } })
 
     await user.keyboard('{Control>}k{/Control}')
 
@@ -98,7 +117,7 @@ describe('CommandPalette', () => {
   it('closes when Escape is pressed', async () => {
     const user = userEvent.setup()
 
-    renderWithProviders(<CommandPalette />)
+    renderWithProviders(<CommandPalette />, { preloadedState: { rbac: rbacState } })
 
     await user.keyboard('{Control>}k{/Control}')
 
@@ -116,7 +135,7 @@ describe('CommandPalette', () => {
   it('toggles open/closed on repeated Ctrl+K', async () => {
     const user = userEvent.setup()
 
-    renderWithProviders(<CommandPalette />)
+    renderWithProviders(<CommandPalette />, { preloadedState: { rbac: rbacState } })
 
     // Open
     await user.keyboard('{Control>}k{/Control}')

@@ -4,6 +4,7 @@ import { Command } from 'cmdk'
 import { Building2, ChevronRight } from 'lucide-react'
 import { useTheme } from '@/hooks/useTheme'
 import { useGlobalShortcut } from '@/hooks/useGlobalShortcut'
+import { usePermission } from '@/hooks/usePermission'
 import { routeRegistry, flattenRoutes, type FlatRouteEntry } from '@/config/routes'
 import { cn } from '@/lib/utils'
 import { useCommandPalette } from './CommandPaletteContext'
@@ -33,17 +34,24 @@ export function CommandPalette() {
   const navigate = useNavigate()
   const { theme, setTheme, isDark } = useTheme()
 
+  const { hasPermission } = usePermission()
+
   useGlobalShortcut(COMMAND_PALETTE_SHORTCUT, toggle, { meta: true })
 
   const flatRoutes = useMemo(() => flattenRoutes(routeRegistry), [])
+
+  const accessibleRoutes = useMemo(
+    () => flatRoutes.filter((r) => !r.requiredPermission || hasPermission(r.requiredPermission)),
+    [flatRoutes, hasPermission]
+  )
 
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const recentPaths = useMemo(() => getRecentItems(), [open])
   const recentRoutes = useMemo(() => {
     return recentPaths
-      .map((path) => flatRoutes.find((r) => r.path === path))
+      .map((path) => accessibleRoutes.find((r) => r.path === path))
       .filter((r): r is FlatRouteEntry => r !== undefined)
-  }, [recentPaths, flatRoutes])
+  }, [recentPaths, accessibleRoutes])
 
   const handleSelect = useCallback(
     (path: string) => {
@@ -139,7 +147,7 @@ export function CommandPalette() {
           )}
 
           <Command.Group heading="Navigation" className="**:[[cmdk-group-heading]]:px-2 **:[[cmdk-group-heading]]:py-1.5 **:[[cmdk-group-heading]]:text-xs **:[[cmdk-group-heading]]:font-medium **:[[cmdk-group-heading]]:text-muted-foreground">
-            {flatRoutes.map((route) => {
+            {accessibleRoutes.map((route) => {
               const Icon = route.icon
               return (
                 <Command.Item

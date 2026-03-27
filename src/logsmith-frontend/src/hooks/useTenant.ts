@@ -5,6 +5,7 @@ import {
   addTenant,
   fetchUserTenants,
 } from '@/store/slices/tenantSlice'
+import { fetchUserPermissions } from '@/store/slices/rbacSlice'
 import type { Tenant } from '@/types'
 
 interface UseTenantOptions {
@@ -45,6 +46,7 @@ export function useTenant(options: UseTenantOptions = {}): UseTenantReturn {
 
   const switchTenant = (tenant: Tenant) => {
     dispatch(setCurrentTenant(tenant))
+    dispatch(fetchUserPermissions())
   }
 
   const addNewTenant = (tenant: Tenant) => {

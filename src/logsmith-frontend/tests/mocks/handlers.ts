@@ -144,6 +144,7 @@ export const mockParserProfile: ParserProfile = {
   timestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
   timestampSource: 'FIELD',
   version: 3,
+  extractedFields: ['client_ip', 'method', 'request', 'status', 'bytes'],
   createdAt: '2026-01-10T10:00:00Z',
   updatedAt: '2026-02-20T10:00:00Z',
 }
@@ -161,6 +162,7 @@ export const mockParserHistory: ParserProfileHistory[] = [
     timestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
     timestampSource: 'FIELD',
     version: 3,
+    extractedFields: ['client_ip', 'method', 'request', 'status', 'bytes'],
     changedBy: 'test@example.com',
     createdAt: '2026-02-20T10:00:00Z',
   },
@@ -182,6 +184,7 @@ export const mockParserHistory: ParserProfileHistory[] = [
     timestampFormat: 'dd/MMM/yyyy:HH:mm:ss Z',
     timestampSource: 'FIELD',
     version: 2,
+    extractedFields: [],
     changedBy: 'test@example.com',
     createdAt: '2026-01-20T10:00:00Z',
   },
@@ -203,6 +206,7 @@ export const mockParserHistory: ParserProfileHistory[] = [
     timestampFormat: null,
     timestampSource: 'INGEST_TIME',
     version: 1,
+    extractedFields: [],
     changedBy: 'test@example.com',
     createdAt: '2026-01-10T10:00:00Z',
   },
@@ -373,6 +377,53 @@ export const handlers = [
   // Remove member
   http.delete('/api/tenants/:tenantId/members/:userId', () => {
     return new HttpResponse(null, { status: 204 })
+  }),
+
+  // Get member roles
+  http.get('/api/tenants/:tenantId/members/:userId/roles', () => {
+    return HttpResponse.json({
+      userId: 'user-123',
+      roles: [{ id: 'role-1', name: 'ADMIN', description: 'Administrator', isSystem: true, isImmutable: true, permissions: [], createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z' }],
+      effectivePermissions: [],
+    })
+  }),
+
+  // Assign role
+  http.post('/api/tenants/:tenantId/members/:userId/roles', () => {
+    return new HttpResponse(null, { status: 201 })
+  }),
+
+  // Remove role
+  http.delete('/api/tenants/:tenantId/members/:userId/roles/:roleId', () => {
+    return new HttpResponse(null, { status: 204 })
+  }),
+
+  // Get all permissions
+  http.get('/api/roles/permissions', () => {
+    return HttpResponse.json([])
+  }),
+
+  // Get tenant roles
+  http.get('/api/roles', () => {
+    return HttpResponse.json([])
+  }),
+
+  // Get role by ID
+  http.get('/api/roles/:id', () => {
+    return HttpResponse.json({
+      id: 'role-1', name: 'ADMIN', description: 'Administrator',
+      isSystem: true, isImmutable: true, permissions: [],
+      createdAt: '2026-01-01T00:00:00Z', updatedAt: '2026-01-01T00:00:00Z',
+    })
+  }),
+
+  // Get user permissions
+  http.get('/api/users/me/permissions', () => {
+    return HttpResponse.json({
+      userId: 'user-123',
+      roles: [],
+      effectivePermissions: [],
+    })
   }),
 
   // Get users in tenant
@@ -596,6 +647,7 @@ export const handlers = [
       timestampFormat: (body.timestampFormat as string) ?? null,
       timestampSource: (body.timestampSource as ParserProfile['timestampSource']) ?? 'INGEST_TIME',
       version: 1,
+      extractedFields: (body.extractedFields as string[]) ?? [],
       createdAt: new Date().toISOString(),
       updatedAt: new Date().toISOString(),
     }

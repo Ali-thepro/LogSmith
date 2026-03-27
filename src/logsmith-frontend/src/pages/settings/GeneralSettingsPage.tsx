@@ -15,12 +15,15 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Skeleton } from '@/components/ui/skeleton'
 import { PageHeader } from '@/components/layout/PageHeader'
+import { PermissionGate } from '@/components/auth/PermissionGate'
+import { usePermission } from '@/hooks/usePermission'
 import type { Tenant } from '@/types'
 
 export function GeneralSettingsPage() {
   const dispatch = useAppDispatch()
   const navigate = useNavigate()
   const { currentTenant } = useTenant()
+  const { hasPermission } = usePermission()
   const [tenant, setTenant] = useState<Tenant | null>(null)
   const [loading, setLoading] = useState(true)
   const [saving, setSaving] = useState(false)
@@ -69,7 +72,7 @@ export function GeneralSettingsPage() {
   }, [currentTenant, form])
 
   const handleSave = async (data: UpdateTenantFormData) => {
-    if (!tenant) return
+    if (!tenant || !hasPermission('tenant:update')) return
 
     const nameChanged = data.name !== tenant.name
     const domainsChanged = JSON.stringify([...domains].sort()) !== JSON.stringify([...tenant.domains].sort())
@@ -159,12 +162,14 @@ export function GeneralSettingsPage() {
                 placeholder="Enter organization name"
               />
 
-              <div className="flex justify-end">
-                <Button type="submit" disabled={saving}>
-                  {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Save Changes
-                </Button>
-              </div>
+              <PermissionGate permission="tenant:update" behavior="disable">
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={saving}>
+                    {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Save Changes
+                  </Button>
+                </div>
+              </PermissionGate>
             </form>
           </FormProvider>
         </CardContent>
@@ -219,55 +224,57 @@ export function GeneralSettingsPage() {
       </Card>
 
       {/* Danger Zone */}
-      <Card className="border-destructive/50">
-        <CardHeader>
-          <CardTitle className="text-destructive">Danger Zone</CardTitle>
-          <CardDescription>
-            Irreversible actions for this organization
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {showDeleteConfirm ? (
-            <div className="space-y-4">
-              <p className="text-sm">
-                Type <strong>{tenant.name}</strong> to confirm deletion:
-              </p>
-              <Input
-                value={confirmName}
-                onChange={(e) => setConfirmName(e.target.value)}
-                placeholder="Organization name"
-              />
-              <div className="flex gap-2">
-                <Button
-                  variant="destructive"
-                  disabled={confirmName !== tenant.name || deleting}
-                  onClick={handleDelete}
-                >
-                  {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  Delete Organization
-                </Button>
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    setShowDeleteConfirm(false)
-                    setConfirmName('')
-                  }}
-                >
-                  Cancel
-                </Button>
+      <PermissionGate permission="tenant:delete">
+        <Card className="border-destructive/50">
+          <CardHeader>
+            <CardTitle className="text-destructive">Danger Zone</CardTitle>
+            <CardDescription>
+              Irreversible actions for this organization
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            {showDeleteConfirm ? (
+              <div className="space-y-4">
+                <p className="text-sm">
+                  Type <strong>{tenant.name}</strong> to confirm deletion:
+                </p>
+                <Input
+                  value={confirmName}
+                  onChange={(e) => setConfirmName(e.target.value)}
+                  placeholder="Organization name"
+                />
+                <div className="flex gap-2">
+                  <Button
+                    variant="destructive"
+                    disabled={confirmName !== tenant.name || deleting}
+                    onClick={handleDelete}
+                  >
+                    {deleting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Delete Organization
+                  </Button>
+                  <Button
+                    variant="outline"
+                    onClick={() => {
+                      setShowDeleteConfirm(false)
+                      setConfirmName('')
+                    }}
+                  >
+                    Cancel
+                  </Button>
+                </div>
               </div>
-            </div>
-          ) : (
-            <Button
-              variant="destructive"
-              onClick={() => setShowDeleteConfirm(true)}
-            >
-              <Trash2 className="mr-2 h-4 w-4" />
-              Delete Organization
-            </Button>
-          )}
-        </CardContent>
-      </Card>
+            ) : (
+              <Button
+                variant="destructive"
+                onClick={() => setShowDeleteConfirm(true)}
+              >
+                <Trash2 className="mr-2 h-4 w-4" />
+                Delete Organization
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      </PermissionGate>
     </div>
   )
 }
