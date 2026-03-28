@@ -1,0 +1,76 @@
+package com.logsmith.alerting.service;
+
+import com.logsmith.alerting.entity.AlertRule;
+import com.logsmith.alerting.entity.AlertRuleFire;
+import com.logsmith.alerting.entity.NotificationStatus;
+import com.logsmith.alerting.repository.AlertRuleFireRepository;
+import com.logsmith.alerting.repository.AlertRuleRepository;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.slf4j.MDC;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.Instant;
+
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class AlertRuleEvaluationService {
+
+    private final AlertSearchService searchService;
+    private final AlertEvaluator evaluator;
+    private final AlertNotificationDispatcher dispatcher;
+    private final AlertRuleRepository alertRuleRepository;
+    private final AlertRuleFireRepository fireRepository;
+
+    @Transactional
+    public boolean evaluateRule(AlertRule rule) {
+        MDC.put("ruleId", rule.getId().toString());
+        MDC.put("tenant", rule.getTenant().getAlias());
+        try {
+            Instant now = Instant.now();
+
+            if (evaluator.isInCooldown(rule, now)) {
+                log.debug("Rule '{}' in cooldown, skipping", rule.getName());
+                return false;
+            }
+
+            long count = searchService.countEventsForWindow(
+                    rule.getTenant().getId(),
+                    rule.getLogService() != null ? rule.getLogService().getId() : null,
+                    rule.getQuery(),
+                    Duration.ofSeconds(rule.getWindowSeconds())
+            );
+
+            AlertEvaluator.EvaluationResult result = evaluator.evaluate(rule, count);
+            if (result.shouldFire()) {
+                NotificationStatus status = dispatcher.dispatch(rule, rule.getChannels(), result, now);
+                rule.setLastFiredAt(now);
+                alertRuleRepository.save(rule);
+
+                AlertRuleFire fire = AlertRuleFire.builder()
+                        .alertRule(rule)
+                        .tenant(rule.getTenant())
+                        .firedAt(now)
+                        .evaluatedCount(result.eventCount())
+                        .windowSeconds(rule.getWindowSeconds())
+                        .notificationStatus(status)
+                        .build();
+                fireRepository.save(fire);
+
+                log.info("FIRED: rule='{}', type={}, count={}, status={}", rule.getName(), rule.getType(), count, status);
+                return true;
+            }
+
+            log.debug("Rule '{}': count={}, threshold={}, no fire", rule.getName(), count, rule.getThreshold());
+            return false;
+        } catch (Exception e) {
+            log.warn("Evaluation failed for rule '{}': {}", rule.getName(), e.getMessage());
+            return false;
+        } finally {
+            MDC.clear();
+        }
+    }
+}
