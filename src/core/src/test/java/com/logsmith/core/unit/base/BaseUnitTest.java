@@ -1,8 +1,8 @@
 package com.logsmith.core.unit.base;
 
-import com.logsmith.core.security.TenantContext;
-import com.logsmith.core.security.TenantContextHolder;
-import com.logsmith.core.security.TenantInfo;
+import com.logsmith.shared.security.TenantContext;
+import com.logsmith.shared.security.TenantContextHolder;
+import com.logsmith.shared.security.TenantInfo;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.extension.ExtendWith;

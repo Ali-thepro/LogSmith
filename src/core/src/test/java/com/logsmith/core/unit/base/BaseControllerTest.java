@@ -1,7 +1,8 @@
 package com.logsmith.core.unit.base;
 
 import com.logsmith.core.security.InternalApiSecurityFilter;
-import com.logsmith.core.security.PermissionChecker;
+import com.logsmith.shared.security.JwtTenantExtractor;
+import com.logsmith.shared.security.PermissionChecker;
 import org.junit.jupiter.api.BeforeEach;
 import org.keycloak.admin.client.Keycloak;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -37,6 +38,9 @@ public abstract class BaseControllerTest {
 
     @MockitoBean(name = "auth")
     protected PermissionChecker permissionChecker;
+
+    @MockitoBean
+    protected JwtTenantExtractor jwtTenantExtractor;
 
     @MockitoBean
     protected InternalApiSecurityFilter internalApiSecurityFilter;
