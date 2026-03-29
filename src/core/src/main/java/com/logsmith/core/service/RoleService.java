@@ -17,7 +17,7 @@ import com.logsmith.core.repository.TenantRoleRepository;
 import com.logsmith.core.repository.UserRepository;
 import com.logsmith.core.repository.UserTenantRoleRepository;
 import com.logsmith.core.security.SystemRoleTemplate;
-import com.logsmith.core.security.TenantContextHolder;
+import com.logsmith.shared.security.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
