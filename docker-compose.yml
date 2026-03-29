@@ -48,7 +48,7 @@ services:
 
   flog:
     image: mingrammer/flog
-    command: ["-f", "json", "-o", "/logs/flog.log", "-t", "log", "-w", "-n", "20", "-d", "2s"]
+    command: ["-f", "json", "-o", "/logs/flog.log", "-t", "log", "-w", "-n", "20", "-d", "2s", "-l"]
     volumes:
       - ./logs:/logs
     networks:
@@ -66,7 +66,6 @@ services:
       INGESTION_KEY: ${INGESTION_KEY}
     depends_on:
       - flog
-    command: ["/bin/sh", "-c", "sed \"s|$${INGESTION_KEY}|$$INGESTION_KEY|g\" /fluent-bit/etc/fluent-bit.conf > /tmp/fluent-bit.conf && exec /fluent-bit/bin/fluent-bit -c /tmp/fluent-bit.conf"]
     networks:
       - logsmith
 
@@ -271,5 +270,84 @@ services:
     depends_on:
       opensearch:
         condition: service_healthy
+    networks:
+      - logsmith
+
+  opensearch-init:
+    image: curlimages/curl:8.12.1
+    container_name: opensearch-init
+    depends_on:
+      opensearch:
+        condition: service_healthy
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        echo "Creating index template..."
+        curl -sf -X PUT "http://opensearch:9200/_index_template/logsmith-logs" \
+          -H 'Content-Type: application/json' -d '{
+          "index_patterns": ["logs-*"],
+          "priority": 200,
+          "template": {
+            "settings": {
+              "number_of_shards": 1,
+              "number_of_replicas": 0,
+              "index.mapping.total_fields.limit": 500
+            },
+            "mappings": {
+              "dynamic": true,
+              "properties": {
+                "@timestamp":             { "type": "date" },
+                "tenant_id":              { "type": "keyword" },
+                "service_id":             { "type": "keyword" },
+                "level":                  { "type": "keyword" },
+                "message":                { "type": "text" },
+                "raw":                    { "type": "text", "index": false },
+                "ingested_at":            { "type": "date" },
+                "parser_profile_version": { "type": "integer" }
+              },
+              "dynamic_templates": [
+                { "strings": { "match_mapping_type": "string", "mapping": { "type": "keyword" } } },
+                { "longs":   { "match_mapping_type": "long",   "mapping": { "type": "long" } } },
+                { "doubles": { "match_mapping_type": "double",  "mapping": { "type": "double" } } }
+              ]
+            }
+          }
+        }'
+        echo ""
+        echo "Index template created."
+    networks:
+      - logsmith
+
+  connector-init:
+    image: curlimages/curl:8.12.1
+    container_name: connector-init
+    depends_on:
+      - kafka-connect
+      - opensearch-init
+    volumes:
+      - ./src/coldwriter/coldwriter-s3-sink.json:/config/coldwriter-s3-sink.json:ro
+      - ./src/coldwriter/normaliser-opensearch-sink.json:/config/normaliser-opensearch-sink.json:ro
+    entrypoint: ["sh", "-c"]
+    command:
+      - |
+        echo "Waiting for Kafka Connect..."
+        until curl -sf http://kafka-connect:8083/connectors > /dev/null 2>&1; do sleep 5; done
+        echo "Kafka Connect is ready."
+
+        echo "Registering coldwriter S3 sink..."
+        curl -s -X POST "http://kafka-connect:8083/connectors" \
+          -H 'Content-Type: application/json' \
+          -d @/config/coldwriter-s3-sink.json || true
+
+        echo ""
+        echo "Registering OpenSearch sink..."
+        curl -s -X POST "http://kafka-connect:8083/connectors" \
+          -H 'Content-Type: application/json' \
+          -d @/config/normaliser-opensearch-sink.json || true
+
+        echo ""
+        echo "Connectors registered:"
+        curl -s http://kafka-connect:8083/connectors
+        echo ""
     networks:
       - logsmith
