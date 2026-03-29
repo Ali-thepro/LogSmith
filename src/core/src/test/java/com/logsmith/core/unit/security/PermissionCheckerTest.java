@@ -1,8 +1,8 @@
 package com.logsmith.core.unit.security;
 
-import com.logsmith.core.security.PermissionChecker;
-import com.logsmith.core.security.TenantContext;
-import com.logsmith.core.security.TenantContextHolder;
+import com.logsmith.shared.security.PermissionChecker;
+import com.logsmith.shared.security.TenantContext;
+import com.logsmith.shared.security.TenantContextHolder;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

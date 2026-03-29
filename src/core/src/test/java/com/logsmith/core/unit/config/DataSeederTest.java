@@ -3,6 +3,7 @@ package com.logsmith.core.unit.config;
 import com.logsmith.core.config.DataSeeder;
 import com.logsmith.core.entity.*;
 import com.logsmith.core.repository.*;
+import com.logsmith.core.service.IsmPolicyService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -17,6 +18,7 @@ import org.springframework.test.util.ReflectionTestUtils;
 import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import java.util.Set;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -41,6 +43,9 @@ class DataSeederTest {
 
     @Mock
     private UserTenantRoleRepository userTenantRoleRepository;
+
+    @Mock
+    private IsmPolicyService ismPolicyService;
 
     @Mock
     private ApplicationArguments applicationArguments;
@@ -181,8 +186,7 @@ class DataSeederTest {
             // When
             dataSeeder.run(applicationArguments);
 
-            // Then - findAll never called, no roles saved
-            verify(tenantRepository, never()).findAll();
+            // Then - no roles saved (role sync skipped)
             verify(tenantRoleRepository, never()).save(any(TenantRole.class));
         }
 
@@ -197,6 +201,7 @@ class DataSeederTest {
             when(tenantRoleRepository.existsByName("VIEWER")).thenReturn(false);
 
             Tenant tenant = Tenant.builder().alias("acme").name("Acme Corp").build();
+            tenant.setId(UUID.randomUUID());
             when(tenantRepository.findAll()).thenReturn(List.of(tenant));
 
             // All roles exist for this tenant except VIEWER
@@ -231,6 +236,7 @@ class DataSeederTest {
             when(tenantRoleRepository.existsByName(anyString())).thenReturn(true);
 
             Tenant tenant = Tenant.builder().alias("acme").name("Acme Corp").build();
+            tenant.setId(UUID.randomUUID());
             when(tenantRepository.findAll()).thenReturn(List.of(tenant));
 
             // All roles exist for this tenant

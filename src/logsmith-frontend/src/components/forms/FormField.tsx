@@ -7,9 +7,11 @@ export interface FormFieldProps {
   name: string
   label: string
   description?: string
-  type?: 'text' | 'email' | 'password' | 'textarea'
+  type?: 'text' | 'email' | 'password' | 'number' | 'textarea'
   placeholder?: string
   required?: boolean
+  min?: number
+  max?: number
 }
 
 export function FormField({
@@ -19,6 +21,8 @@ export function FormField({
   type = 'text',
   placeholder,
   required = false,
+  min,
+  max,
 }: FormFieldProps) {
   const {
     control,
@@ -44,6 +48,26 @@ export function FormField({
                 required={required}
                 aria-invalid={hasError}
                 {...field}
+              />
+            )
+          }
+
+          if (type === 'number') {
+            return (
+              <Input
+                id={name}
+                type="number"
+                placeholder={placeholder}
+                required={required}
+                aria-invalid={hasError}
+                min={min}
+                max={max}
+                {...field}
+                value={field.value ?? ''}
+                onChange={(e) => {
+                  const val = e.target.value
+                  field.onChange(val === '' ? undefined : Number(val))
+                }}
               />
             )
           }

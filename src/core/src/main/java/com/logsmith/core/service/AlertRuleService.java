@@ -18,7 +18,7 @@ import com.logsmith.core.repository.AlertRuleFireRepository;
 import com.logsmith.core.repository.AlertRuleRepository;
 import com.logsmith.core.repository.LogServiceRepository;
 import com.logsmith.core.repository.UserRepository;
-import com.logsmith.core.security.TenantContextHolder;
+import com.logsmith.shared.security.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
