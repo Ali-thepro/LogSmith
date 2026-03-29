@@ -1,10 +1,8 @@
 rootProject.name = 'logsmith'
 
-include ':logsmith-parser-lib', ':core', ':ingest', ':gateway', ':normaliser', ':logsmith-spi'
+include ':core', ':ingest', ':gateway', ':logsmith-spi'
 
-project(':logsmith-parser-lib').projectDir = file('logsmith-parser-lib')
 project(':core').projectDir = file('core')
 project(':ingest').projectDir = file('ingest')
 project(':gateway').projectDir = file('gateway')
-project(':normaliser').projectDir = file('normaliser')
 project(':logsmith-spi').projectDir = file('logsmith-spi')
