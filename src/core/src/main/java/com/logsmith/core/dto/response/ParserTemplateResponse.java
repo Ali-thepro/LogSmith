@@ -1,6 +1,6 @@
 package com.logsmith.core.dto.response;
 
-import com.logsmith.core.entity.LogFormat;
+import com.logsmith.parser.model.LogFormat;
 import com.logsmith.core.parser.template.ParserTemplate;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

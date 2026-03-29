@@ -2,8 +2,8 @@ package com.logsmith.core.service;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.json.JsonMapper;
-import com.logsmith.core.entity.LogFormat;
-import com.logsmith.core.parser.GrokPatternPreprocessor;
+import com.logsmith.parser.model.LogFormat;
+import com.logsmith.parser.GrokPatternPreprocessor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 

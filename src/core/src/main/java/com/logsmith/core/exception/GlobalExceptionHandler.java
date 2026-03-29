@@ -1,7 +1,7 @@
 package com.logsmith.core.exception;
 
 import com.logsmith.core.dto.response.ErrorResponse;
-import com.logsmith.core.parser.ParsingException;
+import com.logsmith.parser.ParsingException;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
