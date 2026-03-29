@@ -57,6 +57,8 @@ normaliser:
       changes:
         - src/normaliser/**/*
         - src/logsmith-parser-lib/**/*
+      exists:
+        - src/logsmith-parser-lib/build.gradle
 
 frontend:
   stage: trigger
