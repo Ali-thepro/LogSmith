@@ -1,5 +1,6 @@
 package com.logsmith.ingest;
 
+import com.logsmith.parser.model.LogWrapper;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.retry.Retry;

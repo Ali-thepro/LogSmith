@@ -1,7 +1,7 @@
 package com.logsmith.core.unit.parser;
 
-import com.logsmith.core.parser.JsonParsingEngine;
-import com.logsmith.core.parser.ParsingException;
+import com.logsmith.parser.JsonParsingEngine;
+import com.logsmith.parser.ParsingException;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;

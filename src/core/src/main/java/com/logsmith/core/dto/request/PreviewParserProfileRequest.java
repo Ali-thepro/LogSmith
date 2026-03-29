@@ -1,7 +1,7 @@
 package com.logsmith.core.dto.request;
 
-import com.logsmith.core.entity.LogFormat;
-import com.logsmith.core.entity.TimestampSource;
+import com.logsmith.parser.model.LogFormat;
+import com.logsmith.parser.model.TimestampSource;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;

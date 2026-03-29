@@ -23,6 +23,9 @@ public class InternalApiSecurityFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
         String uri = request.getRequestURI();
+        if (uri.startsWith("/internal/parser-profiles/")) {
+            return false;
+        }
         return !uri.startsWith("/internal/users/") || !uri.endsWith("/permissions");
     }
 

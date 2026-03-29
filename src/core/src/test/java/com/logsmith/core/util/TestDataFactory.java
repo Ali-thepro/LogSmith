@@ -14,7 +14,7 @@ import com.logsmith.core.dto.response.InvitationResponse;
 import com.logsmith.core.dto.response.InvitationStatus;
 import com.logsmith.core.dto.webhook.KeycloakSyncWebhookEvent;
 import com.logsmith.core.entity.IngestionKey;
-import com.logsmith.core.entity.LogFormat;
+import com.logsmith.parser.model.LogFormat;
 import com.logsmith.core.entity.LogService;
 import com.logsmith.core.entity.ParserProfile;
 import com.logsmith.core.entity.ParserProfileHistory;

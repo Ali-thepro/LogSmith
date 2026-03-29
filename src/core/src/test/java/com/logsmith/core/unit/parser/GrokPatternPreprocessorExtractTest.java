@@ -1,6 +1,6 @@
 package com.logsmith.core.unit.parser;
 
-import com.logsmith.core.parser.GrokPatternPreprocessor;
+import com.logsmith.parser.GrokPatternPreprocessor;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

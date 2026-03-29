@@ -1,8 +1,8 @@
 package com.logsmith.core.dto.request;
 
 import lombok.AllArgsConstructor;
-import com.logsmith.core.entity.LogFormat;
-import com.logsmith.core.entity.TimestampSource;
+import com.logsmith.parser.model.LogFormat;
+import com.logsmith.parser.model.TimestampSource;
 import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
