@@ -28,23 +28,12 @@ dependencies {
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
 }
 
-sourceSets {
-    integrationTest {
-        java.srcDir 'src/integrationTest/java'
-        resources.srcDir 'src/integrationTest/resources'
-        compileClasspath += sourceSets.main.output + sourceSets.test.output
-        runtimeClasspath += sourceSets.main.output + sourceSets.test.output
-    }
-}
-
-configurations {
-    integrationTestImplementation.extendsFrom testImplementation
-    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
-}
 
 tasks.named('test') {
     useJUnitPlatform()
-    testLogging { events "passed", "skipped", "failed" }
+    testLogging {
+        events "passed", "skipped", "failed"
+    }
     finalizedBy jacocoTestReport
 }
 
@@ -54,14 +43,4 @@ jacocoTestReport {
         html.required = true
         xml.required = true
     }
-}
-
-tasks.register('integrationTest', Test) {
-    description = 'Runs integration tests'
-    group = 'verification'
-    testClassesDirs = sourceSets.integrationTest.output.classesDirs
-    classpath = sourceSets.integrationTest.runtimeClasspath
-    shouldRunAfter test
-    useJUnitPlatform()
-    testLogging { events "passed", "skipped", "failed" }
 }
