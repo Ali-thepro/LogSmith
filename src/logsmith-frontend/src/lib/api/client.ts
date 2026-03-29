@@ -2,6 +2,7 @@ import axios from 'axios'
 
 let getToken: (() => string | null) | null = null
 let getTenantId: (() => string | null) | null = null
+let getPostgresTenantId: (() => string | null) | null = null
 
 export function registerTokenGetter(getter: () => string | null) {
   getToken = getter
@@ -9,6 +10,10 @@ export function registerTokenGetter(getter: () => string | null) {
 
 export function registerTenantGetter(getter: () => string | null) {
   getTenantId = getter
+}
+
+export function registerPostgresTenantGetter(getter: () => string | null) {
+  getPostgresTenantId = getter
 }
 
 const apiClient = axios.create({
@@ -28,6 +33,11 @@ apiClient.interceptors.request.use(
     const tenantId = getTenantId?.()
     if (tenantId) {
       config.headers['X-Tenant-Id'] = tenantId
+    }
+
+    const postgresTenantId = getPostgresTenantId?.()
+    if (postgresTenantId) {
+      config.headers['X-Postgres-Tenant-Id'] = postgresTenantId
     }
 
     return config

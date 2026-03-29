@@ -1,6 +1,6 @@
 package com.logsmith.core.unit.security;
 
-import com.logsmith.core.security.TenantContext;
+import com.logsmith.shared.security.TenantContext;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;

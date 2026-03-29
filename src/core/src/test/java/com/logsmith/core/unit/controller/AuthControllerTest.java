@@ -7,7 +7,7 @@ import com.logsmith.core.dto.response.RegistrationResponse;
 import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.exception.GlobalExceptionHandler;
-import com.logsmith.core.security.JwtTenantExtractor;
+import com.logsmith.shared.security.JwtTenantExtractor;
 import com.logsmith.core.security.WebhookSecurityFilter;
 import com.logsmith.core.service.AuthService;
 import com.logsmith.core.unit.base.BaseControllerTest;
@@ -36,9 +36,6 @@ class AuthControllerTest extends BaseControllerTest {
 
     @MockitoBean
     private AuthService authService;
-
-    @MockitoBean
-    private JwtTenantExtractor jwtTenantExtractor;
 
     @MockitoBean
     private WebhookSecurityFilter webhookSecurityFilter;

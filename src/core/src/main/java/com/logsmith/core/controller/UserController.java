@@ -9,7 +9,7 @@ import com.logsmith.core.entity.User;
 import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.repository.UserRepository;
-import com.logsmith.core.security.TenantContextHolder;
+import com.logsmith.shared.security.TenantContextHolder;
 import com.logsmith.core.service.RoleService;
 import com.logsmith.core.service.TenantService;
 import com.logsmith.core.service.UserService;

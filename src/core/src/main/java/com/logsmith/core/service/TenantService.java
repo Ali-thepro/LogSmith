@@ -11,7 +11,7 @@ import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.repository.TenantRepository;
 import com.logsmith.core.repository.UserRepository;
-import com.logsmith.core.security.TenantContextHolder;
+import com.logsmith.shared.security.TenantContextHolder;
 import com.logsmith.core.service.keycloak.KeycloakOrganizationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +37,7 @@ public class TenantService {
     private final UserRepository userRepository;
     private final KeycloakOrganizationService keycloakOrganizationService;
     private final RoleService roleService;
+    private final IsmPolicyService ismPolicyService;
 
     @Transactional
     public TenantResponse createTenant(CreateTenantRequest request) {
@@ -78,6 +79,8 @@ public class TenantService {
             roleService.assignDefaultRoleToUser(currentUser, tenant, "ADMIN");
 
             log.info("Created tenant: {} with alias: {}", tenant.getId(), tenantAlias);
+
+            ismPolicyService.createPolicy(tenant);
 
             return TenantResponse.fromEntity(tenant);
 
@@ -160,7 +163,9 @@ public class TenantService {
         if (request.getName() != null) {
             tenant.setName(request.getName());
         }
+        boolean retentionChanged = false;
         if (request.getHotRetentionDays() != null) {
+            retentionChanged = !request.getHotRetentionDays().equals(tenant.getHotRetentionDays());
             tenant.setHotRetentionDays(request.getHotRetentionDays());
         }
         if (request.getColdRetentionDays() != null) {
@@ -172,6 +177,10 @@ public class TenantService {
 
         tenant = tenantRepository.save(tenant);
         log.info("Updated tenant: {}", tenantId);
+
+        if (retentionChanged) {
+            ismPolicyService.updatePolicy(tenant);
+        }
 
         return TenantResponse.fromEntity(tenant);
     }
@@ -185,6 +194,8 @@ public class TenantService {
         if (!tenant.getKeycloakOrgId().equals(currentTenantId)) {
             throw new ApiException(ErrorCode.FORBIDDEN);
         }
+
+        ismPolicyService.deletePolicy(tenant);
 
         keycloakOrganizationService.deleteOrganization(tenant.getKeycloakOrgId());
 

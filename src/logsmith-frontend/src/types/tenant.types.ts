@@ -4,4 +4,6 @@ export interface Tenant {
   name: string
   alias: string
   domains: string[]
+  hotRetentionDays: number
+  coldRetentionDays: number
 }

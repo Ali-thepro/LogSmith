@@ -44,6 +44,8 @@ export const mockTenant: Tenant = {
   name: 'Tenant One',
   alias: 'tenant-one',
   domains: ['tenant-one.example.com'],
+  hotRetentionDays: 7,
+  coldRetentionDays: 90,
 }
 
 export const mockTenants: Tenant[] = [
@@ -53,6 +55,8 @@ export const mockTenants: Tenant[] = [
     name: 'Tenant One',
     alias: 'tenant-one',
     domains: ['tenant-one.example.com'],
+    hotRetentionDays: 7,
+    coldRetentionDays: 90,
   },
   {
     id: 'tenant-2',
@@ -60,6 +64,8 @@ export const mockTenants: Tenant[] = [
     name: 'Tenant Two',
     alias: 'tenant-two',
     domains: ['tenant-two.example.com'],
+    hotRetentionDays: 7,
+    coldRetentionDays: 90,
   },
 ]
 
@@ -346,6 +352,8 @@ export const handlers = [
       ...tenant,
       name: (body.name as string) ?? tenant.name,
       domains: (body.domains as string[]) ?? tenant.domains,
+      hotRetentionDays: (body.hotRetentionDays as number) ?? tenant.hotRetentionDays,
+      coldRetentionDays: (body.coldRetentionDays as number) ?? tenant.coldRetentionDays,
     })
   }),
 
@@ -483,6 +491,8 @@ export const handlers = [
       name: name,
       alias: name.toLowerCase().replace(/\s+/g, '-'),
       domains: (body.domains as string[]) || [],
+      hotRetentionDays: 7,
+      coldRetentionDays: 90,
     }, { status: 201 })
   }),
 

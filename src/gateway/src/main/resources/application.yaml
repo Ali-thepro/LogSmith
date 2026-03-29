@@ -15,3 +15,5 @@ logsmith:
     url: http://localhost:8081
   ingest:
     url: http://localhost:8082
+  search:
+    url: http://localhost:8085

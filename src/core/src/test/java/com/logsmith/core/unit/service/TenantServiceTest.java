@@ -11,6 +11,7 @@ import com.logsmith.core.exception.ApiException;
 import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.repository.TenantRepository;
 import com.logsmith.core.repository.UserRepository;
+import com.logsmith.core.service.IsmPolicyService;
 import com.logsmith.core.service.TenantService;
 import com.logsmith.core.service.RoleService;
 import com.logsmith.core.service.keycloak.KeycloakOrganizationService;
@@ -47,6 +48,9 @@ class TenantServiceTest extends BaseUnitTest {
 
     @Mock
     private RoleService roleService;
+
+    @Mock
+    private IsmPolicyService ismPolicyService;
 
     @InjectMocks
     private TenantService tenantService;

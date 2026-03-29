@@ -1,7 +1,7 @@
 import { useEffect } from 'react'
 import { useAuthContext } from 'react-oauth2-code-pkce'
 import { useAppSelector } from '@/store'
-import { registerTokenGetter, registerTenantGetter } from './client'
+import { registerTokenGetter, registerTenantGetter, registerPostgresTenantGetter } from './client'
 
 /**
  * Registers token and tenant getters with the API client.
@@ -18,6 +18,10 @@ export function AuthBridge() {
 
   useEffect(() => {
     registerTenantGetter(() => currentTenant?.keycloakOrgId ?? null)
+  }, [currentTenant])
+
+  useEffect(() => {
+    registerPostgresTenantGetter(() => currentTenant?.id ?? null)
   }, [currentTenant])
 
   return null

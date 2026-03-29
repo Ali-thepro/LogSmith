@@ -1,8 +1,8 @@
 package com.logsmith.core.unit.security;
 
-import com.logsmith.core.security.TenantContext;
-import com.logsmith.core.security.TenantContextHolder;
-import com.logsmith.core.security.TenantInfo;
+import com.logsmith.shared.security.TenantContext;
+import com.logsmith.shared.security.TenantContextHolder;
+import com.logsmith.shared.security.TenantInfo;
 import org.junit.jupiter.api.*;
 
 import java.util.Collections;

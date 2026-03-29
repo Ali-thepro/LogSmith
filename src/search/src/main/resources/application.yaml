@@ -1,0 +1,105 @@
+server:
+  port: 8085
+
+spring:
+  application:
+    name: search
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/logsmith}
+
+opensearch:
+  host: ${OPENSEARCH_HOST:localhost}
+  port: ${OPENSEARCH_PORT:9200}
+  scheme: ${OPENSEARCH_SCHEME:http}
+
+logsmith:
+  search:
+    default-page-size: 100
+    max-page-size: 500
+    default-time-range-minutes: 15
+    query-timeout-seconds: 30
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        registerHealthIndicator: true
+        slidingWindowType: COUNT_BASED
+        slidingWindowSize: 10
+        minimumNumberOfCalls: 5
+        failureRateThreshold: 50
+        slowCallRateThreshold: 80
+        slowCallDurationThreshold: 5s
+        waitDurationInOpenState: 15s
+        permittedNumberOfCallsInHalfOpenState: 3
+        automaticTransitionFromOpenToHalfOpenEnabled: true
+        recordExceptions:
+          - java.io.IOException
+          - java.net.ConnectException
+          - java.net.SocketTimeoutException
+    instances:
+      opensearch-search:
+        baseConfig: default
+      opensearch-aggregations:
+        baseConfig: default
+        slowCallDurationThreshold: 10s
+
+  retry:
+    configs:
+      default:
+        maxAttempts: 3
+        waitDuration: 500ms
+        enableExponentialBackoff: true
+        exponentialBackoffMultiplier: 2
+        enableRandomizedWait: true
+        randomizedWaitFactor: 0.5
+        failAfterMaxAttempts: true
+    instances:
+      opensearch-search:
+        baseConfig: default
+        retryExceptions:
+          - java.io.IOException
+          - java.net.ConnectException
+          - java.net.SocketTimeoutException
+        ignoreExceptions:
+          - com.logsmith.search.exception.InvalidQueryException
+      opensearch-aggregations:
+        baseConfig: default
+        retryExceptions:
+          - java.io.IOException
+          - java.net.ConnectException
+
+  ratelimiter:
+    configs:
+      default:
+        registerHealthIndicator: true
+        eventConsumerBufferSize: 100
+    instances:
+      opensearch-search:
+        baseConfig: default
+        limitForPeriod: 20
+        limitRefreshPeriod: 1s
+        timeoutDuration: 0s
+      opensearch-aggregations:
+        baseConfig: default
+        limitForPeriod: 10
+        limitRefreshPeriod: 1s
+        timeoutDuration: 0s
+
+  bulkhead:
+    instances:
+      opensearch-search:
+        maxConcurrentCalls: 15
+        maxWaitDuration: 100ms
+      opensearch-aggregations:
+        maxConcurrentCalls: 5
+        maxWaitDuration: 200ms

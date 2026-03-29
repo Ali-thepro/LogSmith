@@ -37,6 +37,8 @@ export function GeneralSettingsPage() {
     resolver: zodResolver(updateTenantSchema),
     defaultValues: {
       name: '',
+      hotRetentionDays: 7,
+      coldRetentionDays: 90,
     },
   })
 
@@ -54,7 +56,11 @@ export function GeneralSettingsPage() {
         if (!cancelled) {
           setTenant(data)
           setDomains(data.domains)
-          form.reset({ name: data.name })
+          form.reset({
+            name: data.name,
+            hotRetentionDays: data.hotRetentionDays,
+            coldRetentionDays: data.coldRetentionDays,
+          })
         }
       } catch {
         if (!cancelled) {
@@ -76,8 +82,10 @@ export function GeneralSettingsPage() {
 
     const nameChanged = data.name !== tenant.name
     const domainsChanged = JSON.stringify([...domains].sort()) !== JSON.stringify([...tenant.domains].sort())
+    const hotRetentionChanged = data.hotRetentionDays !== tenant.hotRetentionDays
+    const coldRetentionChanged = data.coldRetentionDays !== tenant.coldRetentionDays
 
-    if (!nameChanged && !domainsChanged) {
+    if (!nameChanged && !domainsChanged && !hotRetentionChanged && !coldRetentionChanged) {
       toast.info('No changes to save')
       return
     }
@@ -220,6 +228,47 @@ export function GeneralSettingsPage() {
           ) : (
             <p className="text-sm text-muted-foreground">No domains configured</p>
           )}
+        </CardContent>
+      </Card>
+
+      {/* Data Retention */}
+      <Card>
+        <CardHeader>
+          <CardTitle>Data Retention</CardTitle>
+          <CardDescription>Configure how long logs are retained in each storage tier</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <FormProvider {...form}>
+            <form onSubmit={form.handleSubmit(handleSave)} className="space-y-4">
+              <FormField
+                name="hotRetentionDays"
+                label="Hot Retention (Days)"
+                description="How many days logs stay searchable in OpenSearch"
+                type="number"
+                placeholder="7"
+                min={1}
+                max={365}
+              />
+              <FormField
+                name="coldRetentionDays"
+                label="Cold Retention (Days)"
+                description="How many days logs are kept in cold storage archive"
+                type="number"
+                placeholder="90"
+                min={1}
+                max={3650}
+              />
+
+              <PermissionGate permission="tenant:update" behavior="disable">
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={saving}>
+                    {saving && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    Save Changes
+                  </Button>
+                </div>
+              </PermissionGate>
+            </form>
+          </FormProvider>
         </CardContent>
       </Card>
 

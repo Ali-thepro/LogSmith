@@ -28,6 +28,7 @@ public class DataSeeder implements ApplicationRunner {
     private final TenantRoleRepository tenantRoleRepository;
     private final UserRepository userRepository;
     private final UserTenantRoleRepository userTenantRoleRepository;
+    private final com.logsmith.core.service.IsmPolicyService ismPolicyService;
 
     @Value("${logsmith.seed.dev-data:false}")
     private boolean devDataEnabled;
@@ -123,6 +124,7 @@ public class DataSeeder implements ApplicationRunner {
         seedDevTenant();
         syncRolesForExistingTenants(createdPermissions > 0);
         seedDevUsers();
+        seedIsmPolicies();
     }
 
     private void seedDevTenant() {
@@ -261,6 +263,15 @@ public class DataSeeder implements ApplicationRunner {
                     return 0;
                 })
                 .orElse(0);
+    }
+
+    private void seedIsmPolicies() {
+        List<Tenant> tenants = tenantRepository.findAll();
+        for (Tenant tenant : tenants) {
+            if (!ismPolicyService.policyExists(tenant.getId().toString())) {
+                ismPolicyService.createPolicy(tenant);
+            }
+        }
     }
 
     private record PermissionDefinition(String name, String description, String category) {
