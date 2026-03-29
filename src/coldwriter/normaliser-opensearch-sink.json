@@ -1,0 +1,24 @@
+{
+  "name": "normaliser-opensearch-sink",
+  "config": {
+    "connector.class": "io.aiven.kafka.connect.opensearch.OpensearchSinkConnector",
+    "tasks.max": "1",
+    "topics.regex": "logs\\.normalised\\..*",
+    "connection.url": "http://opensearch:9200",
+    "key.ignore": "true",
+    "key.ignore.id.strategy": "topic.partition.offset",
+    "schema.ignore": "true",
+    "batch.size": "2000",
+    "max.in.flight.requests": "5",
+    "linger.ms": "1",
+    "max.retries": "5",
+    "retry.backoff.ms": "100",
+    "behavior.on.malformed.documents": "warn",
+    "behavior.on.null.values": "ignore",
+    "index.write.method": "insert",
+    "transforms": "routeToIndex",
+    "transforms.routeToIndex.type": "org.apache.kafka.connect.transforms.RegexRouter",
+    "transforms.routeToIndex.regex": "logs\\.normalised\\.([^.]+)\\.(.*)",
+    "transforms.routeToIndex.replacement": "logs-$1-$2"
+  }
+}
