@@ -1,5 +1,7 @@
 package com.logsmith.core.entity;
 
+import com.logsmith.parser.model.LogFormat;
+import com.logsmith.parser.model.TimestampSource;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;

@@ -1,6 +1,6 @@
 package com.logsmith.core.parser.detection;
 
-import com.logsmith.core.entity.LogFormat;
+import com.logsmith.parser.model.LogFormat;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;

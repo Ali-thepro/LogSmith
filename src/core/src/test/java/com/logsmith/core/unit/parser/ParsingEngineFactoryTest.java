@@ -1,9 +1,9 @@
 package com.logsmith.core.unit.parser;
 
-import com.logsmith.core.entity.LogFormat;
-import com.logsmith.core.parser.GrokParsingEngine;
-import com.logsmith.core.parser.JsonParsingEngine;
-import com.logsmith.core.parser.ParsingEngineFactory;
+import com.logsmith.parser.model.LogFormat;
+import com.logsmith.parser.GrokParsingEngine;
+import com.logsmith.parser.JsonParsingEngine;
+import com.logsmith.parser.ParsingEngineFactory;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;

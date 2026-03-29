@@ -1,7 +1,7 @@
 package com.logsmith.core.unit.parser.template;
 
 import tools.jackson.databind.json.JsonMapper;
-import com.logsmith.core.parser.GrokParsingEngine;
+import com.logsmith.parser.GrokParsingEngine;
 import com.logsmith.core.parser.template.ParserTemplate;
 import com.logsmith.core.parser.template.TemplateRegistry;
 import org.junit.jupiter.api.BeforeEach;

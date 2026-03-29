@@ -29,6 +29,7 @@ repositories {
 }
 
 dependencies {
+	implementation project(':logsmith-parser-lib')
 	implementation 'org.springframework.boot:spring-boot-starter-kafka'
 
 	implementation 'org.springframework.boot:spring-boot-starter-webmvc'

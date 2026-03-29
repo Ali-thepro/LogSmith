@@ -1,6 +1,6 @@
 package com.logsmith.core.parser.detection;
 
-import com.logsmith.core.entity.LogFormat;
+import com.logsmith.parser.model.LogFormat;
 import com.logsmith.core.parser.template.ParserTemplate;
 import com.logsmith.core.parser.template.TemplateRegistry;
 import lombok.extern.slf4j.Slf4j;
