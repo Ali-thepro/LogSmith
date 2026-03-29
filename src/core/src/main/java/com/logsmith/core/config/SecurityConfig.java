@@ -1,8 +1,8 @@
 package com.logsmith.core.config;
 
 import com.logsmith.core.security.InternalApiSecurityFilter;
-import com.logsmith.core.security.JwtTenantExtractor;
-import com.logsmith.core.security.TenantContextHolder;
+import com.logsmith.shared.security.JwtTenantExtractor;
+import com.logsmith.shared.security.TenantContextHolder;
 import com.logsmith.core.security.WebhookSecurityFilter;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
