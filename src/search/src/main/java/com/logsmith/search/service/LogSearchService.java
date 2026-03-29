@@ -11,6 +11,7 @@ import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.opensearch.client.opensearch.OpenSearchClient;
@@ -20,6 +21,8 @@ import org.opensearch.client.opensearch._types.query_dsl.Query;
 import org.opensearch.client.opensearch.core.SearchResponse;
 import org.opensearch.client.opensearch.core.search.Hit;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -42,10 +45,10 @@ public class LogSearchService {
     @Retry(name = "opensearch-search")
     @Bulkhead(name = "opensearch-search")
     public LogSearchResponse search(LogSearchRequest request) throws Exception {
-        String tenantId = TenantContextHolder.getTenantId();
+        String postgresTenantId = getPostgresTenantId();
         LogSearchRequest resolved = applyDefaults(request);
-        String indexName = queryBuilderService.buildIndexName(tenantId, resolved.serviceId().toString());
-        Query query = queryBuilderService.buildSearchQuery(resolved, tenantId);
+        String indexName = queryBuilderService.buildIndexName(postgresTenantId, resolved.serviceId().toString());
+        Query query = queryBuilderService.buildSearchQuery(resolved, postgresTenantId);
 
         int size = resolved.size();
         String sortField = resolved.sortField();
@@ -102,8 +105,8 @@ public class LogSearchService {
     @CircuitBreaker(name = "opensearch-search", fallbackMethod = "getByIdFallback")
     @Retry(name = "opensearch-search")
     public LogEntry getById(String id, String serviceId) throws Exception {
-        String tenantId = TenantContextHolder.getTenantId();
-        String indexName = queryBuilderService.buildIndexName(tenantId, serviceId);
+        String postgresTenantId = getPostgresTenantId();
+        String indexName = queryBuilderService.buildIndexName(postgresTenantId, serviceId);
 
         var response = openSearchClient.get(g -> g
                 .index(indexName)
@@ -115,7 +118,7 @@ public class LogSearchService {
 
         Map<String, Object> source = response.source();
         String docTenantId = source.get("tenant_id") != null ? source.get("tenant_id").toString() : null;
-        if (!tenantId.equals(docTenantId)) {
+        if (!postgresTenantId.equals(docTenantId)) {
             return null;
         }
 
@@ -180,5 +183,21 @@ public class LogSearchService {
     private LogEntry getByIdFallback(String id, String serviceId, Exception e) {
         log.error("Get by ID failed for {} in service {}", id, serviceId, e);
         throw new ServiceUnavailableException("Search backend unavailable");
+    }
+
+    private String getPostgresTenantId() {
+        try {
+            ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            if (attributes != null) {
+                HttpServletRequest request = attributes.getRequest();
+                String tenantId = request.getHeader("X-Postgres-Tenant-Id");
+                if (tenantId != null && !tenantId.isBlank()) {
+                    return tenantId.trim();
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Could not get postgres tenant ID from request header: {}", e.getMessage());
+        }
+        throw new ServiceUnavailableException("Postgres tenant ID not found in request");
     }
 }
