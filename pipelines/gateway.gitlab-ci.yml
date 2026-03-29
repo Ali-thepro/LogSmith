@@ -4,21 +4,22 @@ stages:
   - report
 
 variables:
-  GRADLE_USER_HOME: "${CI_PROJECT_DIR}/src/gateway/.gradle-home"
+  GRADLE_USER_HOME: "${CI_PROJECT_DIR}/src/.gradle-home"
   GRADLE_OPTS: "-Dorg.gradle.daemon=false -Dorg.gradle.caching=true -Dorg.gradle.configuration-cache=true"
-  SERVICE_DIR: "src/gateway"
+  SERVICE: "gateway"
+  SERVICE_DIR: "src"
 
 cache:
-  - key: "gradle-gateway-deps-v1"
+  - key: "gradle-shared-deps-v1"
     paths:
-      - src/gateway/.gradle-home/wrapper/
-      - src/gateway/.gradle-home/caches/modules-2/
-      - src/gateway/.gradle-home/caches/jars-*/
+      - src/.gradle-home/wrapper/
+      - src/.gradle-home/caches/modules-2/
+      - src/.gradle-home/caches/jars-*/
     policy: pull-push
   - key: "gradle-gateway-build-${CI_COMMIT_REF_SLUG}"
     paths:
-      - src/gateway/.gradle-home/caches/build-cache-1/
-      - src/gateway/.gradle-home/configuration-cache/
+      - src/.gradle-home/caches/build-cache-1/
+      - src/.gradle-home/configuration-cache/
       - src/gateway/build/
     policy: pull-push
 
@@ -29,7 +30,7 @@ build:
   stage: build
   script:
     - cd ${SERVICE_DIR}
-    - ./gradlew classes --parallel
+    - ./gradlew :${SERVICE}:classes --parallel
   rules:
     - if: '$CI_PIPELINE_SOURCE == "parent_pipeline"'
 

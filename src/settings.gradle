@@ -1,0 +1,8 @@
+rootProject.name = 'logsmith'
+
+include ':core', ':ingest', ':gateway', ':logsmith-spi'
+
+project(':core').projectDir = file('core')
+project(':ingest').projectDir = file('ingest')
+project(':gateway').projectDir = file('gateway')
+project(':logsmith-spi').projectDir = file('logsmith-spi')
