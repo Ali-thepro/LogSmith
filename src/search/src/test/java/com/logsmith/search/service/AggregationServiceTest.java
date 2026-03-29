@@ -3,6 +3,7 @@ package com.logsmith.search.service;
 import com.logsmith.search.config.SearchProperties;
 import com.logsmith.search.dto.request.AggregationRequest;
 import com.logsmith.search.dto.response.*;
+import com.logsmith.search.util.RequestContextTestUtils;
 import com.logsmith.shared.security.TenantContext;
 import com.logsmith.shared.security.TenantContextHolder;
 import org.junit.jupiter.api.AfterEach;
@@ -62,6 +63,9 @@ class AggregationServiceTest {
                 List.of(), List.of(), Set.of()
         ));
 
+        // Mock HTTP request context with PostgreSQL tenant ID header
+        RequestContextTestUtils.setPostgresTenantIdHeader(TENANT_ID);
+
         when(queryBuilderService.buildIndexName(anyString(), anyString()))
                 .thenReturn("logs-" + TENANT_ID + "-" + SERVICE_ID);
         lenient().when(queryBuilderService.buildAggregationQuery(any(), anyString(), any(), any()))
@@ -71,6 +75,7 @@ class AggregationServiceTest {
     @AfterEach
     void tearDown() {
         TenantContextHolder.clear();
+        RequestContextTestUtils.clearRequestContext();
     }
 
     @Nested

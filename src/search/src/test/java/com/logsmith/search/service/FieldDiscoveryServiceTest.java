@@ -1,6 +1,7 @@
 package com.logsmith.search.service;
 
 import com.logsmith.search.dto.response.FieldInfo;
+import com.logsmith.search.util.RequestContextTestUtils;
 import com.logsmith.shared.security.TenantContext;
 import com.logsmith.shared.security.TenantContextHolder;
 import org.junit.jupiter.api.AfterEach;
@@ -53,6 +54,9 @@ class FieldDiscoveryServiceTest {
                 List.of(), List.of(), Set.of()
         ));
 
+        // Mock HTTP request context with PostgreSQL tenant ID header
+        RequestContextTestUtils.setPostgresTenantIdHeader(TENANT_ID);
+
         when(queryBuilderService.buildIndexName(anyString(), anyString()))
                 .thenReturn("logs-" + TENANT_ID + "-" + SERVICE_ID);
     }
@@ -60,6 +64,7 @@ class FieldDiscoveryServiceTest {
     @AfterEach
     void tearDown() {
         TenantContextHolder.clear();
+        RequestContextTestUtils.clearRequestContext();
     }
 
     @Nested
