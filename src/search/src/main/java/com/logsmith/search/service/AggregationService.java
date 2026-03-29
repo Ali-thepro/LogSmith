@@ -4,12 +4,12 @@ import com.logsmith.search.config.SearchProperties;
 import com.logsmith.search.dto.request.AggregationRequest;
 import com.logsmith.search.dto.response.*;
 import com.logsmith.search.exception.ServiceUnavailableException;
-import com.logsmith.shared.security.TenantContextHolder;
 import io.github.resilience4j.bulkhead.annotation.Bulkhead;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.ratelimiter.annotation.RateLimiter;
 import io.github.resilience4j.retry.annotation.Retry;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.opensearch.client.opensearch.OpenSearchClient;
@@ -18,6 +18,8 @@ import org.opensearch.client.opensearch._types.aggregations.StringTermsBucket;
 import org.opensearch.client.opensearch._types.query_dsl.Query;
 import org.opensearch.client.opensearch.core.SearchResponse;
 import org.springframework.stereotype.Service;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -38,7 +40,7 @@ public class AggregationService {
     @Retry(name = "opensearch-aggregations")
     @Bulkhead(name = "opensearch-aggregations")
     public HistogramResponse histogram(AggregationRequest request, String interval) throws Exception {
-        String tenantId = TenantContextHolder.getTenantId();
+        String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
         String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
@@ -78,7 +80,7 @@ public class AggregationService {
     @Retry(name = "opensearch-aggregations")
     @Bulkhead(name = "opensearch-aggregations")
     public LevelDistributionResponse levelDistribution(AggregationRequest request) throws Exception {
-        String tenantId = TenantContextHolder.getTenantId();
+        String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
         String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
@@ -113,7 +115,7 @@ public class AggregationService {
     @Retry(name = "opensearch-aggregations")
     @Bulkhead(name = "opensearch-aggregations")
     public TopValuesResponse topValues(AggregationRequest request, String field, int topN) throws Exception {
-        String tenantId = TenantContextHolder.getTenantId();
+        String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
         String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
@@ -145,7 +147,7 @@ public class AggregationService {
     @Retry(name = "opensearch-aggregations")
     @Bulkhead(name = "opensearch-aggregations")
     public PercentilesResponse percentiles(AggregationRequest request, String field) throws Exception {
-        String tenantId = TenantContextHolder.getTenantId();
+        String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
         String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
@@ -168,8 +170,8 @@ public class AggregationService {
 
         Map<String, Double> percentiles = new LinkedHashMap<>();
         pctAgg.values().keyed().forEach((key, jsonData) -> {
-            double value = jsonData.to(Double.class);
-            if (!Double.isNaN(value)) {
+            Double value = jsonData.to(Double.class);
+            if (value != null && !Double.isNaN(value)) {
                 percentiles.put("p" + key, value);
             }
         });
@@ -182,7 +184,7 @@ public class AggregationService {
     @Retry(name = "opensearch-aggregations")
     @Bulkhead(name = "opensearch-aggregations")
     public CardinalityResponse cardinality(AggregationRequest request, String field) throws Exception {
-        String tenantId = TenantContextHolder.getTenantId();
+        String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
         String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
@@ -209,7 +211,7 @@ public class AggregationService {
     @Retry(name = "opensearch-aggregations")
     @Bulkhead(name = "opensearch-aggregations")
     public StatsResponse stats(AggregationRequest request, String field) throws Exception {
-        String tenantId = TenantContextHolder.getTenantId();
+        String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
         String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
@@ -227,6 +229,11 @@ public class AggregationService {
                 .get("stats")
                 .stats();
 
+        // If no data matched the query, return zeros
+        if (statsAgg.count() == 0) {
+            return new StatsResponse(field, 0.0, 0.0, 0.0, 0.0, 0L);
+        }
+
         return new StatsResponse(field, statsAgg.min(), statsAgg.max(), statsAgg.avg(), statsAgg.sum(), statsAgg.count());
     }
 
@@ -235,7 +242,7 @@ public class AggregationService {
     @Retry(name = "opensearch-aggregations")
     @Bulkhead(name = "opensearch-aggregations")
     public MultiTermResponse multiTerm(AggregationRequest request, String groupBy, String subGroupBy) throws Exception {
-        String tenantId = TenantContextHolder.getTenantId();
+        String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
         String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
@@ -275,6 +282,22 @@ public class AggregationService {
                 .toList();
 
         return new MultiTermResponse(groupBy, subGroupBy, result);
+    }
+
+    private String getPostgresTenantId() {
+        try {
+            ServletRequestAttributes attributes = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            if (attributes != null) {
+                HttpServletRequest request = attributes.getRequest();
+                String tenantId = request.getHeader("X-Postgres-Tenant-Id");
+                if (tenantId != null && !tenantId.isBlank()) {
+                    return tenantId.trim();
+                }
+            }
+        } catch (Exception e) {
+            log.debug("Could not get postgres tenant ID from request header: {}", e.getMessage());
+        }
+        throw new ServiceUnavailableException("Postgres tenant ID not found in request");
     }
 
     private Instant[] resolveTimeRange(AggregationRequest request) {
