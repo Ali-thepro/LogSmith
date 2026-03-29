@@ -102,3 +102,4 @@ end-to-end-tests:
       - src/logsmith-e2e/reports/**/*.xml
   rules:
     - if: '$CI_PIPELINE_SOURCE == "schedule"'
+
