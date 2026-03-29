@@ -60,8 +60,6 @@ coverage-report:
   needs:
     - job: unit-test
       artifacts: true
-    - job: integration-test
-      artifacts: true
   script:
     - cd ${SERVICE_DIR}
     - ./gradlew :${SERVICE}:jacocoMergedReport
