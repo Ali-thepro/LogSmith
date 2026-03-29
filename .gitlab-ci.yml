@@ -78,6 +78,7 @@ alerting:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - src/alerting/**/*
+        - src/logsmith-shared/**/*
 
 frontend:
   stage: trigger
