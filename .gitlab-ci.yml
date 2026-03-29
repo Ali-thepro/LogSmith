@@ -24,6 +24,7 @@ core:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - src/core/**/*
+        - src/logsmith-parser-lib/**/*
 
 gateway:
   stage: trigger
@@ -44,6 +45,18 @@ ingest:
     - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
         - src/ingest/**/*
+        - src/logsmith-parser-lib/**/*
+
+normaliser:
+  stage: trigger
+  trigger:
+    include: pipelines/normaliser.gitlab-ci.yml
+    strategy: depend
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/normaliser/**/*
+        - src/logsmith-parser-lib/**/*
 
 frontend:
   stage: trigger
