@@ -1,9 +1,9 @@
 package com.logsmith.core.unit.security;
 
-import com.logsmith.core.security.JwtTenantExtractor;
-import com.logsmith.core.security.TenantContext;
-import com.logsmith.core.security.TenantContextHolder;
-import com.logsmith.core.security.TenantInfo;
+import com.logsmith.shared.security.JwtTenantExtractor;
+import com.logsmith.shared.security.TenantContext;
+import com.logsmith.shared.security.TenantContextHolder;
+import com.logsmith.shared.security.TenantInfo;
 import com.logsmith.core.util.JwtTestUtils;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
