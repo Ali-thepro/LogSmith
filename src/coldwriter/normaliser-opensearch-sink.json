@@ -19,6 +19,6 @@
     "transforms": "routeToIndex",
     "transforms.routeToIndex.type": "org.apache.kafka.connect.transforms.RegexRouter",
     "transforms.routeToIndex.regex": "logs\\.normalised\\.([^.]+)\\.(.*)",
-    "transforms.routeToIndex.replacement": "logs-$1-$2"
+    "transforms.routeToIndex.replacement": "logs-$1--$2"
   }
 }
