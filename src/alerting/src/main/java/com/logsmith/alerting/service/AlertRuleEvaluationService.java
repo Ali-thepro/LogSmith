@@ -64,7 +64,7 @@ public class AlertRuleEvaluationService {
                 return true;
             }
 
-            log.debug("Rule '{}': count={}, threshold={}, no fire", rule.getName(), count, rule.getThreshold());
+            log.info("Rule '{}': count={}, threshold={} (THRESHOLD fires when count > threshold)", rule.getName(), count, rule.getThreshold());
             return false;
         } catch (Exception e) {
             log.warn("Evaluation failed for rule '{}': {}", rule.getName(), e.getMessage());
