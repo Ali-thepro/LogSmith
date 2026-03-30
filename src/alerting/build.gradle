@@ -28,6 +28,7 @@ repositories {
 dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-data-jpa'
     implementation 'org.springframework.boot:spring-boot-starter-mail'
+    implementation 'org.springframework.boot:spring-boot-starter-json'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.opensearch.client:opensearch-java:3.7.0'
     implementation 'org.opensearch.client:opensearch-rest-client:3.5.0'

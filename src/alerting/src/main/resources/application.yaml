@@ -24,12 +24,17 @@ spring:
 server:
   port: 8084
 
+opensearch:
+  host: ${OPENSEARCH_HOST:localhost}
+  port: ${OPENSEARCH_PORT:9200}
+  scheme: ${OPENSEARCH_SCHEME:http}
+
 alert:
   engine:
     enabled: true
     interval-ms: 60000
     search:
-      stub: true
+      stub: ${ALERT_SEARCH_STUB:false}
     evaluation:
       pool-size: 4
 
