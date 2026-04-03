@@ -3,6 +3,7 @@ package com.logsmith.alerting.service;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.util.Optional;
 import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -42,5 +43,33 @@ class OpenSearchAlertSearchServiceTest {
     @DisplayName("queryUsesExplicitField ignores http scheme")
     void queryUsesExplicitField_httpUrl() {
         assertThat(OpenSearchAlertSearchService.queryUsesExplicitField("https://example.com/path")).isFalse();
+    }
+
+    @Test
+    @DisplayName("parseNumericFieldRange parses status range for native OpenSearch range query")
+    void parseNumericFieldRange_statusRange() {
+        Optional<OpenSearchAlertSearchService.NumericFieldRange> r =
+                OpenSearchAlertSearchService.parseNumericFieldRange("status:[400 TO 499]");
+        assertThat(r).isPresent();
+        assertThat(r.get().field()).isEqualTo("status");
+        assertThat(r.get().min()).isEqualTo(400L);
+        assertThat(r.get().max()).isEqualTo(499L);
+    }
+
+    @Test
+    @DisplayName("parseNumericFieldRange is case-insensitive on TO")
+    void parseNumericFieldRange_toCase() {
+        Optional<OpenSearchAlertSearchService.NumericFieldRange> r =
+                OpenSearchAlertSearchService.parseNumericFieldRange("status:[500 to 599]");
+        assertThat(r).isPresent();
+        assertThat(r.get().min()).isEqualTo(500L);
+        assertThat(r.get().max()).isEqualTo(599L);
+    }
+
+    @Test
+    @DisplayName("parseNumericFieldRange empty for compound query_string")
+    void parseNumericFieldRange_compoundNotParsed() {
+        assertThat(OpenSearchAlertSearchService.parseNumericFieldRange("status:[400 TO 499] AND method:GET"))
+                .isEmpty();
     }
 }

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -24,6 +25,14 @@ public class OpenSearchAlertSearchService implements AlertSearchService {
 
     private static final Pattern EXPLICIT_FIELD = Pattern.compile(
             "(?i)(?<![\\w])([a-zA-Z_][\\w.-]*)\\s*:");
+
+    /**
+     * Lucene {@code query_string} range syntax (e.g. {@code status:[400 TO 499]}) does not reliably
+     * match numeric {@code long} fields in OpenSearch — use a native range query instead.
+     */
+    private static final Pattern NUMERIC_FIELD_RANGE = Pattern.compile(
+            "^\\s*([a-zA-Z_][\\w.-]*)\\s*:\\s*\\[(\\d+)\\s+TO\\s+(\\d+)\\]\\s*$",
+            Pattern.CASE_INSENSITIVE);
 
     private final OpenSearchClient client;
 
@@ -55,14 +64,22 @@ public class OpenSearchAlertSearchService implements AlertSearchService {
                         if (query == null || query.isBlank()) {
                             b.must(m -> m.matchAll(ma -> ma));
                         } else {
-                            b.must(m -> m.queryString(qs -> {
-                                qs.query(query).lenient(true);
-                                // default_field=message breaks field-qualified queries (e.g. status:[500 TO 599])
-                                if (!queryUsesExplicitField(query)) {
-                                    qs.defaultField("message");
-                                }
-                                return qs;
-                            }));
+                            Optional<NumericFieldRange> numericRange = parseNumericFieldRange(query);
+                            if (numericRange.isPresent()) {
+                                NumericFieldRange nr = numericRange.get();
+                                b.must(m -> m.range(r -> r.field(nr.field())
+                                        .gte(JsonData.of(nr.min()))
+                                        .lte(JsonData.of(nr.max()))));
+                            } else {
+                                b.must(m -> m.queryString(qs -> {
+                                    qs.query(query).lenient(true);
+                                    // default_field=message breaks field-qualified queries (e.g. status:[500 TO 599])
+                                    if (!queryUsesExplicitField(query)) {
+                                        qs.defaultField("message");
+                                    }
+                                    return qs;
+                                }));
+                            }
                         }
                         return b;
                     })),
@@ -81,6 +98,27 @@ public class OpenSearchAlertSearchService implements AlertSearchService {
             }
             return 0L;
         }
+    }
+
+    record NumericFieldRange(String field, long min, long max) {
+    }
+
+    /**
+     * Parses a single-clause query of the form {@code field:[min TO max]} for use with a native
+     * {@code range} query on numeric fields (e.g. HTTP {@code status}).
+     */
+    static Optional<NumericFieldRange> parseNumericFieldRange(String query) {
+        if (query == null || query.isBlank()) {
+            return Optional.empty();
+        }
+        Matcher m = NUMERIC_FIELD_RANGE.matcher(query.trim());
+        if (!m.matches()) {
+            return Optional.empty();
+        }
+        String field = m.group(1);
+        long min = Long.parseLong(m.group(2));
+        long max = Long.parseLong(m.group(3));
+        return Optional.of(new NumericFieldRange(field, min, max));
     }
 
     static boolean queryUsesExplicitField(String query) {
