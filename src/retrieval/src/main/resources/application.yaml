@@ -1,0 +1,56 @@
+server:
+  port: 8087
+
+spring:
+  application:
+    name: retrieval
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/logsmith}
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:localhost}:${DB_PORT:5432}/${DB_NAME:logsmith}
+    username: ${DB_USER:logsmith}
+    password: ${DB_PASSWORD:logsmith}
+  jpa:
+    hibernate:
+      ddl-auto: validate
+
+opensearch:
+  host: ${OPENSEARCH_HOST:localhost}
+  port: ${OPENSEARCH_PORT:9200}
+  scheme: ${OPENSEARCH_SCHEME:http}
+
+retrieval:
+  limits:
+    ttl-hours-min: 1
+    ttl-hours-max: 72
+    max-window-days: 7
+    max-records-default: 5000000
+    max-records-max: 5000000
+    max-concurrent-running-per-tenant: 3
+    max-concurrent-running-global: 20
+  s3:
+    endpoint: ${RETRIEVAL_S3_ENDPOINT:http://minio:9000}
+    region: ${RETRIEVAL_S3_REGION:us-east-1}
+    bucket: ${RETRIEVAL_S3_BUCKET:logsmith-archives}
+    access-key: ${MINIO_ACCESS_KEY:logsmith}
+    secret-key: ${MINIO_SECRET_KEY:logsmith}
+    time-skew-buffer-hours: ${RETRIEVAL_S3_TIME_SKEW_BUFFER_HOURS:2}
+  worker:
+    poll-interval-ms: ${RETRIEVAL_WORKER_POLL_INTERVAL_MS:5000}
+    bulk-batch-size: ${RETRIEVAL_WORKER_BULK_BATCH_SIZE:500}
+    lease-timeout-minutes: ${RETRIEVAL_WORKER_LEASE_TIMEOUT_MINUTES:5}
+    max-retries: ${RETRIEVAL_WORKER_MAX_RETRIES:3}
+  cleanup:
+    interval-ms: ${RETRIEVAL_CLEANUP_INTERVAL_MS:60000}
+    retry-interval-minutes: ${RETRIEVAL_CLEANUP_RETRY_INTERVAL_MINUTES:5}
+    max-delete-retries: ${RETRIEVAL_CLEANUP_MAX_DELETE_RETRIES:10}
+    failed-grace-hours: ${RETRIEVAL_CLEANUP_FAILED_GRACE_HOURS:1}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
