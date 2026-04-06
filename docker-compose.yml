@@ -211,7 +211,7 @@ services:
       dockerfile: search/Dockerfile
     container_name: logsmith-search
     ports:
-      - "8085:8085"
+      - "8086:8086"
     environment:
       - OPENSEARCH_HOST=opensearch
       - OPENSEARCH_PORT=9200
@@ -222,7 +222,44 @@ services:
       keycloak:
         condition: service_healthy
     healthcheck:
-      test: ["CMD", "curl", "-sf", "http://localhost:8085/actuator/health"]
+      test: ["CMD", "curl", "-sf", "http://localhost:8086/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+    networks:
+      - logsmith
+
+  retrieval:
+    build:
+      context: ./src
+      dockerfile: retrieval/Dockerfile
+    container_name: logsmith-retrieval
+    ports:
+      - "8087:8087"
+    environment:
+      - OPENSEARCH_HOST=opensearch
+      - OPENSEARCH_PORT=9200
+      - KEYCLOAK_ISSUER_URI=http://keycloak:8080/realms/logsmith
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_NAME=logsmith
+      - DB_USER=logsmith
+      - DB_PASSWORD=logsmith
+      - RETRIEVAL_S3_ENDPOINT=http://minio:9000
+      - RETRIEVAL_S3_BUCKET=logsmith-archives
+      - MINIO_ACCESS_KEY=logsmith
+      - MINIO_SECRET_KEY=logsmith
+    depends_on:
+      opensearch:
+        condition: service_healthy
+      keycloak:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://localhost:8087/actuator/health"]
       interval: 30s
       timeout: 10s
       retries: 5
@@ -315,6 +352,39 @@ services:
         }'
         echo ""
         echo "Index template created."
+        echo "Creating retrieval restore index template..."
+        curl -sf -X PUT "http://opensearch:9200/_index_template/logsmith-restore-logs" \
+          -H 'Content-Type: application/json' -d '{
+          "index_patterns": ["logs-restore-v1-*"],
+          "priority": 250,
+          "template": {
+            "settings": {
+              "number_of_shards": 1,
+              "number_of_replicas": 0,
+              "index.mapping.total_fields.limit": 500
+            },
+            "mappings": {
+              "dynamic": true,
+              "properties": {
+                "@timestamp":             { "type": "date" },
+                "tenant_id":              { "type": "keyword" },
+                "service_id":             { "type": "keyword" },
+                "level":                  { "type": "keyword" },
+                "message":                { "type": "text" },
+                "raw":                    { "type": "text", "index": false },
+                "ingested_at":            { "type": "date" },
+                "parser_profile_version": { "type": "integer" }
+              },
+              "dynamic_templates": [
+                { "strings": { "match_mapping_type": "string", "mapping": { "type": "keyword" } } },
+                { "longs":   { "match_mapping_type": "long",   "mapping": { "type": "long" } } },
+                { "doubles": { "match_mapping_type": "double",  "mapping": { "type": "double" } } }
+              ]
+            }
+          }
+        }'
+        echo ""
+        echo "Retrieval restore template created."
     networks:
       - logsmith
 

@@ -11,3 +11,7 @@ logsmith:
     url: http://core:8081
   ingest:
     url: http://ingest:8082
+  search:
+    url: http://search:8086
+  retrieval:
+    url: http://retrieval:8087
