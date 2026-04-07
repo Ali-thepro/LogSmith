@@ -69,6 +69,17 @@ search:
         - src/search/**/*
         - src/logsmith-shared/**/*
 
+retrieval:
+  stage: trigger
+  trigger:
+    include: pipelines/retrieval.gitlab-ci.yml
+    strategy: depend
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "push" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/retrieval/**/*
+        - src/logsmith-shared/**/*
+
 frontend:
   stage: trigger
   trigger:
