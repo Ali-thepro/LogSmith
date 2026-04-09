@@ -1,6 +1,6 @@
 rootProject.name = 'logsmith'
 
-include ':logsmith-shared', ':core', ':ingest', ':gateway', ':normaliser', ':logsmith-spi', ':search', ':retrieval'
+include ':logsmith-shared', ':core', ':ingest', ':gateway', ':normaliser', ':logsmith-spi', ':search', 'alerting','retrieval'
 
 project(':logsmith-shared').projectDir = file('logsmith-shared')
 project(':core').projectDir = file('core')
@@ -9,4 +9,5 @@ project(':gateway').projectDir = file('gateway')
 project(':normaliser').projectDir = file('normaliser')
 project(':logsmith-spi').projectDir = file('logsmith-spi')
 project(':search').projectDir = file('search')
+project(':alerting').projectDir= file('alerting')
 project(':retrieval').projectDir = file('retrieval')
