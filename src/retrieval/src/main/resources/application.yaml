@@ -15,7 +15,7 @@ spring:
     password: ${DB_PASSWORD:logsmith}
   jpa:
     hibernate:
-      ddl-auto: validate
+      ddl-auto: ${RETRIEVAL_JPA_DDL_AUTO:update}
 
 opensearch:
   host: ${OPENSEARCH_HOST:localhost}
@@ -32,7 +32,8 @@ retrieval:
     max-concurrent-running-per-tenant: 3
     max-concurrent-running-global: 20
   s3:
-    endpoint: ${RETRIEVAL_S3_ENDPOINT:http://minio:9000}
+    # Host: use http://minio:9000 inside Docker; on the dev machine MinIO is typically mapped (e.g. localhost:9002).
+    endpoint: ${RETRIEVAL_S3_ENDPOINT:http://localhost:9002}
     region: ${RETRIEVAL_S3_REGION:us-east-1}
     bucket: ${RETRIEVAL_S3_BUCKET:logsmith-archives}
     access-key: ${MINIO_ACCESS_KEY:logsmith}

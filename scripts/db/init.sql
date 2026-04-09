@@ -164,3 +164,46 @@ CREATE TABLE IF NOT EXISTS user_tenant_roles (
 CREATE INDEX IF NOT EXISTS idx_user_tenant_roles_user_tenant ON user_tenant_roles(user_id, tenant_id);
 CREATE INDEX IF NOT EXISTS idx_tenant_roles_tenant ON tenant_roles(tenant_id);
 
+CREATE TABLE IF NOT EXISTS selective_retrieval_jobs (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL,
+    service_id UUID NOT NULL,
+    requested_by_user_id UUID NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    from_ts TIMESTAMPTZ NOT NULL,
+    to_ts TIMESTAMPTZ NOT NULL,
+    ttl_hours INT NOT NULL,
+    max_records BIGINT,
+    restore_index VARCHAR(255) NOT NULL UNIQUE,
+    records_scanned BIGINT NOT NULL DEFAULT 0,
+    records_matched BIGINT NOT NULL DEFAULT 0,
+    records_indexed BIGINT NOT NULL DEFAULT 0,
+    source_cursor JSONB,
+    last_heartbeat_at TIMESTAMPTZ,
+    cancellation_requested BOOLEAN NOT NULL DEFAULT FALSE,
+    retry_count INT NOT NULL DEFAULT 0,
+    error_message TEXT,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    started_at TIMESTAMPTZ,
+    completed_at TIMESTAMPTZ,
+    expires_at TIMESTAMPTZ NOT NULL,
+    delete_attempted_at TIMESTAMPTZ,
+    delete_error_message TEXT,
+    truncated BOOLEAN NOT NULL DEFAULT FALSE,
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_retrieval_jobs_tenant
+        FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE,
+    CONSTRAINT fk_retrieval_jobs_service
+        FOREIGN KEY (service_id) REFERENCES services(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_retrieval_jobs_tenant_created_at
+    ON selective_retrieval_jobs(tenant_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_retrieval_jobs_tenant_user_created_at
+    ON selective_retrieval_jobs(tenant_id, requested_by_user_id, created_at DESC);
+CREATE INDEX IF NOT EXISTS idx_retrieval_jobs_status_expires_at
+    ON selective_retrieval_jobs(status, expires_at);
+CREATE INDEX IF NOT EXISTS idx_retrieval_jobs_service_created_at
+    ON selective_retrieval_jobs(service_id, created_at DESC);
+

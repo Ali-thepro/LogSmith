@@ -1,9 +1,5 @@
 server:
-<<<<<<< HEAD
-  port: 8084
-=======
   port: 8085
->>>>>>> 1f99071 (feat(normaliser): setup kafka consumer config (#30))
 
 spring:
   application:
