@@ -198,6 +198,9 @@ export function LogsPage() {
             <LogHistogram
               data={histogram.data}
               loading={histogram.loading}
+              fromMs={new Date(params.timeRange.from).getTime()}
+              toMs={new Date(params.timeRange.to).getTime()}
+              interval={interval}
               onZoomChange={handleZoomChange}
               onResetZoom={handleResetZoom}
             />
