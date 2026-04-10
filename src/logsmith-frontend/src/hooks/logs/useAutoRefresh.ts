@@ -30,7 +30,11 @@ export function useAutoRefresh(onRefresh: () => void): UseAutoRefreshReturn {
   const lastInteractionRef = useRef(0)
   const [isPaused, setIsPaused] = useState(false)
   const onRefreshRef = useRef(onRefresh)
-  onRefreshRef.current = onRefresh
+
+  // Update ref in effect, not during render
+  useEffect(() => {
+    onRefreshRef.current = onRefresh
+  }, [onRefresh])
 
   const setInterval = useCallback((val: AutoRefreshInterval) => {
     setIntervalState(val)
