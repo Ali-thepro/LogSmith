@@ -3,7 +3,7 @@
 
 [sources.flog_logs]
 type = "file"
-include = ["/logs/app.log"]
+include = ["/logs/flog.log"]
 read_from = "beginning"
 data_dir = "/var/lib/vector"
 # Merge multiline: new event = line starting with ISO timestamp; everything else = continuation.
