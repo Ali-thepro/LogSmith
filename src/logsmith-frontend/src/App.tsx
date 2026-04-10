@@ -67,7 +67,6 @@ function App() {
                       <Route path="/services/:serviceId/parser/history" element={<ParserHistoryPage />} />
                       <Route path="/logs" element={<LogsPage />} />
                       <Route path="/logs/:serviceId" element={<LogsPage />} />
-                      <Route path="/chart-test" element={<ChartTestPage />} />
                       <Route path="/alerts" element={<AlertRulesPage />} />
                       <Route path="/alerts/new" element={<AlertRuleFormPage />} />
                       <Route path="/alerts/:id" element={<AlertRuleDetailPage />} />
