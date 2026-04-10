@@ -1,0 +1,242 @@
+import { useState, useEffect, useCallback } from 'react'
+import { useParams, useNavigate } from 'react-router-dom'
+import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable'
+import { ServiceSelector } from '@/components/logs/service-selector/ServiceSelector'
+import { SearchBar } from '@/components/logs/search-bar/SearchBar'
+import { TimeRangePicker } from '@/components/logs/time-range/TimeRangePicker'
+import { FilterBar } from '@/components/logs/filters/FilterBar'
+import { LogHistogram } from '@/components/logs/histogram/LogHistogram'
+import { LevelFilter } from '@/components/logs/level-filter/LevelFilter'
+import { LogsToolbar } from '@/components/logs/toolbar/LogsToolbar'
+import { LogList } from '@/components/logs/log-display/LogList'
+import { FieldSidebar } from '@/components/logs/field-sidebar/FieldSidebar'
+import { LogsLandingPage } from '@/pages/logs/LogsLandingPage'
+import { useLogSearchParams } from '@/hooks/logs/useLogSearchParams'
+import { useFieldDiscovery } from '@/hooks/logs/useFieldDiscovery'
+import { useLogSearch } from '@/hooks/logs/useLogSearch'
+import { useHistogram } from '@/hooks/logs/useHistogram'
+import { useLevelDistribution } from '@/hooks/logs/useLevelDistribution'
+import { computeAutoInterval } from '@/hooks/logs/useAutoInterval'
+import { useAutoRefresh } from '@/hooks/logs/useAutoRefresh'
+import { AutoRefreshPicker } from '@/components/logs/time-range/AutoRefreshPicker'
+import type { ToolbarPreferences, LogEntry, TimeRange } from '@/types'
+
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = filename
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function downloadJson(logs: LogEntry[]) {
+  const text = JSON.stringify(logs, null, 2)
+  downloadBlob(new Blob([text], { type: 'application/json' }), 'logs.json')
+}
+
+function downloadCsv(logs: LogEntry[]) {
+  const allKeys = new Set<string>()
+  for (const log of logs) {
+    for (const key of Object.keys(log.fields)) {
+      allKeys.add(key)
+    }
+  }
+  const headers = ['timestamp', 'level', 'message', ...Array.from(allKeys)]
+  const escape = (val: string) => {
+    if (val.includes(',') || val.includes('"') || val.includes('\n')) {
+      return `"${val.replace(/"/g, '""')}"`
+    }
+    return val
+  }
+  const rows = logs.map((log) =>
+    [
+      log.timestamp ?? '',
+      log.level ?? '',
+      log.message ?? '',
+      ...Array.from(allKeys).map((k) => String(log.fields[k] ?? '')),
+    ].map(escape).join(',')
+  )
+  const csv = [headers.map(escape).join(','), ...rows].join('\n')
+  downloadBlob(new Blob([csv], { type: 'text/csv' }), 'logs.csv')
+}
+
+export function LogsPage() {
+  const { serviceId } = useParams<{ serviceId: string }>()
+  const navigate = useNavigate()
+
+  const {
+    params, aggregationRequest, searchRequest,
+    setQuery, setTimeRange,
+    toggleLevel, addFieldFilter, removeFieldFilter,
+    toggleFieldFilter, negateFieldFilter, setSortOrder, clearAll,
+    refresh,
+  } = useLogSearchParams()
+
+  // Local query state decoupled from URL — only syncs on submit (Enter)
+  const [localQuery, setLocalQuery] = useState(params.query)
+
+  // Sync local query when URL query changes externally (e.g. clearAll)
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- sync local state from URL */
+    setLocalQuery(params.query)
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [params.query])
+
+  const handleQuerySubmit = useCallback(() => {
+    setQuery(localQuery)
+  }, [localQuery, setQuery])
+
+  const interval = computeAutoInterval(
+    new Date(params.timeRange.from).getTime(),
+    new Date(params.timeRange.to).getTime()
+  )
+
+  const { fields, loading: fieldsLoading, error: fieldsError } = useFieldDiscovery(serviceId)
+  const search = useLogSearch(searchRequest)
+  const histogram = useHistogram(aggregationRequest, interval)
+  const levelDist = useLevelDistribution(aggregationRequest)
+
+  // --- Zoom state: toolbox area-select re-fetches with finer interval (Grafana-style) ---
+  const [originalRange, setOriginalRange] = useState<TimeRange | null>(null)
+  const brushActive = originalRange !== null
+
+  const handleZoomChange = useCallback((from: string, to: string) => {
+    if (!originalRange) {
+      setOriginalRange(params.timeRange)
+    }
+    setTimeRange({ from, to, preset: 'custom' })
+  }, [originalRange, params.timeRange, setTimeRange])
+
+  const handleResetZoom = useCallback(() => {
+    if (originalRange) {
+      setTimeRange(originalRange)
+    }
+    setOriginalRange(null)
+  }, [originalRange, setTimeRange])
+
+  const handleTimeRangeChange = useCallback((range: TimeRange) => {
+    setOriginalRange(null)
+    setTimeRange(range)
+  }, [setTimeRange])
+
+  const handleRefresh = useCallback(() => {
+    setOriginalRange(null)
+    refresh()
+  }, [refresh])
+
+  const autoRefresh = useAutoRefresh(handleRefresh)
+
+  const [prefs, setPrefs] = useState<ToolbarPreferences>(() => {
+    try {
+      const stored = localStorage.getItem('logsmith:toolbar-prefs')
+      return stored ? JSON.parse(stored) : { wrapLines: false, displayMs: false }
+    } catch {
+      return { wrapLines: false, displayMs: false }
+    }
+  })
+
+  useEffect(() => {
+    localStorage.setItem('logsmith:toolbar-prefs', JSON.stringify(prefs))
+  }, [prefs])
+
+  const handleDownload = useCallback((format: 'json' | 'csv') => {
+    if (format === 'json') downloadJson(search.logs)
+    else downloadCsv(search.logs)
+  }, [search.logs])
+
+  if (!serviceId) {
+    return <LogsLandingPage />
+  }
+
+  return (
+    <div className="-m-6 flex flex-col" style={{ height: 'calc(100% + 48px)' }}>
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-border shrink-0">
+        <ServiceSelector
+          selectedServiceId={serviceId}
+          onServiceChange={(id) => navigate(`/logs/${id}`)}
+        />
+        <SearchBar
+          query={localQuery}
+          onQueryChange={setLocalQuery}
+          onSubmit={handleQuerySubmit}
+          fields={fields}
+          aggregationRequest={aggregationRequest}
+        />
+        <TimeRangePicker
+          timeRange={params.timeRange}
+          onTimeRangeChange={handleTimeRangeChange}
+        />
+        <AutoRefreshPicker
+          interval={autoRefresh.interval}
+          onIntervalChange={autoRefresh.setInterval}
+          isPaused={autoRefresh.isPaused}
+        />
+      </div>
+
+      <FilterBar
+        filters={params.fieldFilters}
+        onToggle={toggleFieldFilter}
+        onNegate={negateFieldFilter}
+        onRemove={removeFieldFilter}
+        onClearAll={clearAll}
+      />
+
+      <ResizablePanelGroup orientation="horizontal" className="flex-1 min-h-0">
+        <ResizablePanel defaultSize={15} minSize={10} className="overflow-hidden">
+          <FieldSidebar
+            fields={fields}
+            loading={fieldsLoading}
+            error={fieldsError}
+            aggregationRequest={aggregationRequest}
+            onAddFilter={addFieldFilter}
+          />
+        </ResizablePanel>
+        <ResizableHandle withHandle />
+        <ResizablePanel defaultSize={85} minSize={50}>
+          <div className="flex flex-col h-full overflow-hidden">
+            <LogHistogram
+              data={histogram.data}
+              loading={histogram.loading}
+              onZoomChange={handleZoomChange}
+              onResetZoom={handleResetZoom}
+            />
+            <LevelFilter
+              levels={levelDist.levels}
+              activeLevels={params.activeLevels}
+              onToggleLevel={toggleLevel}
+              loading={levelDist.loading}
+            />
+            <LogsToolbar
+              sortOrder={params.sortOrder}
+              onToggleSortOrder={() => setSortOrder(params.sortOrder === 'desc' ? 'asc' : 'desc')}
+              wrapLines={prefs.wrapLines}
+              onToggleWrapLines={() => setPrefs((p) => ({ ...p, wrapLines: !p.wrapLines }))}
+              displayMs={prefs.displayMs}
+              onToggleDisplayMs={() => setPrefs((p) => ({ ...p, displayMs: !p.displayMs }))}
+              onDownload={handleDownload}
+              brushActive={brushActive}
+              onResetBrush={handleResetZoom}
+              onRefresh={handleRefresh}
+              totalHits={search.totalHits}
+              tookMs={search.tookMs}
+            />
+            <div className="flex-1 overflow-auto min-h-0">
+              <LogList
+                logs={search.logs}
+                hasMore={search.hasMore}
+                loading={search.loading}
+                loadingMore={search.loadingMore}
+                error={search.error}
+                onLoadMore={search.loadMore}
+                wrapLines={prefs.wrapLines}
+                displayMs={prefs.displayMs}
+                onAddFilter={addFieldFilter}
+              />
+            </div>
+          </div>
+        </ResizablePanel>
+      </ResizablePanelGroup>
+    </div>
+  )
+}
