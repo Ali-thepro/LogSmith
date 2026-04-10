@@ -27,7 +27,7 @@ export function useAutoRefresh(onRefresh: () => void): UseAutoRefreshReturn {
     }
   })
 
-  const lastInteractionRef = useRef(Date.now())
+  const lastInteractionRef = useRef(0)
   const [isPaused, setIsPaused] = useState(false)
   const onRefreshRef = useRef(onRefresh)
   onRefreshRef.current = onRefresh
@@ -39,6 +39,7 @@ export function useAutoRefresh(onRefresh: () => void): UseAutoRefreshReturn {
 
   // Track user interaction to pause auto-refresh
   useEffect(() => {
+    lastInteractionRef.current = Date.now()
     const handler = () => {
       lastInteractionRef.current = Date.now()
       setIsPaused(true)

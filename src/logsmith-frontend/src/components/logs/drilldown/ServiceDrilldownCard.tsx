@@ -51,6 +51,7 @@ export function ServiceDrilldownCard({ service, timeRange }: ServiceDrilldownCar
       to: timeRange.to,
     }
 
+    /* eslint-disable react-hooks/set-state-in-effect -- standard data fetching pattern */
     setLoading(true)
 
     searchService.getLevelDistribution(req, controller.signal)

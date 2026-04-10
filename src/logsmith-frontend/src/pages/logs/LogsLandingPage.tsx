@@ -21,6 +21,7 @@ export function LogsLandingPage() {
   const autoRefresh = useAutoRefresh(refresh)
 
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- standard data fetching pattern */
     setLoading(true)
     serviceService.getServices()
       .then((result) => {
