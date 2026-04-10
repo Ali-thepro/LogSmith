@@ -13,6 +13,7 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.opensearch.client.opensearch.OpenSearchClient;
+import org.opensearch.client.opensearch._types.aggregations.Aggregate;
 import org.opensearch.client.opensearch._types.aggregations.DateHistogramBucket;
 import org.opensearch.client.opensearch._types.aggregations.StringTermsBucket;
 import org.opensearch.client.opensearch._types.query_dsl.Query;
@@ -75,6 +76,55 @@ public class AggregationService {
         return new HistogramResponse(result, totalCount);
     }
 
+    @CircuitBreaker(name = "opensearch-aggregations", fallbackMethod = "levelHistogramFallback")
+    @RateLimiter(name = "opensearch-aggregations")
+    @Retry(name = "opensearch-aggregations")
+    @Bulkhead(name = "opensearch-aggregations")
+    public LevelHistogramResponse levelHistogram(AggregationRequest request, String interval) throws Exception {
+        String tenantId = getPostgresTenantId();
+        Instant[] range = resolveTimeRange(request);
+        String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
+        Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
+
+        SearchResponse<Void> response = openSearchClient.search(s -> s
+                .index(indexName)
+                .query(query)
+                .size(0)
+                .timeout(searchProperties.queryTimeoutSeconds() + "s")
+                .aggregations("log_histogram", a -> a
+                        .dateHistogram(dh -> dh
+                                .field("@timestamp")
+                                .fixedInterval(fi -> fi.time(interval))
+                                .minDocCount(0)
+                        )
+                        .aggregations("level_breakdown", inner -> inner
+                                .terms(t -> t.field("level").size(10))
+                        )
+                ), Void.class);
+
+        List<DateHistogramBucket> buckets = response.aggregations()
+                .get("log_histogram")
+                .dateHistogram()
+                .buckets()
+                .array();
+
+        List<LevelHistogramResponse.LevelHistogramBucket> result = buckets.stream()
+                .flatMap(b -> {
+                    List<TermBucket> levelBuckets = extractTermsBuckets(
+                            b.aggregations().get("level_breakdown"));
+                    return levelBuckets.stream()
+                            .map(lb -> new LevelHistogramResponse.LevelHistogramBucket(
+                                    Instant.ofEpochMilli(b.key()),
+                                    lb.key(),
+                                    lb.docCount()
+                            ));
+                })
+                .toList();
+
+        long totalCount = result.stream().mapToLong(LevelHistogramResponse.LevelHistogramBucket::count).sum();
+        return new LevelHistogramResponse(result, totalCount);
+    }
+
     @CircuitBreaker(name = "opensearch-aggregations", fallbackMethod = "levelDistFallback")
     @RateLimiter(name = "opensearch-aggregations")
     @Retry(name = "opensearch-aggregations")
@@ -94,15 +144,12 @@ public class AggregationService {
                         .terms(t -> t.field("level").size(20))
                 ), Void.class);
 
-        List<StringTermsBucket> buckets = response.aggregations()
-                .get("level_dist")
-                .sterms()
-                .buckets()
-                .array();
+        List<TermBucket> buckets = extractTermsBuckets(
+                response.aggregations().get("level_dist"));
 
         Map<String, Long> levels = new LinkedHashMap<>();
         long totalCount = 0;
-        for (StringTermsBucket bucket : buckets) {
+        for (TermBucket bucket : buckets) {
             levels.put(bucket.key(), bucket.docCount());
             totalCount += bucket.docCount();
         }
@@ -129,11 +176,8 @@ public class AggregationService {
                         .terms(t -> t.field(field).size(topN))
                 ), Void.class);
 
-        List<StringTermsBucket> buckets = response.aggregations()
-                .get("top_values")
-                .sterms()
-                .buckets()
-                .array();
+        List<TermBucket> buckets = extractTermsBuckets(
+                response.aggregations().get("top_values"));
 
         List<TopValuesResponse.ValueCount> values = buckets.stream()
                 .map(b -> new TopValuesResponse.ValueCount(b.key(), b.docCount()))
@@ -229,8 +273,8 @@ public class AggregationService {
                 .get("stats")
                 .stats();
 
-        // If no data matched the query, return zeros
-        if (statsAgg.count() == 0) {
+        // If no data matched the query or field doesn't exist, return zeros
+        if (statsAgg.count() == 0 || statsAgg.min() == null) {
             return new StatsResponse(field, 0.0, 0.0, 0.0, 0.0, 0L);
         }
 
@@ -259,19 +303,13 @@ public class AggregationService {
                         )
                 ), Void.class);
 
-        List<StringTermsBucket> outerBuckets = response.aggregations()
-                .get("outer")
-                .sterms()
-                .buckets()
-                .array();
+        List<TermBucket> outerBuckets = extractTermsBuckets(
+                response.aggregations().get("outer"));
 
         List<MultiTermResponse.MultiTermBucket> result = outerBuckets.stream()
                 .flatMap(outer -> {
-                    List<StringTermsBucket> innerBuckets = outer.aggregations()
-                            .get("inner")
-                            .sterms()
-                            .buckets()
-                            .array();
+                    List<TermBucket> innerBuckets = extractTermsBuckets(
+                            outer.aggregations().get("inner"));
                     return innerBuckets.stream()
                             .map(inner -> new MultiTermResponse.MultiTermBucket(
                                     outer.key(),
@@ -282,6 +320,24 @@ public class AggregationService {
                 .toList();
 
         return new MultiTermResponse(groupBy, subGroupBy, result);
+    }
+
+    private record TermBucket(String key, long docCount, Map<String, Aggregate> aggregations) {}
+
+    private List<TermBucket> extractTermsBuckets(Aggregate aggregate) {
+        if (aggregate.isSterms()) {
+            return aggregate.sterms().buckets().array().stream()
+                    .map(b -> new TermBucket(b.key(), b.docCount(), b.aggregations()))
+                    .toList();
+        } else if (aggregate.isLterms()) {
+            return aggregate.lterms().buckets().array().stream()
+                    .map(b -> {
+                        String key = b.keyAsString() != null ? b.keyAsString() : String.valueOf(b.key());
+                        return new TermBucket(key, b.docCount(), b.aggregations());
+                    })
+                    .toList();
+        }
+        throw new IllegalStateException("Unexpected terms variant: " + aggregate._kind());
     }
 
     private String getPostgresTenantId() {
@@ -356,6 +412,13 @@ public class AggregationService {
     }
     private MultiTermResponse multiTermFallback(AggregationRequest r, String g, String s, Exception e) {
         log.error("Multi-term aggregation failed", e);
+        throw new ServiceUnavailableException("Aggregation backend unavailable");
+    }
+    private LevelHistogramResponse levelHistogramFallback(AggregationRequest r, String i, CallNotPermittedException e) {
+        throw new ServiceUnavailableException("Aggregation temporarily unavailable");
+    }
+    private LevelHistogramResponse levelHistogramFallback(AggregationRequest r, String i, Exception e) {
+        log.error("Level histogram aggregation failed", e);
         throw new ServiceUnavailableException("Aggregation backend unavailable");
     }
 }

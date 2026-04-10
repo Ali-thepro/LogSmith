@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useParams, Link } from 'react-router-dom'
-import { Loader2, Plus, Settings2, History, Trash2, Copy, Key } from 'lucide-react'
+import { Loader2, Plus, Settings2, History, Trash2, Copy, Key, ScrollText } from 'lucide-react'
 import { toast } from 'sonner'
 import { serviceService, parserProfileService, ingestionKeyService } from '@/lib/api/services/service.service'
 import { PageHeader } from '@/components/layout/PageHeader'
@@ -151,6 +151,15 @@ export function ServiceDetailPage() {
         title={service.name}
         description={service.description || 'No description'}
       />
+
+      <div className="flex gap-2">
+        <Button asChild variant="outline">
+          <Link to={`/logs/${serviceId}`}>
+            <ScrollText className="h-4 w-4" />
+            View Logs
+          </Link>
+        </Button>
+      </div>
 
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Parser Profile Card */}
