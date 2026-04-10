@@ -70,7 +70,7 @@ public class LogSearchService {
 
             if (resolved.searchAfter() != null && !resolved.searchAfter().isEmpty()) {
                 s.searchAfter(resolved.searchAfter().stream()
-                        .map(v -> FieldValue.of(v.toString()))
+                        .map(LogSearchService::objectToFieldValue)
                         .toList());
             }
 
@@ -93,7 +93,11 @@ public class LogSearchService {
         List<Object> nextSearchAfter = Collections.emptyList();
         if (!resultHits.isEmpty()) {
             Hit<Map> lastHit = resultHits.getLast();
-            nextSearchAfter = lastHit.sort() != null ? new ArrayList<>(lastHit.sort()) : Collections.emptyList();
+            if (lastHit.sort() != null) {
+                nextSearchAfter = lastHit.sort().stream()
+                        .map(LogSearchService::fieldValueToPrimitive)
+                        .toList();
+            }
         }
 
         long totalHits = response.hits().total() != null ? response.hits().total().value() : 0;
@@ -183,6 +187,31 @@ public class LogSearchService {
     private LogEntry getByIdFallback(String id, String serviceId, Exception e) {
         log.error("Get by ID failed for {} in service {}", id, serviceId, e);
         throw new ServiceUnavailableException("Search backend unavailable");
+    }
+
+    private static Object fieldValueToPrimitive(FieldValue fv) {
+        if (fv.isString()) return fv.stringValue();
+        if (fv.isLong()) return fv.longValue();
+        if (fv.isDouble()) return fv.doubleValue();
+        if (fv.isBoolean()) return fv.booleanValue();
+        if (fv.isNull()) return null;
+        return fv._toJsonString();
+    }
+
+    private static FieldValue objectToFieldValue(Object v) {
+        if (v instanceof Number n) {
+            if (v instanceof Double || v instanceof Float) return FieldValue.of(n.doubleValue());
+            return FieldValue.of(n.longValue());
+        }
+        if (v instanceof Boolean b) return FieldValue.of(b);
+        if (v instanceof String s) {
+            // Try parsing as number first (JSON may deserialize longs as strings)
+            try {
+                return FieldValue.of(Long.parseLong(s));
+            } catch (NumberFormatException ignored) {}
+            return FieldValue.of(s);
+        }
+        return FieldValue.of(v.toString());
     }
 
     private String getPostgresTenantId() {

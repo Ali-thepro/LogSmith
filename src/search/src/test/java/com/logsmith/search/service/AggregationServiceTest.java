@@ -164,6 +164,7 @@ class AggregationServiceTest {
             when(termsAgg.buckets()).thenReturn(buckets);
 
             Aggregate aggregate = mock(Aggregate.class);
+            when(aggregate.isSterms()).thenReturn(true);
             when(aggregate.sterms()).thenReturn(termsAgg);
 
             SearchResponse<Void> response = mock(SearchResponse.class);
@@ -200,6 +201,7 @@ class AggregationServiceTest {
             when(termsAgg.buckets()).thenReturn(buckets);
 
             Aggregate aggregate = mock(Aggregate.class);
+            when(aggregate.isSterms()).thenReturn(true);
             when(aggregate.sterms()).thenReturn(termsAgg);
 
             SearchResponse<Void> response = mock(SearchResponse.class);
@@ -300,6 +302,7 @@ class AggregationServiceTest {
             when(innerAgg.buckets()).thenReturn(innerBuckets);
 
             Aggregate innerAggregate = mock(Aggregate.class);
+            when(innerAggregate.isSterms()).thenReturn(true);
             when(innerAggregate.sterms()).thenReturn(innerAgg);
 
             StringTermsBucket outerBucket = mock(StringTermsBucket.class);
@@ -313,6 +316,7 @@ class AggregationServiceTest {
             when(outerAgg.buckets()).thenReturn(outerBuckets);
 
             Aggregate outerAggregate = mock(Aggregate.class);
+            when(outerAggregate.isSterms()).thenReturn(true);
             when(outerAggregate.sterms()).thenReturn(outerAgg);
 
             SearchResponse<Void> response = mock(SearchResponse.class);

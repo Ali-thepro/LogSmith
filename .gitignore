@@ -1,6 +1,8 @@
 # IDE & EDITOR FILES
 
 !**/keycloak-spi/build/libs/logsmith-spi-1.0.0.jar
+!**/src/logsmith-frontend/src/pages/logs
+!**/home/aliahmad/2026-csc1097-ahmada5-sambhek2/src/logsmith-frontend/src/components/logs
 
 # JetBrains IDEs (IntelliJ, WebStorm, PyCharm, etc.)
 **/.idea/
@@ -224,3 +226,5 @@
 **/reports/
 **/tests/.cache/
 **/tests/.auth/
+!**/src/logsmith-frontend/**/logs
+# !**/src/logsmith-frontend/src/components/logs

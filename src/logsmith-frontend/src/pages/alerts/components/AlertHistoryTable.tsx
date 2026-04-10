@@ -45,7 +45,7 @@ export function AlertHistoryTable({ ruleId }: AlertHistoryTableProps) {
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    /* eslint-disable react-hooks/set-state-in-effect*/
+
     let cancelled = false
     const run = async () => {
       setLoading(true)
@@ -59,7 +59,7 @@ export function AlertHistoryTable({ ruleId }: AlertHistoryTableProps) {
       }
     }
     void run()
-    /* eslint-enable react-hooks/set-state-in-effect */
+
     return () => {
       cancelled = true
     }

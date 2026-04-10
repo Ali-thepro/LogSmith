@@ -69,20 +69,18 @@ services:
     networks:
       - logsmith
 
-#  vector:
-#    image: timberio/vector:latest-alpine
-#    ports:
-#      - "8686:8686"
-#    volumes:
-#      - ./shipper-configuration/vector.toml:/etc/vector/vector.toml:ro
-#      - ./logs:/logs
-#    environment:
-#      INGESTION_KEY: ${INGESTION_KEY}
-#    depends_on:
-#      - flog
-#    command: ["--config", "/etc/vector/vector.toml"]
-#    network:
-#      - logsmith
+  # vector:
+  #   image: timberio/vector:latest-alpine
+  #   ports:
+  #     - "8686:8686"
+  #   volumes:
+  #     - ./shipper-configuration/vector.toml:/etc/vector/vector.toml:ro
+  #     - ./logs:/logs
+  #   environment:
+  #     INGESTION_KEY: ${INGESTION_KEY}
+  #   depends_on:
+  #     - flog
+  #   command: ["--config", "/etc/vector/vector.toml"]
 
   postgres:
     image: postgres:18.1-alpine
