@@ -325,6 +325,9 @@ public class AggregationService {
     private record TermBucket(String key, long docCount, Map<String, Aggregate> aggregations) {}
 
     private List<TermBucket> extractTermsBuckets(Aggregate aggregate) {
+        if (aggregate == null) {
+            return List.of();
+        }
         if (aggregate.isSterms()) {
             return aggregate.sterms().buckets().array().stream()
                     .map(b -> new TermBucket(b.key(), b.docCount(), b.aggregations()))
@@ -337,7 +340,7 @@ public class AggregationService {
                     })
                     .toList();
         }
-        throw new IllegalStateException("Unexpected terms variant: " + aggregate._kind());
+        throw new IllegalStateException("Unexpected terms variant: " + (aggregate._kind() != null ? aggregate._kind() : "null"));
     }
 
     private String getPostgresTenantId() {
