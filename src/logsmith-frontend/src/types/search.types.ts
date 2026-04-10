@@ -1,8 +1,3 @@
-// ============================================================
-// API REQUEST TYPES
-// ============================================================
-
-/** Maps to: com.logsmith.search.dto.request.LogSearchRequest */
 export interface LogSearchRequest {
   serviceId: string
   query?: string
@@ -16,7 +11,6 @@ export interface LogSearchRequest {
   sortOrder?: 'asc' | 'desc'
 }
 
-/** Maps to: com.logsmith.search.dto.request.AggregationRequest */
 export interface AggregationRequest {
   serviceId: string
   query?: string
@@ -26,11 +20,6 @@ export interface AggregationRequest {
   fieldFilters?: Record<string, string>
 }
 
-// ============================================================
-// API RESPONSE TYPES
-// ============================================================
-
-/** Maps to: com.logsmith.search.dto.response.LogSearchResponse */
 export interface LogSearchResponse {
   hits: LogEntry[]
   totalHits: number
@@ -39,7 +28,6 @@ export interface LogSearchResponse {
   tookMs: number
 }
 
-/** Maps to: com.logsmith.search.dto.response.LogEntry */
 export interface LogEntry {
   id: string
   timestamp: string | null
@@ -49,7 +37,6 @@ export interface LogEntry {
   fields: Record<string, unknown>
 }
 
-/** Maps to: com.logsmith.search.dto.response.LevelHistogramResponse */
 export interface LevelHistogramBucket {
   timestamp: string
   level: string
@@ -61,28 +48,21 @@ export interface LevelHistogramResponse {
   totalCount: number
 }
 
-/** Maps to: com.logsmith.search.dto.response.LevelDistributionResponse */
 export interface LevelDistributionResponse {
   levels: Record<string, number>
   totalCount: number
 }
 
-/** Maps to: com.logsmith.search.dto.response.TopValuesResponse */
 export interface TopValuesResponse {
   field: string
   values: Array<{ value: string; count: number }>
 }
 
-/** Maps to: com.logsmith.search.dto.response.FieldInfo */
 export interface FieldInfo {
   name: string
   type: string
   searchable: boolean
 }
-
-// ============================================================
-// UI STATE TYPES
-// ============================================================
 
 export type LogLevel = 'ERROR' | 'WARN' | 'INFO' | 'DEBUG' | 'TRACE'
 
@@ -134,10 +114,6 @@ export interface ToolbarPreferences {
   displayMs: boolean
   timestampField?: '@timestamp' | 'ingested_at'
 }
-
-// ============================================================
-// AUTOCOMPLETE TYPES
-// ============================================================
 
 export type SuggestionType = 'field' | 'operator' | 'value'
 
