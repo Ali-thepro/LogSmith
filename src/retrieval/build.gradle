@@ -69,25 +69,39 @@ dependencies {
 }
 
 tasks.named('test') {
-    useJUnitPlatform()
-    testLogging {
-        events "passed", "skipped", "failed"
-    }
-    finalizedBy jacocoTestReport
+	useJUnitPlatform()
+	testLogging {
+		events "passed", "skipped", "failed"
+	}
+	finalizedBy jacocoTestReport
 }
 
 jacocoTestReport {
     dependsOn test
-    reports {
-        html.required = true
-        xml.required = true
-    }
+	reports {
+		html.required = true
+		xml.required = true
+	}
 }
 
+tasks.register('integrationTest', Test) {
+	description = 'Runs integration tests'
+	group = 'verification'
+	testClassesDirs = sourceSets.integrationTest.output.classesDirs
+	classpath = sourceSets.integrationTest.runtimeClasspath
+	shouldRunAfter test
+	useJUnitPlatform()
+	testLogging {
+		events "passed", "skipped", "failed"
+	}
+
+}
+
+
 tasks.register('jacocoIntegrationTestReport', JacocoReport) {
-    dependsOn tasks.named('integrationTest')
+    dependsOn integrationTest
     sourceSets sourceSets.main
-    executionData tasks.named('integrationTest')
+    executionData integrationTest
     reports {
         html.required = true
         html.outputLocation = layout.buildDirectory.dir('reports/jacoco/integrationTest/html')
@@ -97,9 +111,9 @@ tasks.register('jacocoIntegrationTestReport', JacocoReport) {
 }
 
 tasks.register('jacocoMergedReport', JacocoReport) {
-    dependsOn test
+    dependsOn test, integrationTest
     sourceSets sourceSets.main
-    executionData fileTree(layout.buildDirectory).include('jacoco/*.exec')
+    executionData test, integrationTest
     reports {
         html.required = true
         html.outputLocation = layout.buildDirectory.dir('reports/jacoco/merged/html')
@@ -108,20 +122,10 @@ tasks.register('jacocoMergedReport', JacocoReport) {
     }
 }
 
-tasks.register('integrationTest', Test) {
-    description = 'Runs integration tests'
-    group = 'verification'
-    testClassesDirs = sourceSets.integrationTest.output.classesDirs
-    classpath = sourceSets.integrationTest.runtimeClasspath
-    shouldRunAfter test
-    useJUnitPlatform()
-}
-
-jacocoTestReport.finalizedBy jacocoMergedReport
 integrationTest.finalizedBy jacocoIntegrationTestReport
 
-check.dependsOn integrationTest
-
 tasks.withType(Copy).configureEach {
-    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+	duplicatesStrategy = DuplicatesStrategy.EXCLUDE
 }
+
+check.dependsOn integrationTest
