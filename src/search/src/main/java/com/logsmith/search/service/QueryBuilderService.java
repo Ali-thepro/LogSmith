@@ -95,6 +95,6 @@ public class QueryBuilderService {
     }
 
     public String buildIndexName(String tenantId, String serviceId) {
-        return "logs-" + tenantId + "-" + serviceId;
+        return "logs-" + tenantId + "--" + serviceId;
     }
 }
