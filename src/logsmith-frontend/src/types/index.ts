@@ -49,3 +49,12 @@ export type {
   UpdateAlertRuleRequest,
   UpdateAlertStatusRequest,
 } from './alert.types'
+export type {
+  LogSearchRequest, LogEntry, LogSearchResponse,
+  AggregationRequest, LevelHistogramBucket, LevelHistogramResponse,
+  LevelDistributionResponse, TopValuesResponse, FieldInfo,
+  LogLevel, FieldFilter, TimeRangePreset, TimeRange,
+  LogSearchParams, ToolbarPreferences, SuggestionType,
+  Suggestion, QueryContext,
+} from './search.types'
+export { LOG_LEVEL_COLORS, LOG_LEVEL_ORDER } from './search.types'

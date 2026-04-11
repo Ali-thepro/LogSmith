@@ -28,6 +28,14 @@ public class AggregationController {
         return ResponseEntity.ok(aggregationService.histogram(request, interval));
     }
 
+    @PostMapping("/level-histogram")
+    @PreAuthorize("@auth.hasPermission('log:read')")
+    public ResponseEntity<LevelHistogramResponse> levelHistogram(
+            @Valid @RequestBody AggregationRequest request,
+            @RequestParam(defaultValue = "5m") String interval) throws Exception {
+        return ResponseEntity.ok(aggregationService.levelHistogram(request, interval));
+    }
+
     @PostMapping("/level-distribution")
     @PreAuthorize("@auth.hasPermission('log:read')")
     public ResponseEntity<LevelDistributionResponse> levelDistribution(
