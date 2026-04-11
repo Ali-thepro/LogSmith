@@ -38,7 +38,7 @@ public class SecurityConfig {
         CorsConfiguration corsConfiguration = new CorsConfiguration();
         corsConfiguration.setAllowedOrigins(List.of("http://localhost:5173/"));
         corsConfiguration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE"));
-        corsConfiguration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-INGESTION-KEY"));
+        corsConfiguration.setAllowedHeaders(List.of("Authorization", "Content-Type", "X-INGESTION-KEY", "X-Tenant-Id"));
         corsConfiguration.setAllowCredentials(true);
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();

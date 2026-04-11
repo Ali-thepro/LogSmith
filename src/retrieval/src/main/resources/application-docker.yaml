@@ -1,0 +1,20 @@
+spring:
+  security:
+    oauth2:
+      resourceserver:
+        jwt:
+          issuer-uri: http://keycloak:8080/realms/logsmith
+          jwk-set-uri: http://keycloak:8080/realms/logsmith/protocol/openid-connect/certs
+  datasource:
+    url: jdbc:postgresql://postgres:5432/logsmith
+    username: logsmith
+    password: logsmith
+
+opensearch:
+  host: opensearch
+  port: 9200
+  scheme: http
+
+retrieval:
+  s3:
+    endpoint: http://minio:9000

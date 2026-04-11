@@ -17,3 +17,5 @@ logsmith:
     url: http://localhost:8082
   search:
     url: http://localhost:8086
+  retrieval:
+    url: http://localhost:8087

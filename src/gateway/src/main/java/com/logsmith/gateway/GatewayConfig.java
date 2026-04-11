@@ -13,16 +13,19 @@ public class GatewayConfig {
     private final String coreServiceUrl;
     private final String ingestServiceUrl;
     private final String searchServiceUrl;
+    private final String retrievalServiceUrl;
     private final IngestionKeyValidationFilter ingestionKeyValidationFilter;
 
     public GatewayConfig(
             @Value("${logsmith.core.url}") String coreServiceUrl,
             @Value("${logsmith.ingest.url}") String ingestServiceUrl,
             @Value("${logsmith.search.url}") String searchServiceUrl,
+            @Value("${logsmith.retrieval.url}") String retrievalServiceUrl,
             IngestionKeyValidationFilter ingestionKeyValidationFilter) {
         this.coreServiceUrl = coreServiceUrl;
         this.ingestServiceUrl = ingestServiceUrl;
         this.searchServiceUrl = searchServiceUrl;
+        this.retrievalServiceUrl = retrievalServiceUrl;
         this.ingestionKeyValidationFilter = ingestionKeyValidationFilter;
     }
 
@@ -43,6 +46,10 @@ public class GatewayConfig {
                         .path("/api/search/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri(searchServiceUrl))
+                .route("retrieval", r -> r
+                        .path("/api/selective-retrieval/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .uri(retrievalServiceUrl))
                 .route("ingest", r -> r
                         .path("/ingest")
                         .filters(f -> f.filter(ingestionKeyValidationFilter.apply(new IngestionKeyValidationFilter.Config())))
