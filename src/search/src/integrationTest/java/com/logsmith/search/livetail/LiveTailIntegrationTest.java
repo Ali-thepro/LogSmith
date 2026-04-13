@@ -2,7 +2,8 @@ package com.logsmith.search.livetail;
 
 import com.logsmith.search.config.LiveTailKafkaConfig;
 import com.logsmith.search.config.LiveTailProperties;
-import com.logsmith.search.livetail.dto.LiveTailRequest;
+import com.logsmith.search.dto.livetail.LiveTailRequest;
+import com.logsmith.search.service.LiveTailService;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.apache.kafka.clients.producer.KafkaProducer;
 import org.apache.kafka.clients.producer.ProducerConfig;

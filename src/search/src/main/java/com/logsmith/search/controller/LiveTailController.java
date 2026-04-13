@@ -1,10 +1,12 @@
-package com.logsmith.search.livetail;
+package com.logsmith.search.controller;
 
 import tools.jackson.core.type.TypeReference;
 import tools.jackson.databind.json.JsonMapper;
-import com.logsmith.search.livetail.dto.FieldFilter;
-import com.logsmith.search.livetail.dto.LiveTailQueryUpdate;
-import com.logsmith.search.livetail.dto.LiveTailRequest;
+import com.logsmith.search.dto.livetail.FieldFilter;
+import com.logsmith.search.dto.livetail.LiveTailQueryUpdate;
+import com.logsmith.search.dto.livetail.LiveTailRequest;
+import com.logsmith.search.livetail.LiveTailService;
+import com.logsmith.search.livetail.LiveTailSession;
 import com.logsmith.shared.security.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

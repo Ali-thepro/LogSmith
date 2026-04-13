@@ -1,4 +1,4 @@
-package com.logsmith.search.livetail.dto;
+package com.logsmith.search.dto.livetail;
 
 import java.time.Instant;
 import java.util.Map;

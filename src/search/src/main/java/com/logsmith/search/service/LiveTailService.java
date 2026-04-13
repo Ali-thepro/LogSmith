@@ -1,8 +1,12 @@
-package com.logsmith.search.livetail;
+package com.logsmith.search.service;
 
 import com.logsmith.search.config.LiveTailKafkaConfig;
 import com.logsmith.search.config.LiveTailProperties;
-import com.logsmith.search.livetail.dto.LiveTailRequest;
+import com.logsmith.search.dto.livetail.LiveTailRequest;
+import com.logsmith.search.livetail.LiveTailConcurrencyGuard;
+import com.logsmith.search.livetail.LiveTailMatcher;
+import com.logsmith.search.livetail.LiveTailSampler;
+import com.logsmith.search.livetail.LiveTailSession;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.kafka.clients.consumer.KafkaConsumer;
 import org.springframework.beans.factory.annotation.Qualifier;

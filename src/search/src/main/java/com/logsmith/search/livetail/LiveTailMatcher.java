@@ -1,6 +1,6 @@
 package com.logsmith.search.livetail;
 
-import com.logsmith.search.livetail.dto.FieldFilter;
+import com.logsmith.search.dto.livetail.FieldFilter;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.lucene.analysis.standard.StandardAnalyzer;
 import org.apache.lucene.index.memory.MemoryIndex;

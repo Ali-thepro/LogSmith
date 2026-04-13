@@ -1,8 +1,9 @@
-package com.logsmith.search.livetail.dto;
+package com.logsmith.search.dto.livetail;
 
 import java.util.List;
 
-public record LiveTailQueryUpdate(
+public record LiveTailRequest(
+        String serviceId,
         String query,
         List<String> levels,
         List<FieldFilter> fieldFilters

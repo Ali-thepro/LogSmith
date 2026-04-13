@@ -1,6 +1,6 @@
 package com.logsmith.search.livetail;
 
-import com.logsmith.search.livetail.dto.FieldFilter;
+import com.logsmith.search.dto.livetail.FieldFilter;
 import org.junit.jupiter.api.Test;
 
 import java.util.List;
