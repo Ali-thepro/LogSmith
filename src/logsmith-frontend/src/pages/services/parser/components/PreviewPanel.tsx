@@ -132,7 +132,7 @@ export function PreviewPanel({ preview, loading, error, hasRedaction }: PreviewP
         </div>
       </div>
 
-      {/* Error banner — shown when stale results are visible but the latest preview failed */}
+      {/* Error banner - shown when stale results are visible but the latest preview failed */}
       {error && (
         <div className="mx-3 mt-3 rounded-md border border-destructive/50 bg-destructive/5 p-3">
           <div className="flex items-center gap-2 mb-1">
