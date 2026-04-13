@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useParams, useNavigate } from 'react-router-dom'
 import { ResizablePanelGroup, ResizablePanel, ResizableHandle } from '@/components/ui/resizable'
 import { ServiceSelector } from '@/components/logs/service-selector/ServiceSelector'
@@ -9,8 +9,13 @@ import { LogHistogram } from '@/components/logs/histogram/LogHistogram'
 import { LevelFilter } from '@/components/logs/level-filter/LevelFilter'
 import { LogsToolbar } from '@/components/logs/toolbar/LogsToolbar'
 import { LogList } from '@/components/logs/log-display/LogList'
+import { VirtualLogList } from '@/components/logs/log-display/VirtualLogList'
 import { FieldSidebar } from '@/components/logs/field-sidebar/FieldSidebar'
 import { LogsLandingPage } from '@/pages/logs/LogsLandingPage'
+import { LiveToggle } from '@/components/logs/live/LiveToggle'
+import { NewRowsBadge } from '@/components/logs/live/NewRowsBadge'
+import { SamplingBanner } from '@/components/logs/live/SamplingBanner'
+import { LiveTailErrorBanner } from '@/components/logs/live/LiveTailErrorBanner'
 import { useLogSearchParams } from '@/hooks/logs/useLogSearchParams'
 import { useFieldDiscovery } from '@/hooks/logs/useFieldDiscovery'
 import { useLogSearch } from '@/hooks/logs/useLogSearch'
@@ -18,7 +23,10 @@ import { useHistogram } from '@/hooks/logs/useHistogram'
 import { useLevelDistribution } from '@/hooks/logs/useLevelDistribution'
 import { computeAutoInterval } from '@/hooks/logs/useAutoInterval'
 import { useAutoRefresh } from '@/hooks/logs/useAutoRefresh'
+import { useLiveTail } from '@/hooks/logs/useLiveTail'
 import { AutoRefreshPicker } from '@/components/logs/time-range/AutoRefreshPicker'
+import { isRestoredIndex } from '@/lib/utils/isRestoredIndex'
+import { activeFiltersToLiveTailFilters } from '@/types/live-tail.types'
 import type { ToolbarPreferences, LogEntry, TimeRange } from '@/types'
 
 function downloadBlob(blob: Blob, filename: string) {
@@ -145,6 +153,46 @@ export function LogsPage() {
     else downloadCsv(search.logs)
   }, [search.logs])
 
+  // --- Live-tail state (session-local, NOT persisted in URL per D11) ---
+  const [liveMode, setLiveMode] = useState(false)
+  const [liveExpanded, setLiveExpanded] = useState(false)
+  const restored = isRestoredIndex(serviceId)
+
+  // Reset live mode when switching services or when user lands on restored archive.
+  useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- reset on dependency change */
+    setLiveMode(false)
+    setLiveExpanded(false)
+    /* eslint-enable react-hooks/set-state-in-effect */
+  }, [serviceId])
+
+  const liveRequest = useMemo(
+    () => ({
+      serviceId: serviceId ?? '',
+      query: params.query || undefined,
+      levels: params.activeLevels.length > 0 ? params.activeLevels : undefined,
+      fieldFilters: activeFiltersToLiveTailFilters(params.fieldFilters),
+    }),
+    [serviceId, params.query, params.activeLevels, params.fieldFilters],
+  )
+
+  const live = useLiveTail({
+    enabled: liveMode && !!serviceId && !restored,
+    request: liveRequest,
+    expanded: liveExpanded,
+  })
+
+  const handleLiveToggle = useCallback(() => {
+    if (restored) return
+    setLiveMode((prev) => !prev)
+  }, [restored])
+
+  const handleNewRowsBadgeClick = useCallback(() => {
+    live.setScrolled(false)
+    setLiveExpanded(false)
+    live.resume()
+  }, [live])
+
   if (!serviceId) {
     return <LogsLandingPage />
   }
@@ -163,14 +211,28 @@ export function LogsPage() {
           fields={fields}
           aggregationRequest={aggregationRequest}
         />
-        <TimeRangePicker
-          timeRange={params.timeRange}
-          onTimeRangeChange={handleTimeRangeChange}
-        />
-        <AutoRefreshPicker
-          interval={autoRefresh.interval}
-          onIntervalChange={autoRefresh.setInterval}
-          isPaused={autoRefresh.isPaused}
+        {!liveMode && (
+          <>
+            <TimeRangePicker
+              timeRange={params.timeRange}
+              onTimeRangeChange={handleTimeRangeChange}
+            />
+            <AutoRefreshPicker
+              interval={autoRefresh.interval}
+              onIntervalChange={autoRefresh.setInterval}
+              isPaused={autoRefresh.isPaused}
+            />
+          </>
+        )}
+        <LiveToggle
+          enabled={liveMode}
+          disabled={restored}
+          disabledReason={
+            restored
+              ? 'Live tail unavailable for restored archives — they are static snapshots of past logs.'
+              : undefined
+          }
+          onToggle={handleLiveToggle}
         />
       </div>
 
@@ -190,27 +252,41 @@ export function LogsPage() {
             error={fieldsError}
             aggregationRequest={aggregationRequest}
             onAddFilter={addFieldFilter}
+            liveMode={liveMode}
           />
         </ResizablePanel>
         <ResizableHandle withHandle />
         <ResizablePanel defaultSize={85} minSize={50}>
           <div className="flex flex-col h-full overflow-hidden">
-            <LogHistogram
-              data={histogram.data}
-              loading={histogram.loading}
-              fromMs={new Date(params.timeRange.from).getTime()}
-              toMs={new Date(params.timeRange.to).getTime()}
-              interval={interval}
-              onZoomChange={handleZoomChange}
-              onResetZoom={handleResetZoom}
-            />
+            {!liveMode && (
+              <LogHistogram
+                data={histogram.data}
+                loading={histogram.loading}
+                fromMs={new Date(params.timeRange.from).getTime()}
+                toMs={new Date(params.timeRange.to).getTime()}
+                interval={interval}
+                onZoomChange={handleZoomChange}
+                onResetZoom={handleResetZoom}
+              />
+            )}
             <LevelFilter
               levels={levelDist.levels}
               activeLevels={params.activeLevels}
               onToggleLevel={toggleLevel}
               loading={levelDist.loading}
             />
+            {liveMode && live.sampling && (
+              <SamplingBanner sampling={live.sampling} onDismiss={live.dismissSampling} />
+            )}
+            {liveMode && (live.status === 'error' || live.status === 'timed-out') && (
+              <LiveTailErrorBanner
+                kind={live.status === 'timed-out' ? 'timed-out' : 'error'}
+                message={live.error ?? ''}
+                onReconnect={live.reconnect}
+              />
+            )}
             <LogsToolbar
+              mode={liveMode ? 'live' : 'search'}
               sortOrder={params.sortOrder}
               onToggleSortOrder={() => setSortOrder(params.sortOrder === 'desc' ? 'asc' : 'desc')}
               wrapLines={prefs.wrapLines}
@@ -223,19 +299,43 @@ export function LogsPage() {
               onRefresh={handleRefresh}
               totalHits={search.totalHits}
               tookMs={search.tookMs}
+              liveStatus={live.status}
+              livePaused={live.paused}
+              onToggleLivePause={live.togglePause}
+              onClearLive={live.clear}
+              liveBufferedCount={live.logs.length}
+              liveEmittedPerSecond={live.emittedPerSecond}
             />
-            <div className="flex-1 overflow-auto min-h-0">
-              <LogList
-                logs={search.logs}
-                hasMore={search.hasMore}
-                loading={search.loading}
-                loadingMore={search.loadingMore}
-                error={search.error}
-                onLoadMore={search.loadMore}
-                wrapLines={prefs.wrapLines}
-                displayMs={prefs.displayMs}
-                onAddFilter={addFieldFilter}
-              />
+            <div className="flex-1 overflow-auto min-h-0 relative">
+              {liveMode ? (
+                <>
+                  <NewRowsBadge
+                    pendingCount={live.pendingCount}
+                    onClick={handleNewRowsBadgeClick}
+                  />
+                  <VirtualLogList
+                    logs={live.logs}
+                    mode="live"
+                    wrapLines={prefs.wrapLines}
+                    displayMs={prefs.displayMs}
+                    onAddFilter={addFieldFilter}
+                    onScrolledChange={live.setScrolled}
+                    onExpandedChange={setLiveExpanded}
+                  />
+                </>
+              ) : (
+                <LogList
+                  logs={search.logs}
+                  hasMore={search.hasMore}
+                  loading={search.loading}
+                  loadingMore={search.loadingMore}
+                  error={search.error}
+                  onLoadMore={search.loadMore}
+                  wrapLines={prefs.wrapLines}
+                  displayMs={prefs.displayMs}
+                  onAddFilter={addFieldFilter}
+                />
+              )}
             </div>
           </div>
         </ResizablePanel>

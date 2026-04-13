@@ -29,11 +29,18 @@ dependencies {
     implementation 'org.springframework.boot:spring-boot-starter-oauth2-resource-server'
     implementation 'org.springframework.boot:spring-boot-starter-actuator'
     implementation 'org.springframework.boot:spring-boot-starter-validation'
+    implementation 'org.springframework.kafka:spring-kafka'
 
     implementation 'org.opensearch.client:opensearch-java:3.7.0'
     implementation 'org.opensearch.client:opensearch-rest-client:3.5.0'
 
+    implementation 'org.apache.lucene:lucene-core:9.11.1'
+    implementation 'org.apache.lucene:lucene-memory:9.11.1'
+    implementation 'org.apache.lucene:lucene-queryparser:9.11.1'
+    implementation 'org.apache.lucene:lucene-analysis-common:9.11.1'
+
     implementation 'io.github.resilience4j:resilience4j-spring-boot4:2.4.0'
+    implementation 'io.github.resilience4j:resilience4j-circuitbreaker:2.4.0'
     implementation 'org.springframework:spring-aop'
     implementation 'org.aspectj:aspectjweaver'
 
@@ -43,7 +50,27 @@ dependencies {
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.boot:spring-boot-starter-webmvc-test'
     testImplementation 'org.springframework.security:spring-security-test'
+    testImplementation 'org.springframework.kafka:spring-kafka-test'
+
+    implementation(platform("org.testcontainers:testcontainers-bom:2.0.3"))
+    testImplementation "org.testcontainers:testcontainers-kafka:2.0.2"
+    testImplementation "org.testcontainers:testcontainers-junit-jupiter:2.0.2"
+
     testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+sourceSets {
+    integrationTest {
+        java.srcDir 'src/integrationTest/java'
+        resources.srcDir 'src/integrationTest/resources'
+        compileClasspath += sourceSets.main.output + sourceSets.test.output
+        runtimeClasspath += sourceSets.main.output + sourceSets.test.output
+    }
+}
+
+configurations {
+    integrationTestImplementation.extendsFrom testImplementation
+    integrationTestRuntimeOnly.extendsFrom testRuntimeOnly
 }
 
 tasks.named('test') {
@@ -59,5 +86,41 @@ jacocoTestReport {
     reports {
         html.required = true
         xml.required = true
+    }
+}
+
+tasks.register('integrationTest', Test) {
+    description = 'Runs integration tests'
+    group = 'verification'
+    testClassesDirs = sourceSets.integrationTest.output.classesDirs
+    classpath = sourceSets.integrationTest.runtimeClasspath
+    shouldRunAfter test
+    useJUnitPlatform()
+    testLogging {
+        events "passed", "skipped", "failed"
+    }
+}
+
+tasks.register('jacocoIntegrationTestReport', JacocoReport) {
+    dependsOn integrationTest
+    sourceSets sourceSets.main
+    executionData integrationTest
+    reports {
+        html.required = true
+        html.outputLocation = layout.buildDirectory.dir('reports/jacoco/integrationTest/html')
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file('reports/jacoco/integrationTest/jacocoIntegrationTest.xml')
+    }
+}
+
+tasks.register('jacocoMergedReport', JacocoReport) {
+    dependsOn test, integrationTest
+    sourceSets sourceSets.main
+    executionData test, integrationTest
+    reports {
+        html.required = true
+        html.outputLocation = layout.buildDirectory.dir('reports/jacoco/merged/html')
+        xml.required = true
+        xml.outputLocation = layout.buildDirectory.file('reports/jacoco/merged/jacocoMerged.xml')
     }
 }

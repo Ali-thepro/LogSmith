@@ -60,4 +60,40 @@ retrieval-coverage:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
-        - src/retrieval/**/*
+        - src/alerting/**/*
+
+normaliser-coverage:
+  extends: .jacoco_coverage
+  variables:
+    PIPELINE_NAME: "normaliser"
+  needs:
+    - job: normaliser
+      optional: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/normaliser/**/*
+
+alerting-coverage:
+  extends: .jacoco_coverage
+  variables:
+    PIPELINE_NAME: "alerting"
+  needs:
+    - job: alerting
+      optional: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/alerting/**/*
+
+search-coverage:
+  extends: .jacoco_coverage
+  variables:
+    PIPELINE_NAME: "search"
+  needs:
+    - job: search
+      optional: true
+  rules:
+    - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
+      changes:
+        - src/search/**/*

@@ -4,11 +4,29 @@ server:
 spring:
   application:
     name: search
+  threads:
+    virtual:
+      enabled: true
   security:
     oauth2:
       resourceserver:
         jwt:
           issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/logsmith}
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    consumer:
+      auto-offset-reset: latest
+      enable-auto-commit: false
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "com.logsmith.*,java.util,java.lang"
+        spring.json.value.default.type: "java.util.HashMap"
+        max.poll.records: 500
+        max.poll.interval.ms: 300000
+        fetch.max.wait.ms: 200
+        session.timeout.ms: 10000
+        heartbeat.interval.ms: 3000
 
 opensearch:
   host: ${OPENSEARCH_HOST:localhost}
@@ -21,6 +39,14 @@ logsmith:
     max-page-size: 500
     default-time-range-minutes: 15
     query-timeout-seconds: 30
+    live-tail:
+      max-per-tenant: 10
+      max-per-user-service: 3
+      target-rate-per-sec: 200
+      buffer-size: 1000
+      heartbeat-interval-sec: 30
+      idle-timeout-min: 15
+      token-expiry-grace-sec: 30
 
 management:
   endpoints:
