@@ -60,7 +60,7 @@ retrieval-coverage:
   rules:
     - if: '$CI_COMMIT_BRANCH == "main" || $CI_PIPELINE_SOURCE == "merge_request_event"'
       changes:
-        - src/alerting/**/*
+        - src/retrieval/**/*
 
 normaliser-coverage:
   extends: .jacoco_coverage
