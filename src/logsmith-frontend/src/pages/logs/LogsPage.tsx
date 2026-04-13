@@ -14,7 +14,6 @@ import { FieldSidebar } from '@/components/logs/field-sidebar/FieldSidebar'
 import { LogsLandingPage } from '@/pages/logs/LogsLandingPage'
 import { LiveToggle } from '@/components/logs/live/LiveToggle'
 import { NewRowsBadge } from '@/components/logs/live/NewRowsBadge'
-import { SamplingBanner } from '@/components/logs/live/SamplingBanner'
 import { LiveTailErrorBanner } from '@/components/logs/live/LiveTailErrorBanner'
 import { useLogSearchParams } from '@/hooks/logs/useLogSearchParams'
 import { useFieldDiscovery } from '@/hooks/logs/useFieldDiscovery'
@@ -81,7 +80,7 @@ export function LogsPage() {
     refresh,
   } = useLogSearchParams()
 
-  // Local query state decoupled from URL — only syncs on submit (Enter)
+  // Local query state decoupled from URL - only syncs on submit (Enter)
   const [localQuery, setLocalQuery] = useState(params.query)
 
   // Sync local query when URL query changes externally (e.g. clearAll)
@@ -156,6 +155,7 @@ export function LogsPage() {
   // --- Live-tail state (session-local, NOT persisted in URL per D11) ---
   const [liveMode, setLiveMode] = useState(false)
   const [liveExpanded, setLiveExpanded] = useState(false)
+  const [scrollToTopSignal, setScrollToTopSignal] = useState(0)
   const restored = isRestoredIndex(serviceId)
 
   // Reset live mode when switching services or when user lands on restored archive.
@@ -191,6 +191,7 @@ export function LogsPage() {
     live.setScrolled(false)
     setLiveExpanded(false)
     live.resume()
+    setScrollToTopSignal((n) => n + 1)
   }, [live])
 
   if (!serviceId) {
@@ -229,7 +230,7 @@ export function LogsPage() {
           disabled={restored}
           disabledReason={
             restored
-              ? 'Live tail unavailable for restored archives — they are static snapshots of past logs.'
+              ? 'Live tail unavailable for restored archives - they are static snapshots of past logs.'
               : undefined
           }
           onToggle={handleLiveToggle}
@@ -275,9 +276,6 @@ export function LogsPage() {
               onToggleLevel={toggleLevel}
               loading={levelDist.loading}
             />
-            {liveMode && live.sampling && (
-              <SamplingBanner sampling={live.sampling} onDismiss={live.dismissSampling} />
-            )}
             {liveMode && (live.status === 'error' || live.status === 'timed-out') && (
               <LiveTailErrorBanner
                 kind={live.status === 'timed-out' ? 'timed-out' : 'error'}
@@ -306,11 +304,12 @@ export function LogsPage() {
               liveBufferedCount={live.logs.length}
               liveEmittedPerSecond={live.emittedPerSecond}
             />
-            <div className="flex-1 overflow-auto min-h-0 relative">
+            <div className="flex-1 min-h-0 relative overflow-hidden">
               {liveMode ? (
                 <>
                   <NewRowsBadge
                     pendingCount={live.pendingCount}
+                    frozen={live.frozen}
                     onClick={handleNewRowsBadgeClick}
                   />
                   <VirtualLogList
@@ -321,6 +320,7 @@ export function LogsPage() {
                     onAddFilter={addFieldFilter}
                     onScrolledChange={live.setScrolled}
                     onExpandedChange={setLiveExpanded}
+                    scrollToTopSignal={scrollToTopSignal}
                   />
                 </>
               ) : (
