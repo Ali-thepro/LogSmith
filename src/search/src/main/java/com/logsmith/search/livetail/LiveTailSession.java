@@ -1,5 +1,6 @@
 package com.logsmith.search.livetail;
 
+import com.logsmith.search.dto.livetail.FieldFilter;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerConfig;
 import lombok.Getter;
@@ -112,7 +113,7 @@ public class LiveTailSession {
                 .build());
     }
 
-    public void updateQuery(String query, List<String> levels, List<com.logsmith.search.livetail.dto.FieldFilter> fieldFilters) {
+    public void updateQuery(String query, List<String> levels, List<FieldFilter> fieldFilters) {
         matcher.updateState(query, levels, fieldFilters);
     }
 

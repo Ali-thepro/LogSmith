@@ -5,7 +5,7 @@ import tools.jackson.databind.json.JsonMapper;
 import com.logsmith.search.dto.livetail.FieldFilter;
 import com.logsmith.search.dto.livetail.LiveTailQueryUpdate;
 import com.logsmith.search.dto.livetail.LiveTailRequest;
-import com.logsmith.search.livetail.LiveTailService;
+import com.logsmith.search.service.LiveTailService;
 import com.logsmith.search.livetail.LiveTailSession;
 import com.logsmith.shared.security.TenantContextHolder;
 import lombok.RequiredArgsConstructor;
