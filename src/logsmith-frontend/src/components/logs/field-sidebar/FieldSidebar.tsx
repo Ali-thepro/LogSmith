@@ -10,9 +10,10 @@ interface FieldSidebarProps {
   error?: string | null
   aggregationRequest: AggregationRequest
   onAddFilter: (field: string, value: string) => void
+  liveMode?: boolean
 }
 
-export function FieldSidebar({ fields, loading, error, aggregationRequest, onAddFilter }: FieldSidebarProps) {
+export function FieldSidebar({ fields, loading, error, aggregationRequest, onAddFilter, liveMode = false }: FieldSidebarProps) {
   const [search, setSearch] = useState('')
 
   // Filter out non-aggregatable fields and internal fields
@@ -26,6 +27,11 @@ export function FieldSidebar({ fields, loading, error, aggregationRequest, onAdd
 
   return (
     <div className="h-full overflow-y-auto p-2 flex flex-col">
+      {liveMode && (
+        <div className="mb-2 px-2 py-1.5 rounded bg-muted/60 border border-border text-[11px] text-muted-foreground leading-snug shrink-0">
+          📊 Based on last historical search
+        </div>
+      )}
       <Input
         placeholder="Filter fields..."
         value={search}

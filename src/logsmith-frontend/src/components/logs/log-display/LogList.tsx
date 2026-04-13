@@ -1,8 +1,5 @@
-import { useState, useCallback } from 'react'
 import { Loader2 } from 'lucide-react'
-import { Button } from '@/components/ui/button'
-import { LogRow } from './LogRow'
-import { LogRowExpanded } from './LogRowExpanded'
+import { VirtualLogList } from './VirtualLogList'
 import type { LogEntry } from '@/types'
 
 interface LogListProps {
@@ -28,12 +25,6 @@ export function LogList({
   displayMs,
   onAddFilter,
 }: LogListProps) {
-  const [expandedId, setExpandedId] = useState<string | null>(null)
-
-  const handleToggleExpand = useCallback((id: string) => {
-    setExpandedId((prev) => (prev === id ? null : id))
-  }, [])
-
   if (loading) {
     return (
       <div className="flex items-center justify-center py-16">
@@ -50,57 +41,16 @@ export function LogList({
     )
   }
 
-  if (logs.length === 0) {
-    return (
-      <div className="flex items-center justify-center py-16 text-sm text-muted-foreground">
-        No logs found for the selected time range and filters
-      </div>
-    )
-  }
-
   return (
-    <div>
-      {logs.map((entry) => {
-        const isExpanded = expandedId === entry.id
-        return (
-          <div key={entry.id}>
-            <LogRow
-              entry={entry}
-              isExpanded={isExpanded}
-              onToggleExpand={handleToggleExpand}
-              wrapLines={wrapLines}
-              displayMs={displayMs}
-            />
-            {isExpanded && (
-              <LogRowExpanded
-                entry={entry}
-                onAddFilter={onAddFilter}
-                onClose={() => setExpandedId(null)}
-              />
-            )}
-          </div>
-        )
-      })}
-      {hasMore && (
-        <div className="flex items-center justify-center py-3">
-          <Button
-            variant="outline"
-            size="sm"
-            className="text-xs gap-1.5"
-            onClick={onLoadMore}
-            disabled={loadingMore}
-          >
-            {loadingMore ? (
-              <>
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                Loading...
-              </>
-            ) : (
-              'Load more'
-            )}
-          </Button>
-        </div>
-      )}
-    </div>
+    <VirtualLogList
+      logs={logs}
+      mode="search"
+      wrapLines={wrapLines}
+      displayMs={displayMs}
+      onAddFilter={onAddFilter}
+      hasMore={hasMore}
+      loadingMore={loadingMore}
+      onLoadMore={onLoadMore}
+    />
   )
 }

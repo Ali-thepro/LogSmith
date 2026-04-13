@@ -2,6 +2,11 @@ import { useEffect } from 'react'
 import { useAuthContext } from 'react-oauth2-code-pkce'
 import { useAppSelector } from '@/store'
 import { registerTokenGetter, registerTenantGetter, registerPostgresTenantGetter } from './client'
+import {
+  registerLiveTailTokenGetter,
+  registerLiveTailTenantGetter,
+  registerLiveTailPostgresTenantGetter,
+} from './services/live-tail.service'
 
 /**
  * Registers token and tenant getters with the API client.
@@ -14,14 +19,17 @@ export function AuthBridge() {
 
   useEffect(() => {
     registerTokenGetter(() => token || null)
+    registerLiveTailTokenGetter(() => token || null)
   }, [token])
 
   useEffect(() => {
     registerTenantGetter(() => currentTenant?.keycloakOrgId ?? null)
+    registerLiveTailTenantGetter(() => currentTenant?.keycloakOrgId ?? null)
   }, [currentTenant])
 
   useEffect(() => {
     registerPostgresTenantGetter(() => currentTenant?.id ?? null)
+    registerLiveTailPostgresTenantGetter(() => currentTenant?.id ?? null)
   }, [currentTenant])
 
   return null

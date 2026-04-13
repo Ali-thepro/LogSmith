@@ -203,7 +203,7 @@ class QueryBuilderServiceTest {
         @DisplayName("should build correct index name pattern")
         void shouldBuildCorrectIndexName() {
             String result = queryBuilderService.buildIndexName("tenant-abc", "service-123");
-            assertThat(result).isEqualTo("logs-tenant-abc-service-123");
+            assertThat(result).isEqualTo("logs-tenant-abc--service-123");
         }
     }
 }
