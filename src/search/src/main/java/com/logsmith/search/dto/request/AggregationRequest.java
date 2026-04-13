@@ -1,13 +1,12 @@
 package com.logsmith.search.dto.request;
 
-import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 
 public record AggregationRequest(
-        @NotNull UUID serviceId,
+        @NotBlank String serviceId,
         String query,
         Instant from,
         Instant to,

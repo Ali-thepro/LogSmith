@@ -1,14 +1,14 @@
 package com.logsmith.search.dto.request;
 
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.NotBlank;
 
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 public record LogSearchRequest(
-        @NotNull UUID serviceId,
+        @NotBlank String serviceId,
         String query,
         Instant from,
         Instant to,

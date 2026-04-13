@@ -11,8 +11,6 @@ import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/search")
 @RequiredArgsConstructor
@@ -22,7 +20,7 @@ public class FieldDiscoveryController {
 
     @GetMapping("/fields")
     @PreAuthorize("@auth.hasPermission('log:read')")
-    public ResponseEntity<List<FieldInfo>> getFields(@RequestParam UUID serviceId) throws Exception {
+    public ResponseEntity<List<FieldInfo>> getFields(@RequestParam String serviceId) throws Exception {
         List<FieldInfo> fields = fieldDiscoveryService.getFields(serviceId);
         return ResponseEntity.ok(fields);
     }

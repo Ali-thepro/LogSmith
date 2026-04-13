@@ -19,7 +19,6 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
-import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -62,7 +61,7 @@ class FieldDiscoveryControllerTest {
         @Test
         @DisplayName("should return field list")
         void shouldReturnFields() throws Exception {
-            UUID serviceId = UUID.randomUUID();
+            String serviceId = "service-123";
             List<FieldInfo> fields = List.of(
                     new FieldInfo("@timestamp", "date", true),
                     new FieldInfo("level", "keyword", true),
@@ -83,7 +82,7 @@ class FieldDiscoveryControllerTest {
         @Test
         @DisplayName("should return empty list for no fields")
         void shouldReturnEmptyList() throws Exception {
-            UUID serviceId = UUID.randomUUID();
+            String serviceId = "service-123";
             when(fieldDiscoveryService.getFields(serviceId)).thenReturn(List.of());
 
             mockMvc.perform(get("/search/fields")

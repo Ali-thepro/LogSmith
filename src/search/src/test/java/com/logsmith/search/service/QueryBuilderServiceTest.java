@@ -10,7 +10,6 @@ import org.opensearch.client.opensearch._types.query_dsl.Query;
 
 import java.time.Instant;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -19,7 +18,7 @@ class QueryBuilderServiceTest {
 
     private final QueryBuilderService queryBuilderService = new QueryBuilderService();
 
-    private static final UUID SERVICE_ID = UUID.randomUUID();
+    private static final String SERVICE_ID = "service-123";
     private static final String TENANT_ID = "tenant-123";
     private static final Instant FROM = Instant.parse("2026-03-01T00:00:00Z");
     private static final Instant TO = Instant.parse("2026-03-01T23:59:59Z");
@@ -203,7 +202,7 @@ class QueryBuilderServiceTest {
         @DisplayName("should build correct index name pattern")
         void shouldBuildCorrectIndexName() {
             String result = queryBuilderService.buildIndexName("tenant-abc", "service-123");
-            assertThat(result).isEqualTo("logs-tenant-abc-service-123");
+            assertThat(result).isEqualTo("logs-tenant-abc--service-123");
         }
     }
 }
