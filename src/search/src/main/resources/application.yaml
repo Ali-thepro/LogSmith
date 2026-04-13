@@ -21,6 +21,8 @@ logsmith:
     max-page-size: 500
     default-time-range-minutes: 15
     query-timeout-seconds: 30
+  retrieval:
+    base-url: ${RETRIEVAL_SERVICE_URL:http://localhost:8087}
 
 management:
   endpoints:
