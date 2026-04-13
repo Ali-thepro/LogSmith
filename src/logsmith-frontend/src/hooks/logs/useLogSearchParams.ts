@@ -121,6 +121,27 @@ function serializeFilters(filters: FieldFilter[]): string {
   return encodeURIComponent(JSON.stringify(filters))
 }
 
+function clampIsoToRange(valueIso: string, minIso: string, maxIso: string): string {
+  const value = new Date(valueIso).getTime()
+  const min = new Date(minIso).getTime()
+  const max = new Date(maxIso).getTime()
+  const clamped = Math.min(Math.max(value, min), max)
+  return new Date(clamped).toISOString()
+}
+
+function clampTimeRange(
+  range: TimeRange,
+  bounds?: { from: string; to: string }
+): TimeRange {
+  if (!bounds) return range
+  const from = clampIsoToRange(range.from, bounds.from, bounds.to)
+  const to = clampIsoToRange(range.to, bounds.from, bounds.to)
+  if (new Date(from).getTime() > new Date(to).getTime()) {
+    return { from: bounds.from, to: bounds.to, preset: 'custom' }
+  }
+  return { ...range, from, to }
+}
+
 export interface UseLogSearchParamsReturn {
   params: LogSearchParams
   aggregationRequest: AggregationRequest
@@ -138,7 +159,11 @@ export interface UseLogSearchParamsReturn {
   refresh: () => void
 }
 
-export function useLogSearchParams(): UseLogSearchParamsReturn {
+interface UseLogSearchParamsOptions {
+  bounds?: { from: string; to: string }
+}
+
+export function useLogSearchParams(options?: UseLogSearchParamsOptions): UseLogSearchParamsReturn {
   const { serviceId = '' } = useParams<{ serviceId: string }>()
   const [searchParams, setSearchParams] = useSearchParams()
   const [refreshCounter, setRefreshCounter] = useState(0)
@@ -153,15 +178,15 @@ export function useLogSearchParams(): UseLogSearchParamsReturn {
     void refreshCounter // force recompute on refresh
     if (isCustom) {
       const fallback = computeTimeRange('15m')
-      return {
+      return clampTimeRange({
         from: customFrom ?? fallback.from,
         to: customTo ?? fallback.to,
         preset: 'custom' as TimeRangePreset,
-      }
+      }, options?.bounds)
     }
     const computed = computeTimeRange(preset)
-    return { ...computed, preset }
-  }, [isCustom, preset, customFrom, customTo, refreshCounter])
+    return clampTimeRange({ ...computed, preset }, options?.bounds)
+  }, [isCustom, preset, customFrom, customTo, refreshCounter, options?.bounds])
 
   const query = searchParams.get('q') ?? ''
   const activeLevels = useMemo(() => {
@@ -224,12 +249,13 @@ export function useLogSearchParams(): UseLogSearchParamsReturn {
   }, [updateParams])
 
   const setTimeRange = useCallback((range: TimeRange) => {
+    const bounded = clampTimeRange(range, options?.bounds)
     updateParams({
-      from: range.preset === 'custom' ? range.from : null,
-      to: range.preset === 'custom' ? range.to : null,
-      preset: range.preset,
+      from: bounded.preset === 'custom' ? bounded.from : null,
+      to: bounded.preset === 'custom' ? bounded.to : null,
+      preset: bounded.preset,
     })
-  }, [updateParams])
+  }, [options?.bounds, updateParams])
 
   const setPreset = useCallback((p: TimeRangePreset) => {
     updateParams({ preset: p, from: null, to: null })

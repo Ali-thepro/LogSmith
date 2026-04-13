@@ -58,3 +58,10 @@ export type {
   Suggestion, QueryContext,
 } from './search.types'
 export { LOG_LEVEL_COLORS, LOG_LEVEL_ORDER } from './search.types'
+export type {
+  RetrievalJobStatus,
+  RetrievalJobProgress,
+  RetrievalJob,
+  RetrievalJobListResponse,
+  CreateRetrievalJobRequest,
+} from './retrieval.types'

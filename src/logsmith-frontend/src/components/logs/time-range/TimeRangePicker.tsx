@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Clock } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
@@ -9,6 +9,8 @@ import type { TimeRange, TimeRangePreset } from '@/types'
 interface TimeRangePickerProps {
   timeRange: TimeRange
   onTimeRangeChange: (range: TimeRange) => void
+  bounds?: { from: string; to: string } | null
+  hidePresets?: boolean
 }
 
 function toDatetimeLocal(iso: string): string {
@@ -39,10 +41,32 @@ function formatLabel(timeRange: TimeRange): string {
   }
 }
 
-export function TimeRangePicker({ timeRange, onTimeRangeChange }: TimeRangePickerProps) {
+export function TimeRangePicker({
+  timeRange,
+  onTimeRangeChange,
+  bounds = null,
+  hidePresets = false,
+}: TimeRangePickerProps) {
   const [open, setOpen] = useState(false)
   const [customFrom, setCustomFrom] = useState(() => toDatetimeLocal(timeRange.from))
   const [customTo, setCustomTo] = useState(() => toDatetimeLocal(timeRange.to))
+
+  useEffect(() => {
+    setCustomFrom(toDatetimeLocal(timeRange.from))
+    setCustomTo(toDatetimeLocal(timeRange.to))
+  }, [timeRange.from, timeRange.to])
+
+  const clampToBounds = (fromIso: string, toIso: string) => {
+    if (!bounds) return { from: fromIso, to: toIso }
+    const minFrom = new Date(bounds.from).getTime()
+    const maxTo = new Date(bounds.to).getTime()
+    const clampedFrom = Math.min(Math.max(new Date(fromIso).getTime(), minFrom), maxTo)
+    const clampedTo = Math.min(Math.max(new Date(toIso).getTime(), minFrom), maxTo)
+    if (clampedFrom <= clampedTo) {
+      return { from: new Date(clampedFrom).toISOString(), to: new Date(clampedTo).toISOString() }
+    }
+    return { from: bounds.from, to: bounds.to }
+  }
 
   const handlePreset = (preset: TimeRangePreset) => {
     onTimeRangeChange({ from: '', to: '', preset })
@@ -51,11 +75,11 @@ export function TimeRangePicker({ timeRange, onTimeRangeChange }: TimeRangePicke
 
   const handleApplyCustom = () => {
     if (!customFrom || !customTo) return
-    onTimeRangeChange({
-      from: new Date(customFrom).toISOString(),
-      to: new Date(customTo).toISOString(),
-      preset: 'custom',
-    })
+    const clamped = clampToBounds(
+      new Date(customFrom).toISOString(),
+      new Date(customTo).toISOString()
+    )
+    onTimeRangeChange({ ...clamped, preset: 'custom' })
     setOpen(false)
   }
 
@@ -92,21 +116,23 @@ export function TimeRangePicker({ timeRange, onTimeRangeChange }: TimeRangePicke
             Apply time range
           </Button>
         </div>
-        <div className="p-1" style={{ maxHeight: '240px', overflowY: 'auto' }}>
-          {TIME_PRESETS.map((p) => (
-            <button
-              key={p.value}
-              type="button"
-              onClick={() => handlePreset(p.value as TimeRangePreset)}
-              className={cn(
-                'w-full text-left rounded-sm px-2 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground',
-                timeRange.preset === p.value && 'bg-accent text-accent-foreground'
-              )}
-            >
-              {p.label}
-            </button>
-          ))}
-        </div>
+        {!hidePresets && (
+          <div className="p-1" style={{ maxHeight: '240px', overflowY: 'auto' }}>
+            {TIME_PRESETS.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                onClick={() => handlePreset(p.value as TimeRangePreset)}
+                className={cn(
+                  'w-full text-left rounded-sm px-2 py-1.5 text-xs hover:bg-accent hover:text-accent-foreground',
+                  timeRange.preset === p.value && 'bg-accent text-accent-foreground'
+                )}
+              >
+                {p.label}
+              </button>
+            ))}
+          </div>
+        )}
       </PopoverContent>
     </Popover>
   )

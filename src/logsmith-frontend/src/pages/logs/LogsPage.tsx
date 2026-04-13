@@ -19,7 +19,10 @@ import { useLevelDistribution } from '@/hooks/logs/useLevelDistribution'
 import { computeAutoInterval } from '@/hooks/logs/useAutoInterval'
 import { useAutoRefresh } from '@/hooks/logs/useAutoRefresh'
 import { AutoRefreshPicker } from '@/components/logs/time-range/AutoRefreshPicker'
+import { retrievalService } from '@/lib/api/services/retrieval.service'
+import { isRestoredIndexServiceId, parseRestoreServiceId } from '@/lib/logs/service-target'
 import type { ToolbarPreferences, LogEntry, TimeRange } from '@/types'
+import type { RetrievalJob } from '@/types'
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob)
@@ -64,6 +67,17 @@ function downloadCsv(logs: LogEntry[]) {
 export function LogsPage() {
   const { serviceId } = useParams<{ serviceId: string }>()
   const navigate = useNavigate()
+  const [archiveTargets, setArchiveTargets] = useState<Map<string, RetrievalJob>>(new Map())
+  const [archiveDetails, setArchiveDetails] = useState<RetrievalJob | null>(null)
+  const isArchiveTarget = isRestoredIndexServiceId(serviceId)
+  const parsedArchiveTarget = parseRestoreServiceId(serviceId)
+
+  const selectedArchive = serviceId
+    ? (archiveTargets.get(serviceId) ?? archiveDetails)
+    : archiveDetails
+  const archiveBounds = selectedArchive
+    ? { from: selectedArchive.from, to: selectedArchive.to }
+    : undefined
 
   const {
     params, aggregationRequest, searchRequest,
@@ -71,7 +85,7 @@ export function LogsPage() {
     toggleLevel, addFieldFilter, removeFieldFilter,
     toggleFieldFilter, negateFieldFilter, setSortOrder, clearAll,
     refresh,
-  } = useLogSearchParams()
+  } = useLogSearchParams({ bounds: archiveBounds })
 
   // Local query state decoupled from URL — only syncs on submit (Enter)
   const [localQuery, setLocalQuery] = useState(params.query)
@@ -121,9 +135,10 @@ export function LogsPage() {
   }, [setTimeRange])
 
   const handleRefresh = useCallback(() => {
+    if (isArchiveTarget) return
     setOriginalRange(null)
     refresh()
-  }, [refresh])
+  }, [isArchiveTarget, refresh])
 
   const autoRefresh = useAutoRefresh(handleRefresh)
 
@@ -145,6 +160,34 @@ export function LogsPage() {
     else downloadCsv(search.logs)
   }, [search.logs])
 
+  useEffect(() => {
+    if (!isArchiveTarget || !parsedArchiveTarget.jobId || archiveTargets.has(serviceId ?? '')) {
+      return
+    }
+
+    const controller = new AbortController()
+    retrievalService.getJob(parsedArchiveTarget.jobId, controller.signal)
+      .then((job) => {
+        if (controller.signal.aborted) return
+        setArchiveDetails(job)
+      })
+      .catch(() => {
+        if (!controller.signal.aborted) {
+          setArchiveDetails(null)
+        }
+      })
+    return () => controller.abort()
+  }, [archiveTargets, isArchiveTarget, parsedArchiveTarget.jobId, serviceId])
+
+  useEffect(() => {
+    if (!isArchiveTarget || !selectedArchive) return
+    setTimeRange({
+      from: selectedArchive.from,
+      to: selectedArchive.to,
+      preset: 'custom',
+    })
+  }, [isArchiveTarget, selectedArchive, setTimeRange])
+
   if (!serviceId) {
     return <LogsLandingPage />
   }
@@ -155,6 +198,7 @@ export function LogsPage() {
         <ServiceSelector
           selectedServiceId={serviceId}
           onServiceChange={(id) => navigate(`/logs/${id}`)}
+          onArchiveTargetsChange={setArchiveTargets}
         />
         <SearchBar
           query={localQuery}
@@ -166,11 +210,15 @@ export function LogsPage() {
         <TimeRangePicker
           timeRange={params.timeRange}
           onTimeRangeChange={handleTimeRangeChange}
+          bounds={archiveBounds}
+          hidePresets={isArchiveTarget}
         />
         <AutoRefreshPicker
           interval={autoRefresh.interval}
           onIntervalChange={autoRefresh.setInterval}
           isPaused={autoRefresh.isPaused}
+          disabled={isArchiveTarget}
+          disabledReason="Live tail unavailable for restored archives — they are static snapshots of past logs."
         />
       </div>
 

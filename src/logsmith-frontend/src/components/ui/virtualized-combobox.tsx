@@ -21,6 +21,9 @@ import * as React from 'react'
 type Option = {
   value: string;
   label: string;
+  group?: string;
+  description?: string;
+  badge?: string;
 }
 
 const ITEM_HEIGHT = 35
@@ -32,6 +35,24 @@ interface VirtualizedCommandProps {
   selectedOption: string;
   onSelectOption?: (option: string) => void;
 }
+
+const OptionContent = ({ option }: { option: Option }) => (
+  <div className="flex w-full items-center justify-between gap-2">
+    <div className="min-w-0">
+      <div className="truncate">{option.label}</div>
+      {option.description && (
+        <div className="truncate text-[11px] text-muted-foreground">
+          {option.description}
+        </div>
+      )}
+    </div>
+    {option.badge && (
+      <span className="rounded border border-border px-1.5 py-0.5 text-[10px] text-muted-foreground">
+        {option.badge}
+      </span>
+    )}
+  </div>
+)
 
 const VirtualizedCommand = ({
   maxVisible,
@@ -198,13 +219,78 @@ const VirtualizedCommand = ({
                         : 'opacity-0',
                     )}
                   />
-                  <span className="truncate">
-                    {filteredOptions[virtualOption.index].label}
-                  </span>
+                  <OptionContent option={filteredOptions[virtualOption.index]} />
                 </CommandItem>
               ))}
             </div>
           </CommandGroup>
+        </CommandList>
+      )}
+    </Command>
+  )
+}
+
+interface GroupedCommandProps {
+  options: Option[];
+  placeholder: string;
+  selectedOption: string;
+  onSelectOption?: (option: string) => void;
+}
+
+const GroupedCommand = ({
+  options,
+  placeholder,
+  selectedOption,
+  onSelectOption,
+}: GroupedCommandProps) => {
+  const [search, setSearch] = React.useState('')
+
+  const filtered = React.useMemo(() => {
+    if (!search) return options
+    return options.filter((option) =>
+      `${option.label} ${option.description ?? ''}`.toLowerCase().includes(search.toLowerCase()),
+    )
+  }, [options, search])
+
+  const grouped = React.useMemo(() => {
+    const map = new Map<string, Option[]>()
+    for (const option of filtered) {
+      const group = option.group ?? 'Options'
+      const list = map.get(group) ?? []
+      list.push(option)
+      map.set(group, list)
+    }
+    return map
+  }, [filtered])
+
+  return (
+    <Command shouldFilter={false}>
+      <CommandInput onValueChange={setSearch} placeholder={placeholder} />
+      {filtered.length === 0 ? (
+        <CommandList className="max-h-none">
+          <CommandEmpty>No item found.</CommandEmpty>
+        </CommandList>
+      ) : (
+        <CommandList className="max-h-[260px]">
+          {Array.from(grouped.entries()).map(([group, items]) => (
+            <CommandGroup key={group} heading={group}>
+              {items.map((option) => (
+                <CommandItem
+                  key={option.value}
+                  value={option.value}
+                  onSelect={onSelectOption}
+                >
+                  <Check
+                    className={cn(
+                      'mr-2 h-4 w-4',
+                      selectedOption === option.value ? 'opacity-100' : 'opacity-0',
+                    )}
+                  />
+                  <OptionContent option={option} />
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          ))}
         </CommandList>
       )}
     </Command>
@@ -267,6 +353,7 @@ export function VirtualizedCombobox({
   }
 
   const selectedLabel = options.find((opt) => opt.value === selectedOption)?.label
+  const hasGroupedOptions = options.some((option) => option.group)
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -290,13 +377,22 @@ export function VirtualizedCombobox({
       </PopoverTrigger>
       <PopoverContent className="p-0 w-(--radix-popover-trigger-width)" align="start">
         <div className="flex flex-col">
-          <VirtualizedCommand
-            maxVisible={maxVisible}
-            options={options}
-            placeholder={searchPlaceholder}
-            selectedOption={selectedOption}
-            onSelectOption={handleSelectOption}
-          />
+          {hasGroupedOptions ? (
+            <GroupedCommand
+              options={options}
+              placeholder={searchPlaceholder}
+              selectedOption={selectedOption}
+              onSelectOption={handleSelectOption}
+            />
+          ) : (
+            <VirtualizedCommand
+              maxVisible={maxVisible}
+              options={options}
+              placeholder={searchPlaceholder}
+              selectedOption={selectedOption}
+              onSelectOption={handleSelectOption}
+            />
+          )}
           {footer && (
             <div className="border-t p-1">
               {footer}
