@@ -3,7 +3,7 @@ FROM confluentinc/cp-kafka-connect:7.8.0
 # Confluent S3 sink (existing)
 RUN confluent-hub install --no-prompt confluentinc/kafka-connect-s3:latest
 
-# Aiven OpenSearch sink (NOT on Confluent Hub — manual install from GitHub)
+# Aiven OpenSearch sink (NOT on Confluent Hub - manual install from GitHub)
 RUN mkdir -p /tmp/opensearch-connector && \
     curl -fSL "https://github.com/Aiven-Open/opensearch-connector-for-apache-kafka/releases/download/v3.1.1/opensearch-connector-for-apache-kafka-3.1.1.tar" \
     -o /tmp/opensearch-connector.tar && \
