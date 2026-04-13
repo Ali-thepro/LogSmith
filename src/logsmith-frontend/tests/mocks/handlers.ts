@@ -237,6 +237,24 @@ export const mockIngestionKeys: IngestionKey[] = [
   },
 ]
 
+const mockRetrievalJobs = [
+  {
+    jobId: '7d95fe97-3f09-47ef-9cb4-fb5c9f23f58d',
+    serviceId: 'svc-1',
+    serviceName: 'nginx-proxy',
+    status: 'COMPLETED',
+    progress: { recordsScanned: 1000, recordsMatched: 900, recordsIndexed: 900 },
+    restoreIndex: 'logs-restore-v1-tenant-1--svc-1-7d95fe97',
+    from: '2026-03-10T00:00:00Z',
+    to: '2026-03-10T06:00:00Z',
+    ttlHours: 24,
+    createdAt: '2026-03-10T07:00:00Z',
+    expiresAt: '2026-03-11T07:00:00Z',
+    truncated: false,
+    errorMessage: null,
+  },
+]
+
 export const mockTemplates: ParserTemplate[] = [
   {
     id: 'nginx-access',
@@ -499,6 +517,49 @@ export const handlers = [
   // Services
   http.get('/api/services', () => {
     return HttpResponse.json(mockServices)
+  }),
+
+  http.get('/api/selective-retrieval/jobs', () => {
+    return HttpResponse.json({
+      items: mockRetrievalJobs,
+      page: 0,
+      size: 20,
+      total: mockRetrievalJobs.length,
+    })
+  }),
+
+  http.get('/api/selective-retrieval/jobs/:jobId', ({ params }) => {
+    const match = mockRetrievalJobs.find((j) => j.jobId === params.jobId)
+    if (match) return HttpResponse.json(match)
+    return new HttpResponse(null, { status: 404 })
+  }),
+
+  http.post('/api/selective-retrieval/jobs', async ({ request }) => {
+    const body = (await request.json()) as {
+      serviceId: string
+      from: string
+      to: string
+      ttlHours: number
+      maxRecords?: number
+    }
+    const service = mockServices.find((s) => s.id === body.serviceId)
+    const created = {
+      jobId: `job-${Date.now()}`,
+      serviceId: body.serviceId,
+      serviceName: service?.name ?? body.serviceId,
+      status: 'QUEUED',
+      progress: { recordsScanned: 0, recordsMatched: 0, recordsIndexed: 0 },
+      restoreIndex: '',
+      from: body.from,
+      to: body.to,
+      ttlHours: body.ttlHours,
+      createdAt: new Date().toISOString(),
+      expiresAt: new Date(Date.now() + body.ttlHours * 60 * 60 * 1000).toISOString(),
+      truncated: false,
+      errorMessage: null,
+    }
+    mockRetrievalJobs.unshift(created)
+    return HttpResponse.json(created, { status: 201 })
   }),
 
   http.get('/api/services/:id', ({ params }) => {

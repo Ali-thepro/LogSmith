@@ -8,6 +8,7 @@ export const routePermissionMap: Record<string, string> = {
   '/alerts/:id': 'alert:read',
   '/alerts/:id/edit': 'alert:update',
   '/logs': 'log:read',
+  '/selective-retrieval': 'log:read',
   '/settings/general': 'tenant:read',
   '/settings/team': 'user:read',
   '/settings/roles': 'role:read',
