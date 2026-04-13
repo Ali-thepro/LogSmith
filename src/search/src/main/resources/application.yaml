@@ -18,7 +18,7 @@ spring:
       auto-offset-reset: latest
       enable-auto-commit: false
       key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
       properties:
         spring.json.trusted.packages: "com.logsmith.*,java.util,java.lang"
         spring.json.value.default.type: "java.util.HashMap"
@@ -44,7 +44,7 @@ logsmith:
       max-per-user-service: 3
       target-rate-per-sec: 200
       buffer-size: 1000
-      heartbeat-interval-sec: 30
+      heartbeat-interval-sec: 10
       idle-timeout-min: 15
       token-expiry-grace-sec: 30
 
