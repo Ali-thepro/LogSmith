@@ -28,7 +28,7 @@ public class OpenSearchAlertSearchService implements AlertSearchService {
 
     /**
      * Lucene {@code query_string} range syntax (e.g. {@code status:[400 TO 499]}) does not reliably
-     * match numeric {@code long} fields in OpenSearch - use a native range query instead.
+     * match numeric {@code long} fields in OpenSearch — use a native range query instead.
      */
     private static final Pattern NUMERIC_FIELD_RANGE = Pattern.compile(
             "^\\s*([a-zA-Z_][\\w.-]*)\\s*:\\s*\\[(\\d+)\\s+TO\\s+(\\d+)\\]\\s*$",
@@ -43,7 +43,7 @@ public class OpenSearchAlertSearchService implements AlertSearchService {
     @Override
     public long countEventsForWindow(UUID tenantId, UUID serviceId, String query, Duration window) {
         if (tenantId == null) {
-            log.warn("tenantId is null - returning 0");
+            log.warn("tenantId is null — returning 0");
             return 0L;
         }
 
@@ -92,7 +92,7 @@ public class OpenSearchAlertSearchService implements AlertSearchService {
             return total;
         } catch (Exception e) {
             if (e.getMessage() != null && e.getMessage().contains("index_not_found_exception")) {
-                log.debug("Index {} does not exist yet - returning count 0", index);
+                log.debug("Index {} does not exist yet — returning count 0", index);
             } else {
                 log.warn("OpenSearch query failed for index {}: {}", index, e.getMessage());
             }
@@ -137,8 +137,8 @@ public class OpenSearchAlertSearchService implements AlertSearchService {
 
     static String indexName(UUID tenantId, UUID serviceId) {
         if (serviceId != null) {
-            return "logs-" + tenantId + "-" + serviceId;
+            return "logs-" + tenantId + "--" + serviceId;
         }
-        return "logs-" + tenantId + "-*";
+        return "logs-" + tenantId + "--*";
     }
 }
