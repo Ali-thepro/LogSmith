@@ -8,6 +8,7 @@ import java.util.UUID;
 public record RetrievalJobResponse(
         UUID jobId,
         UUID serviceId,
+        String serviceName,
         RetrievalJobStatus status,
         Progress progress,
         String restoreIndex,
