@@ -5,6 +5,7 @@ import { registerTokenGetter, registerTenantGetter, registerPostgresTenantGetter
 import {
   registerLiveTailTokenGetter,
   registerLiveTailTenantGetter,
+  registerLiveTailPostgresTenantGetter,
 } from './services/live-tail.service'
 
 /**
@@ -28,6 +29,7 @@ export function AuthBridge() {
 
   useEffect(() => {
     registerPostgresTenantGetter(() => currentTenant?.id ?? null)
+    registerLiveTailPostgresTenantGetter(() => currentTenant?.id ?? null)
   }, [currentTenant])
 
   return null
