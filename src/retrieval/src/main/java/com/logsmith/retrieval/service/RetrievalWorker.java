@@ -10,7 +10,7 @@ import org.opensearch.client.opensearch.OpenSearchClient;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import tools.jackson.core.type.TypeReference;
-import tools.jackson.databind.ObjectMapper;
+import tools.jackson.databind.json.JsonMapper;
 
 import java.time.Instant;
 import java.util.ArrayList;
@@ -32,7 +32,7 @@ public class RetrievalWorker {
     private final OpenSearchBulkIndexer bulkIndexer;
     private final RestoreDocumentIdFactory idFactory;
     private final SourceCursorCodec sourceCursorCodec;
-    private final ObjectMapper objectMapper;
+    private final JsonMapper jsonMapper;
     private final RetrievalProperties properties;
 
     public void processNextJob() {
@@ -124,7 +124,7 @@ public class RetrievalWorker {
         SelectiveRetrievalJob job = jobRepository.findById(jobId).orElseThrow();
         job.setRecordsScanned(job.getRecordsScanned() + 1);
 
-        Map<String, Object> doc = objectMapper.readValue(line, MAP_TYPE);
+        Map<String, Object> doc = jsonMapper.readValue(line, MAP_TYPE);
         String tenantId = String.valueOf(doc.get("tenant_id"));
         String serviceId = String.valueOf(doc.get("service_id"));
         String timestamp = String.valueOf(doc.get("@timestamp"));
