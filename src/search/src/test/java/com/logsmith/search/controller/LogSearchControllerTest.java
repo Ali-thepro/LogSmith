@@ -24,7 +24,6 @@ import java.time.Instant;
 import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -68,7 +67,7 @@ class LogSearchControllerTest {
         @Test
         @DisplayName("should return 200 with search results")
         void shouldReturnSearchResults() throws Exception {
-            UUID serviceId = UUID.randomUUID();
+            String serviceId = "service-123";
             LogSearchResponse response = new LogSearchResponse(
                     List.of(new LogEntry("doc-1", Instant.now(), "INFO", "test", null, Map.of())),
                     1, false, Collections.emptyList(), 5
@@ -105,14 +104,14 @@ class LogSearchControllerTest {
         @Test
         @DisplayName("should return 200 with log entry")
         void shouldReturnLogEntry() throws Exception {
-            UUID serviceId = UUID.randomUUID();
+            String serviceId = "service-123";
             LogEntry entry = new LogEntry("doc-1", Instant.parse("2026-03-01T10:00:00Z"),
                     "ERROR", "test message", null, Map.of());
 
-            when(logSearchService.getById("doc-1", serviceId.toString())).thenReturn(entry);
+            when(logSearchService.getById("doc-1", serviceId)).thenReturn(entry);
 
             mockMvc.perform(get("/search/logs/doc-1")
-                            .param("serviceId", serviceId.toString()))
+                            .param("serviceId", serviceId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$.id").value("doc-1"))
                     .andExpect(jsonPath("$.level").value("ERROR"));
@@ -121,11 +120,11 @@ class LogSearchControllerTest {
         @Test
         @DisplayName("should return 404 when log not found")
         void shouldReturn404WhenNotFound() throws Exception {
-            UUID serviceId = UUID.randomUUID();
-            when(logSearchService.getById("missing", serviceId.toString())).thenReturn(null);
+            String serviceId = "service-123";
+            when(logSearchService.getById("missing", serviceId)).thenReturn(null);
 
             mockMvc.perform(get("/search/logs/missing")
-                            .param("serviceId", serviceId.toString()))
+                            .param("serviceId", serviceId))
                     .andExpect(status().isNotFound());
         }
     }

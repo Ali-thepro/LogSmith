@@ -118,7 +118,7 @@ export function LogsPage() {
   const histogram = useHistogram(aggregationRequest, interval)
   const levelDist = useLevelDistribution(aggregationRequest)
 
-  // --- Zoom state: toolbox area-select re-fetches with finer interval (Grafana-style) ---
+  // --- Zoom state: toolbox area-select re-fetches with finer interval ---
   const [originalRange, setOriginalRange] = useState<TimeRange | null>(null)
   const brushActive = originalRange !== null
 
@@ -195,7 +195,7 @@ export function LogsPage() {
     })
   }, [isArchiveTarget, selectedArchive, setTimeRange])
 
-  // --- Live-tail state (session-local, NOT persisted in URL per D11) ---
+  // --- Live-tail state (session-local, NOT persisted in URL) ---
   const [liveMode, setLiveMode] = useState(false)
   const [liveExpanded, setLiveExpanded] = useState(false)
   const [scrollToTopSignal, setScrollToTopSignal] = useState(0)

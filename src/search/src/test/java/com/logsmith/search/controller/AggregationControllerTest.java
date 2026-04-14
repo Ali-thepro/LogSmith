@@ -20,10 +20,8 @@ import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.time.Instant;
-import java.util.Collections;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -55,7 +53,7 @@ class AggregationControllerTest {
     @MockitoBean(name = "auth")
     private PermissionChecker permissionChecker;
 
-    private static final UUID SERVICE_ID = UUID.randomUUID();
+    private static final String SERVICE_ID = "service-123";
 
     @BeforeEach
     void setUp() {
