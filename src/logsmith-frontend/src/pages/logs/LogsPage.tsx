@@ -256,28 +256,20 @@ export function LogsPage() {
           fields={fields}
           aggregationRequest={aggregationRequest}
         />
-        <TimeRangePicker
-          timeRange={params.timeRange}
-          onTimeRangeChange={handleTimeRangeChange}
-          bounds={archiveBounds}
-          hidePresets={isArchiveTarget}
-        />
-        <AutoRefreshPicker
-          interval={autoRefresh.interval}
-          onIntervalChange={autoRefresh.setInterval}
-          isPaused={autoRefresh.isPaused}
-          disabled={isArchiveTarget}
-          disabledReason="Live tail unavailable for restored archives — they are static snapshots of past logs."
         {!liveMode && (
           <>
             <TimeRangePicker
               timeRange={params.timeRange}
               onTimeRangeChange={handleTimeRangeChange}
+              bounds={archiveBounds}
+              hidePresets={isArchiveTarget}
             />
             <AutoRefreshPicker
               interval={autoRefresh.interval}
               onIntervalChange={autoRefresh.setInterval}
               isPaused={autoRefresh.isPaused}
+              disabled={isArchiveTarget}
+              disabledReason="Live tail unavailable for restored archives — they are static snapshots of past logs."
             />
           </>
         )}
