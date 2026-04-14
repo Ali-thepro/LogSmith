@@ -18,3 +18,7 @@ spring:
 
 opensearch:
   enabled: false
+
+retrieval:
+  retention-cleanup:
+    enabled: true

@@ -32,7 +32,6 @@ retrieval:
     max-concurrent-running-per-tenant: 3
     max-concurrent-running-global: 20
   s3:
-    # Host: use http://minio:9000 inside Docker; on the dev machine MinIO is typically mapped (e.g. localhost:9002).
     endpoint: ${RETRIEVAL_S3_ENDPOINT:http://localhost:9002}
     region: ${RETRIEVAL_S3_REGION:us-east-1}
     bucket: ${RETRIEVAL_S3_BUCKET:logsmith-archives}
@@ -49,6 +48,14 @@ retrieval:
     retry-interval-minutes: ${RETRIEVAL_CLEANUP_RETRY_INTERVAL_MINUTES:5}
     max-delete-retries: ${RETRIEVAL_CLEANUP_MAX_DELETE_RETRIES:10}
     failed-grace-hours: ${RETRIEVAL_CLEANUP_FAILED_GRACE_HOURS:1}
+  retention-cleanup:
+    enabled: ${RETRIEVAL_RETENTION_CLEANUP_ENABLED:true} 
+    interval-ms: ${RETRIEVAL_RETENTION_CLEANUP_INTERVAL_MS:60000} # cleanup interval in milliseconds
+    global-concurrency: ${RETRIEVAL_RETENTION_CLEANUP_GLOBAL_CONCURRENCY:10} # number of tenants to cleanup concurrently globally
+    max-retries: ${RETRIEVAL_RETENTION_CLEANUP_MAX_RETRIES:3} # max number of retries for a tenant cleanup operation
+    backoff-base-ms: ${RETRIEVAL_RETENTION_CLEANUP_BACKOFF_BASE_MS:500} # base backoff duration in milliseconds
+    backoff-max-ms: ${RETRIEVAL_RETENTION_CLEANUP_BACKOFF_MAX_MS:15000} # max backoff duration in milliseconds
+    delete-batch-size: ${RETRIEVAL_RETENTION_CLEANUP_DELETE_BATCH_SIZE:1000} # number of objects to delete in a single batch
 
 management:
   endpoints:
