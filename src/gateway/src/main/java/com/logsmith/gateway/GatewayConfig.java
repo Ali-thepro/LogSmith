@@ -42,6 +42,12 @@ public class GatewayConfig {
                         .path("/api/internal/**")
                         .filters(f -> f.stripPrefix(1))
                         .uri(coreServiceUrl))
+                .route("live-tail", r -> r
+                        .path("/api/search/live-tail/**")
+                        .filters(f -> f.stripPrefix(1))
+                        .metadata("response-timeout", -1)
+                        .metadata("connect-timeout", 5000)
+                        .uri(searchServiceUrl))
                 .route("search", r -> r
                         .path("/api/search/**")
                         .filters(f -> f.stripPrefix(1))
