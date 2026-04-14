@@ -26,7 +26,6 @@ import { useLiveTail } from '@/hooks/logs/useLiveTail'
 import { AutoRefreshPicker } from '@/components/logs/time-range/AutoRefreshPicker'
 import { retrievalService } from '@/lib/api/services/retrieval.service'
 import { isRestoredIndexServiceId, parseRestoreServiceId } from '@/lib/logs/service-target'
-import { isRestoredIndex } from '@/lib/utils/isRestoredIndex'
 import { activeFiltersToLiveTailFilters } from '@/types/live-tail.types'
 import type { ToolbarPreferences, LogEntry, TimeRange } from '@/types'
 import type { RetrievalJob } from '@/types'
@@ -199,7 +198,7 @@ export function LogsPage() {
   const [liveMode, setLiveMode] = useState(false)
   const [liveExpanded, setLiveExpanded] = useState(false)
   const [scrollToTopSignal, setScrollToTopSignal] = useState(0)
-  const restored = isRestoredIndex(serviceId)
+  const restored = isRestoredIndexServiceId(serviceId)
 
   // Reset live mode when switching services or when user lands on restored archive.
   useEffect(() => {
