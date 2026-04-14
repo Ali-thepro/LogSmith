@@ -25,7 +25,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -43,11 +42,14 @@ class AggregationServiceTest {
     @Mock
     private QueryBuilderService queryBuilderService;
 
+    @Mock
+    private SearchTargetResolver searchTargetResolver;
+
     @InjectMocks
     private AggregationService aggregationService;
 
     private static final String TENANT_ID = "tenant-123";
-    private static final UUID SERVICE_ID = UUID.randomUUID();
+    private static final String SERVICE_ID = "service-123";
     private static final Instant FROM = Instant.parse("2026-03-01T00:00:00Z");
     private static final Instant TO = Instant.parse("2026-03-01T23:59:59Z");
     private static final SearchProperties SEARCH_PROPERTIES = new SearchProperties(100, 500, 15, 30);
@@ -66,8 +68,14 @@ class AggregationServiceTest {
         // Mock HTTP request context with PostgreSQL tenant ID header
         RequestContextTestUtils.setPostgresTenantIdHeader(TENANT_ID);
 
-        when(queryBuilderService.buildIndexName(anyString(), anyString()))
-                .thenReturn("logs-" + TENANT_ID + "-" + SERVICE_ID);
+        lenient().when(queryBuilderService.buildIndexName(anyString(), anyString()))
+                .thenReturn("logs-" + TENANT_ID + "--" + SERVICE_ID);
+        lenient().when(searchTargetResolver.resolve(anyString(), anyString()))
+                .thenReturn(new SearchTargetResolver.ResolvedSearchTarget(
+                        SERVICE_ID,
+                        "logs-" + TENANT_ID + "--" + SERVICE_ID,
+                        false
+                ));
         lenient().when(queryBuilderService.buildAggregationQuery(any(), anyString(), any(), any()))
                 .thenReturn(Query.of(q -> q.matchAll(m -> m)));
     }

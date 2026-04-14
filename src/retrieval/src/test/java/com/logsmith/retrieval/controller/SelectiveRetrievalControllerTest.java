@@ -66,6 +66,7 @@ class SelectiveRetrievalControllerTest {
         RetrievalJobResponse response = new RetrievalJobResponse(
                 jobId,
                 serviceId,
+                "orders-api",
                 RetrievalJobStatus.QUEUED,
                 new RetrievalJobResponse.Progress(0, 0, 0),
                 "logs-restore-v1-tenant--service-12345678",
@@ -92,6 +93,7 @@ class SelectiveRetrievalControllerTest {
                         .content(jsonMapper.writeValueAsString(request)))
                 .andExpect(status().isAccepted())
                 .andExpect(jsonPath("$.jobId").value(jobId.toString()))
+                .andExpect(jsonPath("$.serviceName").value("orders-api"))
                 .andExpect(jsonPath("$.status").value("QUEUED"));
     }
 
@@ -102,6 +104,7 @@ class SelectiveRetrievalControllerTest {
         RetrievalJobResponse response = new RetrievalJobResponse(
                 jobId,
                 serviceId,
+                "orders-api",
                 RetrievalJobStatus.COMPLETED,
                 new RetrievalJobResponse.Progress(100, 20, 20),
                 "logs-restore-v1-tenant--service-12345678",
@@ -117,6 +120,7 @@ class SelectiveRetrievalControllerTest {
 
         mockMvc.perform(get("/selective-retrieval/jobs/{jobId}", jobId))
                 .andExpect(status().isOk())
+                .andExpect(jsonPath("$.serviceName").value("orders-api"))
                 .andExpect(jsonPath("$.status").value("COMPLETED"));
     }
 }

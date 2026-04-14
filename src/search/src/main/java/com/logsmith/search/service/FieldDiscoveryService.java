@@ -20,7 +20,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
-import java.util.UUID;
 
 @Slf4j
 @Service
@@ -28,13 +27,13 @@ import java.util.UUID;
 public class FieldDiscoveryService {
 
     private final OpenSearchClient openSearchClient;
-    private final QueryBuilderService queryBuilderService;
+    private final SearchTargetResolver searchTargetResolver;
 
     @CircuitBreaker(name = "opensearch-search", fallbackMethod = "getFieldsFallback")
     @Retry(name = "opensearch-search")
-    public List<FieldInfo> getFields(UUID serviceId) throws Exception {
+    public List<FieldInfo> getFields(String serviceId) throws Exception {
         String tenantId = getPostgresTenantId();
-        String indexName = queryBuilderService.buildIndexName(tenantId, serviceId.toString());
+        String indexName = searchTargetResolver.resolve(serviceId, tenantId).indexName();
 
         GetMappingResponse response = openSearchClient.indices().getMapping(m -> m
                 .index(indexName)
@@ -89,11 +88,11 @@ public class FieldDiscoveryService {
         throw new ServiceUnavailableException("Postgres tenant ID not found in request");
     }
 
-    private List<FieldInfo> getFieldsFallback(UUID serviceId, CallNotPermittedException e) {
+    private List<FieldInfo> getFieldsFallback(String serviceId, CallNotPermittedException e) {
         throw new ServiceUnavailableException("Field discovery temporarily unavailable");
     }
 
-    private List<FieldInfo> getFieldsFallback(UUID serviceId, Exception e) {
+    private List<FieldInfo> getFieldsFallback(String serviceId, Exception e) {
         log.error("Field discovery failed for service {}", serviceId, e);
         throw new ServiceUnavailableException("Field discovery backend unavailable");
     }

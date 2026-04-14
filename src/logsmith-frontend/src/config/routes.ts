@@ -1,6 +1,7 @@
 import {
   LayoutDashboard,
   ScrollText,
+  Archive,
   Server,
   Bell,
   Settings,
@@ -56,6 +57,14 @@ export const routeRegistry: RouteEntry[] = [
     icon: ScrollText,
     group: 'Navigation',
     keywords: ['entries', 'log'],
+    requiredPermission: 'log:read',
+  },
+  {
+    path: '/selective-retrieval',
+    label: 'Retrieval',
+    icon: Archive,
+    group: 'Navigation',
+    keywords: ['archive', 'retrieval', 'restore'],
     requiredPermission: 'log:read',
   },
   {

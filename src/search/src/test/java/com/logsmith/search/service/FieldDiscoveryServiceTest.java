@@ -24,7 +24,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,11 +40,14 @@ class FieldDiscoveryServiceTest {
     @Mock
     private QueryBuilderService queryBuilderService;
 
+    @Mock
+    private SearchTargetResolver searchTargetResolver;
+
     @InjectMocks
     private FieldDiscoveryService fieldDiscoveryService;
 
     private static final String TENANT_ID = "tenant-123";
-    private static final UUID SERVICE_ID = UUID.randomUUID();
+    private static final String SERVICE_ID = "service-123";
 
     @BeforeEach
     void setUp() {
@@ -57,8 +59,14 @@ class FieldDiscoveryServiceTest {
         // Mock HTTP request context with PostgreSQL tenant ID header
         RequestContextTestUtils.setPostgresTenantIdHeader(TENANT_ID);
 
-        when(queryBuilderService.buildIndexName(anyString(), anyString()))
-                .thenReturn("logs-" + TENANT_ID + "-" + SERVICE_ID);
+        lenient().when(queryBuilderService.buildIndexName(anyString(), anyString()))
+                .thenReturn("logs-" + TENANT_ID + "--" + SERVICE_ID);
+        lenient().when(searchTargetResolver.resolve(anyString(), anyString()))
+                .thenReturn(new SearchTargetResolver.ResolvedSearchTarget(
+                        SERVICE_ID,
+                        "logs-" + TENANT_ID + "--" + SERVICE_ID,
+                        false
+                ));
     }
 
     @AfterEach
@@ -157,7 +165,7 @@ class FieldDiscoveryServiceTest {
 
             fieldDiscoveryService.getFields(SERVICE_ID);
 
-            verify(queryBuilderService).buildIndexName(TENANT_ID, SERVICE_ID.toString());
+            verify(searchTargetResolver).resolve(SERVICE_ID, TENANT_ID);
         }
     }
 

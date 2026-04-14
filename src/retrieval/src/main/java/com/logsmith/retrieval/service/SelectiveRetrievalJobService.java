@@ -7,6 +7,7 @@ import com.logsmith.retrieval.dto.response.RetrievalJobListResponse;
 import com.logsmith.retrieval.dto.response.RetrievalJobResponse;
 import com.logsmith.retrieval.dto.response.RetrievalSearchResponse;
 import com.logsmith.retrieval.entity.RetrievalJobStatus;
+import com.logsmith.retrieval.entity.ServiceLookup;
 import com.logsmith.retrieval.entity.SelectiveRetrievalJob;
 import com.logsmith.retrieval.entity.TenantLookup;
 import com.logsmith.retrieval.exception.RetrievalApiException;
@@ -249,9 +250,14 @@ public class SelectiveRetrievalJobService {
     }
 
     private RetrievalJobResponse toResponse(SelectiveRetrievalJob job) {
+        String serviceName = serviceLookupRepository.findByIdAndTenantId(job.getServiceId(), job.getTenantId())
+                .map(ServiceLookup::getName)
+                .orElse(job.getServiceId().toString());
+
         return new RetrievalJobResponse(
                 job.getId(),
                 job.getServiceId(),
+                serviceName,
                 job.getStatus(),
                 new RetrievalJobResponse.Progress(job.getRecordsScanned(), job.getRecordsMatched(), job.getRecordsIndexed()),
                 job.getRestoreIndex(),

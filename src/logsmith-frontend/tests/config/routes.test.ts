@@ -21,6 +21,13 @@ describe('routeRegistry', () => {
     expect(logs!.group).toBe('Navigation')
   })
 
+  it('has Retrieval route', () => {
+    const retrieval = routeRegistry.find((r) => r.path === '/selective-retrieval')
+    expect(retrieval).toBeDefined()
+    expect(retrieval!.label).toBe('Retrieval')
+    expect(retrieval!.group).toBe('Navigation')
+  })
+
   it('has Settings route with children', () => {
     const settings = routeRegistry.find((r) => r.path === '/settings')
     expect(settings).toBeDefined()
@@ -80,6 +87,7 @@ describe('flattenRoutes', () => {
 
     expect(paths).toContain('/dashboard')
     expect(paths).toContain('/logs')
+    expect(paths).toContain('/selective-retrieval')
     expect(paths).toContain('/settings/general')
     expect(paths).toContain('/settings/team')
     expect(paths).toContain('/settings/profile')

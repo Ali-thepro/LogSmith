@@ -38,6 +38,7 @@ public class LogSearchService {
 
     private final OpenSearchClient openSearchClient;
     private final QueryBuilderService queryBuilderService;
+    private final SearchTargetResolver searchTargetResolver;
     private final SearchProperties searchProperties;
 
     @CircuitBreaker(name = "opensearch-search", fallbackMethod = "searchFallback")
@@ -47,7 +48,11 @@ public class LogSearchService {
     public LogSearchResponse search(LogSearchRequest request) throws Exception {
         String postgresTenantId = getPostgresTenantId();
         LogSearchRequest resolved = applyDefaults(request);
-        String indexName = queryBuilderService.buildIndexName(postgresTenantId, resolved.serviceId().toString());
+        SearchTargetResolver.ResolvedSearchTarget target = searchTargetResolver.resolve(
+                resolved.serviceId(),
+                postgresTenantId
+        );
+        String indexName = target.indexName();
         Query query = queryBuilderService.buildSearchQuery(resolved, postgresTenantId);
 
         int size = resolved.size();
@@ -110,7 +115,8 @@ public class LogSearchService {
     @Retry(name = "opensearch-search")
     public LogEntry getById(String id, String serviceId) throws Exception {
         String postgresTenantId = getPostgresTenantId();
-        String indexName = queryBuilderService.buildIndexName(postgresTenantId, serviceId);
+        SearchTargetResolver.ResolvedSearchTarget target = searchTargetResolver.resolve(serviceId, postgresTenantId);
+        String indexName = target.indexName();
 
         var response = openSearchClient.get(g -> g
                 .index(indexName)

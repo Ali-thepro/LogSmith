@@ -1,0 +1,92 @@
+import { useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { VirtualizedCombobox } from '@/components/ui/virtualized-combobox'
+import { CreateRetrievalJobDialog } from '@/components/logs/retrieval/CreateRetrievalJobDialog'
+import { JobList } from '@/components/retrieval/JobList'
+import { JobDetailsPanel } from '@/components/retrieval/JobDetailsPanel'
+import { serviceService } from '@/lib/api/services/service.service'
+import { toRestoreServiceId } from '@/lib/logs/service-target'
+import { useSelectiveRetrievalJobs } from '@/hooks/retrieval/useSelectiveRetrievalJobs'
+import type { RetrievalJob, Service } from '@/types'
+
+export function SelectiveRetrievalPage() {
+  const navigate = useNavigate()
+  const [services, setServices] = useState<Service[]>([])
+  const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null)
+  const jobsState = useSelectiveRetrievalJobs(selectedServiceId ?? undefined)
+  const {
+    jobs,
+    selectedJobId,
+    loading,
+    polling,
+    error,
+    setSelectedJobId,
+    refresh,
+    onJobCreated,
+  } = jobsState
+
+  useEffect(() => {
+    serviceService.getServices().then((items) => {
+      setServices(items)
+      setSelectedServiceId((current) => current ?? items[0]?.id ?? null)
+    }).catch(() => {})
+  }, [])
+
+  const serviceOptions = useMemo(
+    () => services.map((s) => ({ value: s.id, label: s.name })),
+    [services]
+  )
+
+  useEffect(() => {
+    if (!selectedJobId && jobs[0]) {
+      setSelectedJobId(jobs[0].jobId)
+    }
+  }, [jobs, selectedJobId, setSelectedJobId])
+
+  const selectedJob = useMemo(
+    () => jobs.find((job) => job.jobId === selectedJobId) ?? null,
+    [jobs, selectedJobId]
+  )
+
+  const handleOpenLogs = (job: RetrievalJob) => {
+    const params = new URLSearchParams({
+      from: job.from,
+      to: job.to,
+      preset: 'custom',
+    })
+    navigate(`/logs/${toRestoreServiceId(job.jobId)}?${params.toString()}`)
+  }
+
+  return (
+    <div className="-m-6 flex flex-col" style={{ height: 'calc(100% + 48px)' }}>
+      <div className="flex items-center gap-2 px-3 py-2 border-b border-border shrink-0">
+        <VirtualizedCombobox
+          options={serviceOptions}
+          value={selectedServiceId ?? ''}
+          onChange={setSelectedServiceId}
+          searchPlaceholder="Filter by service..."
+          className="w-[320px]"
+        />
+        <CreateRetrievalJobDialog
+          serviceId={selectedServiceId ?? undefined}
+          onCreated={onJobCreated}
+        />
+      </div>
+
+      <div className="flex-1 min-h-0 grid grid-cols-[360px_1fr]">
+        <JobList
+          jobs={jobs}
+          selectedJobId={selectedJobId}
+          loading={loading}
+          error={error}
+          polling={polling}
+          onSelect={setSelectedJobId}
+          onRefresh={() => {
+            void refresh()
+          }}
+        />
+        <JobDetailsPanel job={selectedJob} onOpenLogs={handleOpenLogs} />
+      </div>
+    </div>
+  )
+}

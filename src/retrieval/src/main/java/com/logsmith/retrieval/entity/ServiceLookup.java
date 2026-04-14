@@ -18,4 +18,7 @@ public class ServiceLookup {
 
     @Column(name = "tenant_id", nullable = false)
     private UUID tenantId;
+
+    @Column(name = "name", nullable = false)
+    private String name;
 }

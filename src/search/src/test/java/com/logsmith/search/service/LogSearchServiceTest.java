@@ -33,7 +33,6 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
-import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -50,11 +49,14 @@ class LogSearchServiceTest {
     @Mock
     private QueryBuilderService queryBuilderService;
 
+    @Mock
+    private SearchTargetResolver searchTargetResolver;
+
     @InjectMocks
     private LogSearchService logSearchService;
 
     private static final String TENANT_ID = "tenant-123";
-    private static final UUID SERVICE_ID = UUID.randomUUID();
+    private static final String SERVICE_ID = "service-123";
     private static final SearchProperties SEARCH_PROPERTIES = new SearchProperties(100, 500, 15, 30);
 
     @BeforeEach
@@ -72,8 +74,14 @@ class LogSearchServiceTest {
         // Mock HTTP request context with PostgreSQL tenant ID header
         RequestContextTestUtils.setPostgresTenantIdHeader(TENANT_ID);
 
-        when(queryBuilderService.buildIndexName(anyString(), anyString()))
-                .thenReturn("logs-" + TENANT_ID + "-" + SERVICE_ID);
+        lenient().when(queryBuilderService.buildIndexName(anyString(), anyString()))
+                .thenReturn("logs-" + TENANT_ID + "--" + SERVICE_ID);
+        lenient().when(searchTargetResolver.resolve(anyString(), anyString()))
+                .thenReturn(new SearchTargetResolver.ResolvedSearchTarget(
+                        SERVICE_ID,
+                        "logs-" + TENANT_ID + "--" + SERVICE_ID,
+                        false
+                ));
         lenient().when(queryBuilderService.buildSearchQuery(any(), anyString()))
                 .thenReturn(Query.of(q -> q.matchAll(m -> m)));
     }
@@ -241,7 +249,7 @@ class LogSearchServiceTest {
 
             logSearchService.search(request);
 
-            verify(queryBuilderService).buildIndexName(TENANT_ID, SERVICE_ID.toString());
+            verify(searchTargetResolver).resolve(SERVICE_ID, TENANT_ID);
         }
     }
 
@@ -257,7 +265,7 @@ class LogSearchServiceTest {
             when(openSearchClient.get(any(java.util.function.Function.class), eq(Map.class)))
                     .thenReturn(response);
 
-            LogEntry result = logSearchService.getById("doc-1", SERVICE_ID.toString());
+            LogEntry result = logSearchService.getById("doc-1", SERVICE_ID);
 
             assertThat(result).isNull();
         }
@@ -276,7 +284,7 @@ class LogSearchServiceTest {
             when(openSearchClient.get(any(java.util.function.Function.class), eq(Map.class)))
                     .thenReturn(response);
 
-            LogEntry result = logSearchService.getById("doc-1", SERVICE_ID.toString());
+            LogEntry result = logSearchService.getById("doc-1", SERVICE_ID);
 
             assertThat(result).isNull();
         }
@@ -297,7 +305,7 @@ class LogSearchServiceTest {
             when(openSearchClient.get(any(java.util.function.Function.class), eq(Map.class)))
                     .thenReturn(response);
 
-            LogEntry result = logSearchService.getById("doc-1", SERVICE_ID.toString());
+            LogEntry result = logSearchService.getById("doc-1", SERVICE_ID);
 
             assertThat(result).isNotNull();
             assertThat(result.id()).isEqualTo("doc-1");

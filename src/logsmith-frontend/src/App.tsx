@@ -12,6 +12,7 @@ import { ServiceDetailPage } from '@/pages/services/ServiceDetailPage'
 import { ParserEditorPage } from '@/pages/services/parser/ParserEditorPage'
 import { ParserHistoryPage } from '@/pages/services/parser/ParserHistoryPage'
 import { LogsPage } from '@/pages/logs/LogsPage'
+import { SelectiveRetrievalPage } from '@/pages/selective-retrieval/SelectiveRetrievalPage'
 import { AlertRulesPage } from '@/pages/alerts/AlertRulesPage'
 import { AlertRuleFormPage } from '@/pages/alerts/AlertRuleFormPage'
 import { AlertRuleDetailPage } from '@/pages/alerts/AlertRuleDetailPage'
@@ -66,6 +67,7 @@ function App() {
                       <Route path="/services/:serviceId/parser/history" element={<ParserHistoryPage />} />
                       <Route path="/logs" element={<LogsPage />} />
                       <Route path="/logs/:serviceId" element={<LogsPage />} />
+                      <Route path="/selective-retrieval" element={<SelectiveRetrievalPage />} />
                       <Route path="/alerts" element={<AlertRulesPage />} />
                       <Route path="/alerts/new" element={<AlertRuleFormPage />} />
                       <Route path="/alerts/:id" element={<AlertRuleDetailPage />} />

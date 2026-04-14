@@ -47,6 +47,8 @@ logsmith:
       heartbeat-interval-sec: 10
       idle-timeout-min: 15
       token-expiry-grace-sec: 30
+  retrieval:
+    base-url: ${RETRIEVAL_SERVICE_URL:http://localhost:8087}
 
 management:
   endpoints:

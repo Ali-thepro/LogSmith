@@ -16,8 +16,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import java.util.UUID;
-
 @RestController
 @RequestMapping("/search")
 @RequiredArgsConstructor
@@ -34,8 +32,8 @@ public class LogSearchController {
 
     @GetMapping("/logs/{id}")
     @PreAuthorize("@auth.hasPermission('log:read')")
-    public ResponseEntity<LogEntry> getLogById(@PathVariable String id, @RequestParam UUID serviceId) throws Exception {
-        LogEntry entry = logSearchService.getById(id, serviceId.toString());
+    public ResponseEntity<LogEntry> getLogById(@PathVariable String id, @RequestParam String serviceId) throws Exception {
+        LogEntry entry = logSearchService.getById(id, serviceId);
         if (entry == null) {
             return ResponseEntity.notFound().build();
         }

@@ -34,6 +34,7 @@ public class AggregationService {
 
     private final OpenSearchClient openSearchClient;
     private final QueryBuilderService queryBuilderService;
+    private final SearchTargetResolver searchTargetResolver;
     private final SearchProperties searchProperties;
 
     @CircuitBreaker(name = "opensearch-aggregations", fallbackMethod = "histogramFallback")
@@ -43,7 +44,7 @@ public class AggregationService {
     public HistogramResponse histogram(AggregationRequest request, String interval) throws Exception {
         String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
-        String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
+        String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
         SearchResponse<Void> response = openSearchClient.search(s -> s
@@ -83,7 +84,7 @@ public class AggregationService {
     public LevelHistogramResponse levelHistogram(AggregationRequest request, String interval) throws Exception {
         String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
-        String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
+        String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
         SearchResponse<Void> response = openSearchClient.search(s -> s
@@ -132,7 +133,7 @@ public class AggregationService {
     public LevelDistributionResponse levelDistribution(AggregationRequest request) throws Exception {
         String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
-        String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
+        String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
         SearchResponse<Void> response = openSearchClient.search(s -> s
@@ -164,7 +165,7 @@ public class AggregationService {
     public TopValuesResponse topValues(AggregationRequest request, String field, int topN) throws Exception {
         String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
-        String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
+        String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
         SearchResponse<Void> response = openSearchClient.search(s -> s
@@ -193,7 +194,7 @@ public class AggregationService {
     public PercentilesResponse percentiles(AggregationRequest request, String field) throws Exception {
         String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
-        String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
+        String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
         SearchResponse<Void> response = openSearchClient.search(s -> s
@@ -230,7 +231,7 @@ public class AggregationService {
     public CardinalityResponse cardinality(AggregationRequest request, String field) throws Exception {
         String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
-        String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
+        String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
         SearchResponse<Void> response = openSearchClient.search(s -> s
@@ -257,7 +258,7 @@ public class AggregationService {
     public StatsResponse stats(AggregationRequest request, String field) throws Exception {
         String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
-        String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
+        String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
         SearchResponse<Void> response = openSearchClient.search(s -> s
@@ -288,7 +289,7 @@ public class AggregationService {
     public MultiTermResponse multiTerm(AggregationRequest request, String groupBy, String subGroupBy) throws Exception {
         String tenantId = getPostgresTenantId();
         Instant[] range = resolveTimeRange(request);
-        String indexName = queryBuilderService.buildIndexName(tenantId, request.serviceId().toString());
+        String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
         SearchResponse<Void> response = openSearchClient.search(s -> s
