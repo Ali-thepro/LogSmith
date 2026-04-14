@@ -18,4 +18,10 @@ public class TenantLookup {
 
     @Column(name = "keycloak_org_id", nullable = false)
     private String keycloakOrgId;
+
+    @Column(name = "cold_retention_days")
+    private Integer coldRetentionDays;
+
+    @Column(name = "is_active")
+    private Boolean isActive;
 }
