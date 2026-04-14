@@ -21,10 +21,10 @@ describe('routeRegistry', () => {
     expect(logs!.group).toBe('Navigation')
   })
 
-  it('has Selective Retrieval route', () => {
+  it('has Retrieval route', () => {
     const retrieval = routeRegistry.find((r) => r.path === '/selective-retrieval')
     expect(retrieval).toBeDefined()
-    expect(retrieval!.label).toBe('Selective Retrieval')
+    expect(retrieval!.label).toBe('Retrieval')
     expect(retrieval!.group).toBe('Navigation')
   })
 
