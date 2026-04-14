@@ -6,6 +6,14 @@ spring:
       resourceserver:
         jwt:
           issuer-uri: http://localhost:8180/realms/logsmith
+  cloud:
+    gateway:
+      server:
+        webflux:
+          httpclient:
+            pool:
+              max-idle-time: 5m
+              max-life-time: 10m
 
 server:
   port: 8080
