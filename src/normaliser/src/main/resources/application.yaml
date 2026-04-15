@@ -17,6 +17,10 @@ spring:
         spring.json.value.default.type: "com.logsmith.parser.model.LogWrapper"
         max.poll.records: 50
         max.poll.interval.ms: 300000
+        # Discover new topics matching the pattern subscription within 30s
+        # (default is 5 minutes). Cuts the delay between service registration
+        # and normalised output arriving in the search index.
+        metadata.max.age.ms: 30000
     producer:
       key-serializer: org.apache.kafka.common.serialization.StringSerializer
       value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
@@ -24,6 +28,7 @@ spring:
         max.block.ms: 5000
         request.timeout.ms: 5000
         delivery.timeout.ms: 10000
+        metadata.max.age.ms: 30000
 
 logsmith:
   core:

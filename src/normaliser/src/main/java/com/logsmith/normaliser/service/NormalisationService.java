@@ -12,7 +12,17 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.LocalDateTime;
+import java.time.ZoneOffset;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeFormatterBuilder;
+import java.time.temporal.ChronoField;
+import java.time.temporal.TemporalAccessor;
 import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
@@ -77,10 +87,162 @@ public class NormalisationService {
                 && parsed.containsKey(profile.getTimestampField())) {
             Object ts = parsed.get(profile.getTimestampField());
             if (ts != null) {
-                return String.valueOf(ts);
+                String raw = String.valueOf(ts);
+                String iso = tryConvertToIso(raw, profile.getTimestampFormat());
+                if (iso != null) {
+                    return iso;
+                }
+                log.warn("Failed to parse timestamp value '{}' using format '{}'; falling back to ingestedAt",
+                        raw, profile.getTimestampFormat());
             }
         }
         return wrapper.getIngestedAt();
+    }
+
+    /**
+     * Converts a raw timestamp string into an ISO 8601 instant, using the provided
+     * {@code timestampFormat} pattern. Returns {@code null} when parsing fails so
+     * callers can fall back to ingest-time.
+     *
+     * <p>Supports any valid {@link DateTimeFormatter} pattern and also the common
+     * case where the value is already an ISO-8601 string (no explicit pattern).
+     * When the parsed value lacks a time zone, UTC is assumed. When the pattern
+     * has no date component (e.g. RFC 3164 syslog), the current year is used.
+     */
+    /**
+     * Common non-ISO formats tried when the profile has no explicit
+     * {@code timestampFormat} (or the configured format fails). Ordered from most
+     * specific to most lenient so shorter patterns don't greedily match richer values.
+     */
+    private static final List<String> FALLBACK_FORMATS = List.of(
+            "dd/MMM/yyyy:HH:mm:ss Z",          // Apache/Nginx access log
+            "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",    // ISO with ms and colon zone
+            "yyyy-MM-dd'T'HH:mm:ss.SSSZ",      // ISO with ms and numeric zone
+            "yyyy-MM-dd'T'HH:mm:ssXXX",        // ISO without ms, colon zone
+            "yyyy-MM-dd'T'HH:mm:ssZ",          // ISO without ms, numeric zone
+            "yyyy-MM-dd HH:mm:ss.SSSZ",        // space-separated with ms + zone
+            "yyyy-MM-dd HH:mm:ssZ",            // space-separated + zone
+            "yyyy-MM-dd HH:mm:ss.SSS",         // space-separated with ms (no zone -> UTC)
+            "yyyy-MM-dd HH:mm:ss",             // space-separated (no zone -> UTC)
+            "MMM  d HH:mm:ss",                 // RFC 3164 syslog (single-digit day, double space)
+            "MMM d HH:mm:ss",                  // RFC 3164 syslog (single space)
+            "MMM dd HH:mm:ss"                  // RFC 3164 syslog (padded day)
+    );
+
+    private String tryConvertToIso(String raw, String timestampFormat) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        String trimmed = raw.trim();
+
+        // 1) Numeric epoch values (seconds or milliseconds) - common for JSON logs.
+        String epoch = tryParseEpoch(trimmed, timestampFormat);
+        if (epoch != null) {
+            return epoch;
+        }
+
+        // 2) Explicit pattern configured on the profile.
+        if (timestampFormat != null && !timestampFormat.isBlank()
+                && !"ISO8601".equalsIgnoreCase(timestampFormat)) {
+            String parsed = tryParseWithPattern(trimmed, timestampFormat);
+            if (parsed != null) {
+                return parsed;
+            }
+        }
+
+        // 3) ISO 8601 (Instant.parse / ISO_DATE_TIME).
+        String iso = tryParseIsoInstant(trimmed);
+        if (iso != null) {
+            return iso;
+        }
+
+        // 4) Auto-detect: walk through a list of well-known log formats. This makes
+        //    the normaliser tolerant of profiles created without an explicit format
+        //    (the "Auto" option in the UI) and of flog/Apache/Nginx/syslog inputs.
+        for (String pattern : FALLBACK_FORMATS) {
+            String parsed = tryParseWithPattern(trimmed, pattern);
+            if (parsed != null) {
+                return parsed;
+            }
+        }
+
+        return null;
+    }
+
+    private String tryParseEpoch(String raw, String timestampFormat) {
+        boolean explicitSeconds = "epoch_seconds".equalsIgnoreCase(timestampFormat);
+        boolean explicitMillis = "epoch_millis".equalsIgnoreCase(timestampFormat);
+        boolean numericOnly = raw.chars().allMatch(c -> Character.isDigit(c) || c == '.');
+
+        if (!explicitSeconds && !explicitMillis && !numericOnly) {
+            return null;
+        }
+
+        try {
+            if (explicitMillis) {
+                return Instant.ofEpochMilli(Long.parseLong(raw)).toString();
+            }
+            if (explicitSeconds) {
+                // Support fractional seconds too.
+                double secs = Double.parseDouble(raw);
+                long millis = (long) (secs * 1000.0);
+                return Instant.ofEpochMilli(millis).toString();
+            }
+            // Heuristic: 13+ digits ≈ milliseconds; 10 digits ≈ seconds.
+            long asLong = Long.parseLong(raw.contains(".") ? raw.substring(0, raw.indexOf('.')) : raw);
+            if (asLong > 10_000_000_000L) {
+                return Instant.ofEpochMilli(asLong).toString();
+            }
+            return Instant.ofEpochSecond(asLong).toString();
+        } catch (NumberFormatException ignored) {
+            return null;
+        }
+    }
+
+    private String tryParseWithPattern(String raw, String pattern) {
+        try {
+            DateTimeFormatter formatter = new DateTimeFormatterBuilder()
+                    .appendPattern(pattern)
+                    .parseDefaulting(ChronoField.YEAR_OF_ERA, LocalDate.now(ZoneOffset.UTC).getYear())
+                    .parseDefaulting(ChronoField.MONTH_OF_YEAR, 1)
+                    .parseDefaulting(ChronoField.DAY_OF_MONTH, 1)
+                    .parseDefaulting(ChronoField.HOUR_OF_DAY, 0)
+                    .parseDefaulting(ChronoField.MINUTE_OF_HOUR, 0)
+                    .parseDefaulting(ChronoField.SECOND_OF_MINUTE, 0)
+                    .toFormatter(Locale.ENGLISH);
+
+            TemporalAccessor parsed = formatter.parse(raw);
+            Instant instant;
+            if (parsed.isSupported(ChronoField.INSTANT_SECONDS)) {
+                instant = Instant.from(parsed);
+            } else {
+                LocalDateTime ldt = LocalDateTime.from(parsed);
+                instant = ldt.toInstant(ZoneOffset.UTC);
+            }
+            return instant.toString();
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String tryParseIsoInstant(String raw) {
+        try {
+            return Instant.parse(raw).toString();
+        } catch (Exception ignored) {
+            try {
+                TemporalAccessor parsed = DateTimeFormatter.ISO_DATE_TIME.parseBest(
+                        raw, Instant::from, LocalDateTime::from);
+                if (parsed instanceof Instant instant) {
+                    return instant.toString();
+                }
+                if (parsed instanceof LocalDateTime ldt) {
+                    return ldt.toInstant(ZoneOffset.UTC).toString();
+                }
+            } catch (Exception ignored2) {
+                // fall through
+            }
+        }
+        return null;
     }
 
     private Map<String, Object> buildDocument(LogWrapper wrapper, ParserProfileDto profile,
