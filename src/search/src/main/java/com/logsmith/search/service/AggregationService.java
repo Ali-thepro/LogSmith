@@ -448,12 +448,13 @@ public class AggregationService {
         } else if (aggregate.isLterms()) {
             return aggregate.lterms().buckets().array().stream()
                     .map(b -> {
-                        // b.key() returns a LongTermsBucketKey wrapper; prefer keyAsString,
-                        // falling back to the unwrapped long value so we never emit the
-                        // Java toString of the wrapper object (hashcode-style output).
+                        // b.key() returns a LongTermsBucketKey tagged union with NO toString
+                        // override — String.valueOf(b.key()) prints "LongTermsBucketKey@hex".
+                        // Prefer the optional keyAsString, then the union's own JSON string,
+                        // then the raw signed/unsigned variant value.
                         String key = b.keyAsString();
                         if (key == null || key.isBlank()) {
-                            key = String.valueOf(b.key());
+                            key = unwrapLongTermsKey(b.key());
                         }
                         return new TermBucket(key, b.docCount(), b.aggregations());
                     })
@@ -463,7 +464,7 @@ public class AggregationService {
                     .map(b -> {
                         String key = b.keyAsString();
                         if (key == null || key.isBlank()) {
-                            key = String.valueOf(b.key());
+                            key = Double.toString(b.key());
                         }
                         return new TermBucket(key, b.docCount(), b.aggregations());
                     })
@@ -472,6 +473,22 @@ public class AggregationService {
         log.warn("Unexpected terms aggregation variant: {} - returning empty bucket list",
                 aggregate._kind() != null ? aggregate._kind() : "null");
         return List.of();
+    }
+
+    static String unwrapLongTermsKey(
+            org.opensearch.client.opensearch._types.aggregations.LongTermsBucketKey key) {
+        if (key == null) {
+            return "";
+        }
+        if (key.isSigned()) {
+            Long signed = key.signed();
+            return signed == null ? "" : Long.toString(signed);
+        }
+        if (key.isUnsigned()) {
+            String unsigned = key.unsigned();
+            return unsigned == null ? "" : unsigned;
+        }
+        return "";
     }
 
     private String getPostgresTenantId() {

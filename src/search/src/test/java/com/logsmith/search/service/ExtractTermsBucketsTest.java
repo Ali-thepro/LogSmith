@@ -8,6 +8,7 @@ import org.opensearch.client.opensearch._types.aggregations.DoubleTermsAggregate
 import org.opensearch.client.opensearch._types.aggregations.DoubleTermsBucket;
 import org.opensearch.client.opensearch._types.aggregations.LongTermsAggregate;
 import org.opensearch.client.opensearch._types.aggregations.LongTermsBucket;
+import org.opensearch.client.opensearch._types.aggregations.LongTermsBucketKey;
 import org.opensearch.client.opensearch._types.aggregations.StringTermsAggregate;
 import org.opensearch.client.opensearch._types.aggregations.StringTermsBucket;
 
@@ -114,6 +115,56 @@ class ExtractTermsBucketsTest {
         assertThat(result).hasSize(1);
         assertThat(result.get(0).key()).isEqualTo("1.5");
         assertThat(result.get(0).docCount()).isEqualTo(10L);
+    }
+
+    @Test
+    @DisplayName("unwraps a real LongTermsBucketKey into its numeric value (no hashcode)")
+    @SuppressWarnings("unchecked")
+    void longTermsWithRealKeyWrapper() {
+        // Build an actual LongTermsBucketKey (signed variant) so we exercise the
+        // TaggedUnion fallback path — not a mocked keyAsString like the other tests.
+        LongTermsBucketKey signedKey = LongTermsBucketKey.of(k -> k.signed(24503L));
+
+        LongTermsBucket bucket = mock(LongTermsBucket.class);
+        when(bucket.key()).thenReturn(signedKey);
+        // keyAsString is @Nullable on LongTermsBucket and is often absent for numeric
+        // terms — simulate that to prove we do NOT fall back to wrapper.toString().
+        when(bucket.keyAsString()).thenReturn(null);
+        when(bucket.docCount()).thenReturn(7L);
+
+        LongTermsAggregate agg = mock(LongTermsAggregate.class);
+        Buckets<LongTermsBucket> buckets = mock(Buckets.class);
+        when(buckets.array()).thenReturn(List.of(bucket));
+        when(agg.buckets()).thenReturn(buckets);
+
+        Aggregate aggregate = mock(Aggregate.class);
+        when(aggregate.isSterms()).thenReturn(false);
+        when(aggregate.isLterms()).thenReturn(true);
+        when(aggregate.lterms()).thenReturn(agg);
+
+        List<AggregationService.TermBucket> result = service.extractTermsBuckets(aggregate);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).key()).isEqualTo("24503");
+        assertThat(result.get(0).docCount()).isEqualTo(7L);
+        assertThat(result.get(0).key())
+                .as("must never surface the LongTermsBucketKey wrapper's default toString")
+                .doesNotContain("@")
+                .doesNotContain("LongTermsBucketKey");
+    }
+
+    @Test
+    @DisplayName("unwrapLongTermsKey handles unsigned variant")
+    void unsignedLongTermsKey() {
+        LongTermsBucketKey unsigned = LongTermsBucketKey.of(k -> k.unsigned("18446744073709551615"));
+        assertThat(AggregationService.unwrapLongTermsKey(unsigned))
+                .isEqualTo("18446744073709551615");
+    }
+
+    @Test
+    @DisplayName("unwrapLongTermsKey returns empty for null")
+    void nullLongTermsKey() {
+        assertThat(AggregationService.unwrapLongTermsKey(null)).isEmpty();
     }
 
     @Test
