@@ -21,14 +21,13 @@ curl -X PUT "$OPENSEARCH_URL/_index_template/logsmith-logs" \
         "@timestamp":             { "type": "date" },
         "tenant_id":              { "type": "keyword" },
         "service_id":             { "type": "keyword" },
-        "level":                  { "type": "keyword" },
         "message":                { "type": "text" },
         "raw":                    { "type": "text", "index": false },
         "ingested_at":            { "type": "date" },
         "parser_profile_version": { "type": "integer" }
       },
       "dynamic_templates": [
-        { "strings": { "match_mapping_type": "string", "mapping": { "type": "keyword" } } },
+        { "strings": { "match_mapping_type": "string", "mapping": { "type": "keyword", "fields": { "text": { "type": "text" } } } } },
         { "longs":   { "match_mapping_type": "long",   "mapping": { "type": "long" } } },
         { "doubles": { "match_mapping_type": "double",  "mapping": { "type": "double" } } }
       ]
@@ -54,14 +53,13 @@ curl -X PUT "$OPENSEARCH_URL/_index_template/logsmith-restore-logs" \
         "@timestamp":             { "type": "date" },
         "tenant_id":              { "type": "keyword" },
         "service_id":             { "type": "keyword" },
-        "level":                  { "type": "keyword" },
         "message":                { "type": "text" },
         "raw":                    { "type": "text", "index": false },
         "ingested_at":            { "type": "date" },
         "parser_profile_version": { "type": "integer" }
       },
       "dynamic_templates": [
-        { "strings": { "match_mapping_type": "string", "mapping": { "type": "keyword" } } },
+        { "strings": { "match_mapping_type": "string", "mapping": { "type": "keyword", "fields": { "text": { "type": "text" } } } } },
         { "longs":   { "match_mapping_type": "long",   "mapping": { "type": "long" } } },
         { "doubles": { "match_mapping_type": "double",  "mapping": { "type": "double" } } }
       ]
