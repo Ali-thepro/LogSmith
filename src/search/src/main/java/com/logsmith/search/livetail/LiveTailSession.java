@@ -288,18 +288,57 @@ public class LiveTailSession {
     private static LogRecord toLogRecord(ConsumerRecord<String, Map<String, Object>> record) {
         Map<String, Object> value = record.value();
         String id = record.partition() + ":" + record.offset();
-        String timestamp = String.valueOf(value.getOrDefault("timestamp", ""));
-        String level = String.valueOf(value.getOrDefault("level", ""));
-        String message = String.valueOf(value.getOrDefault("message", ""));
-        String raw = String.valueOf(value.getOrDefault("raw", ""));
+        String timestamp = firstNonBlank(
+                value.get("@timestamp"),
+                value.get("timestamp"),
+                value.get("ingested_at")
+        );
+        String level = asNullableString(value.get("level"));
+        String message = firstNonBlank(
+                value.get("message"),
+                value.get("msg"),
+                value.get("log")
+        );
+        String raw = firstNonBlank(
+                value.get("raw"),
+                value.get("payload"),
+                value.get("line")
+        );
 
         Map<String, Object> fields = new java.util.HashMap<>(value);
+        fields.remove("@timestamp");
         fields.remove("timestamp");
+        fields.remove("ingested_at");
         fields.remove("level");
         fields.remove("message");
+        fields.remove("msg");
+        fields.remove("log");
         fields.remove("raw");
+        fields.remove("payload");
+        fields.remove("line");
 
         return new LogRecord(id, timestamp, level, message, raw, fields);
+    }
+
+    private static String firstNonBlank(Object... values) {
+        if (values == null) {
+            return null;
+        }
+        for (Object v : values) {
+            String s = asNullableString(v);
+            if (s != null) {
+                return s;
+            }
+        }
+        return null;
+    }
+
+    private static String asNullableString(Object value) {
+        if (value == null) {
+            return null;
+        }
+        String s = String.valueOf(value).trim();
+        return s.isEmpty() ? null : s;
     }
 
     public record LogRecord(
