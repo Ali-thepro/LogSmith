@@ -16,6 +16,8 @@ import org.opensearch.client.json.JsonData;
 import org.opensearch.client.opensearch.OpenSearchClient;
 import org.opensearch.client.opensearch._types.FieldValue;
 import org.opensearch.client.opensearch._types.aggregations.DateHistogramBucket;
+import org.opensearch.client.opensearch._types.aggregations.FieldDateMath;
+import org.opensearch.client.opensearch._types.aggregations.StringTermsBucket;
 import org.opensearch.client.opensearch._types.query_dsl.Query;
 import org.opensearch.client.opensearch.core.SearchResponse;
 import org.springframework.stereotype.Service;
@@ -25,7 +27,9 @@ import org.springframework.web.context.request.ServletRequestAttributes;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Cross-service dashboard aggregations over {@code logs-{tenantId}--*}.
@@ -61,8 +65,13 @@ public class DashboardAggregationService {
                         .gte(JsonData.of(from.toString()))
                         .lte(JsonData.of(now.toString()))))));
 
+        // Outer: global date_histogram with extended_bounds covering the full 24h window so
+        // every bucket timestamp is present even if no service has data at that minute.
+        // Inner: terms on service_id so we can stack services at the *same* x-axis tick.
         SearchResponse<Void> response;
         try {
+            final String fromExpr = from.toString();
+            final String toExpr = now.toString();
             response = openSearchClient.search(s -> s
                     .index(index)
                     .ignoreUnavailable(true)
@@ -70,13 +79,16 @@ public class DashboardAggregationService {
                     .query(query)
                     .size(0)
                     .timeout(searchProperties.queryTimeoutSeconds() + "s")
-                    .aggregations("by_service", a -> a
-                            .terms(t -> t.field("service_id").size(50))
-                            .aggregations("volume", inner -> inner
-                                    .dateHistogram(dh -> dh
-                                            .field("@timestamp")
-                                            .fixedInterval(fi -> fi.time(interval))
-                                            .minDocCount(0)))
+                    .aggregations("volume", a -> a
+                            .dateHistogram(dh -> dh
+                                    .field("@timestamp")
+                                    .fixedInterval(fi -> fi.time(interval))
+                                    .minDocCount(0)
+                                    .extendedBounds(eb -> eb
+                                            .min(FieldDateMath.of(m -> m.expr(fromExpr)))
+                                            .max(FieldDateMath.of(m -> m.expr(toExpr)))))
+                            .aggregations("by_service", inner -> inner
+                                    .terms(t -> t.field("service_id").size(50)))
                     ), Void.class);
         } catch (Exception e) {
             if (isIndexNotFound(e)) {
@@ -85,23 +97,41 @@ public class DashboardAggregationService {
             throw e;
         }
 
-        if (response.aggregations() == null || response.aggregations().get("by_service") == null) {
+        if (response.aggregations() == null || response.aggregations().get("volume") == null) {
             return new DashboardVolumeResponse(List.of());
         }
 
-        var outer = response.aggregations().get("by_service");
-        List<DashboardVolumeResponse.ServiceSeries> series = new ArrayList<>();
-        if (outer.isSterms()) {
-            for (var bucket : outer.sterms().buckets().array()) {
-                List<DateHistogramBucket> histBuckets = bucket.aggregations()
-                        .get("volume").dateHistogram().buckets().array();
-                List<DashboardVolumeResponse.VolumeBucket> points = histBuckets.stream()
-                        .map(b -> new DashboardVolumeResponse.VolumeBucket(
-                                Instant.ofEpochMilli(b.key()),
-                                b.docCount()))
-                        .toList();
-                series.add(new DashboardVolumeResponse.ServiceSeries(bucket.key(), points));
+        List<DateHistogramBucket> dateBuckets = response.aggregations()
+                .get("volume").dateHistogram().buckets().array();
+
+        // Regroup date-first response into service-first series with aligned timestamps:
+        // each service gets one bucket per outer date bucket (count 0 when absent). This
+        // preserves the DashboardVolumeResponse shape the frontend already consumes and
+        // lets echarts stack services correctly because every series shares x-values.
+        Map<String, long[]> countsByService = new LinkedHashMap<>();
+        List<Instant> timestamps = new ArrayList<>(dateBuckets.size());
+        for (int i = 0; i < dateBuckets.size(); i++) {
+            DateHistogramBucket db = dateBuckets.get(i);
+            timestamps.add(Instant.ofEpochMilli(db.key()));
+            var byService = db.aggregations().get("by_service");
+            if (byService == null || !byService.isSterms()) {
+                continue;
             }
+            for (StringTermsBucket sb : byService.sterms().buckets().array()) {
+                long[] slots = countsByService.computeIfAbsent(
+                        sb.key(), k -> new long[dateBuckets.size()]);
+                slots[i] = sb.docCount();
+            }
+        }
+
+        List<DashboardVolumeResponse.ServiceSeries> series = new ArrayList<>(countsByService.size());
+        for (Map.Entry<String, long[]> entry : countsByService.entrySet()) {
+            long[] counts = entry.getValue();
+            List<DashboardVolumeResponse.VolumeBucket> points = new ArrayList<>(counts.length);
+            for (int i = 0; i < counts.length; i++) {
+                points.add(new DashboardVolumeResponse.VolumeBucket(timestamps.get(i), counts[i]));
+            }
+            series.add(new DashboardVolumeResponse.ServiceSeries(entry.getKey(), points));
         }
         return new DashboardVolumeResponse(series);
     }
