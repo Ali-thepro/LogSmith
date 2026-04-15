@@ -188,7 +188,7 @@ public class NormalisationService {
                 long millis = (long) (secs * 1000.0);
                 return Instant.ofEpochMilli(millis).toString();
             }
-            // Heuristic: 13+ digits ≈ milliseconds; 10 digits ≈ seconds.
+            // fallback: 13+ digits ~ milliseconds; 10 digits ~ seconds.
             long asLong = Long.parseLong(raw.contains(".") ? raw.substring(0, raw.indexOf('.')) : raw);
             if (asLong > 10_000_000_000L) {
                 return Instant.ofEpochMilli(asLong).toString();
