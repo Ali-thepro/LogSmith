@@ -304,9 +304,10 @@ public class ParserProfileService {
             Object tsValue = parsed.get(request.getTimestampField());
             if (tsValue != null) {
                 timestamp = String.valueOf(tsValue);
-                // If no format specified, just show the extracted value without validation
                 String fmt = request.getTimestampFormat();
-                timestampValid = (fmt == null || fmt.isBlank()) || TimestampValidator.isValid(timestamp, fmt);
+                timestampValid = (fmt == null || fmt.isBlank())
+                        ? TimestampValidator.isValidAuto(timestamp)
+                        : TimestampValidator.isValid(timestamp, fmt);
             }
         }
 
@@ -343,10 +344,6 @@ public class ParserProfileService {
             if (field == null || field.isBlank()) {
                 throw new ApiException(ErrorCode.VALIDATION_ERROR,
                         "Timestamp field is required when timestamp source is FIELD");
-            }
-            if (format == null || format.isBlank()) {
-                throw new ApiException(ErrorCode.VALIDATION_ERROR,
-                        "Timestamp format is required when timestamp source is FIELD");
             }
         }
     }

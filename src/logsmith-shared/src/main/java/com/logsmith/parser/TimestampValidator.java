@@ -9,6 +9,12 @@ public final class TimestampValidator {
     private static final long EPOCH_SECONDS_MAX = 4_102_444_800L;
     private static final long EPOCH_MILLIS_MIN = 1_000_000_000_000L;
     private static final long EPOCH_MILLIS_MAX = 4_102_444_800_000L;
+        private static final String[] COMMON_CUSTOM_FORMATS = {
+            "yyyy-MM-dd HH:mm:ss",
+            "yyyy-MM-dd'T'HH:mm:ss.SSSZ",
+            "dd/MMM/yyyy:HH:mm:ss Z",
+            "MMM dd HH:mm:ss"
+        };
 
     private TimestampValidator() {
     }
@@ -17,6 +23,9 @@ public final class TimestampValidator {
         if (value == null || format == null) {
             return false;
         }
+        if (format.isBlank() || "AUTO".equalsIgnoreCase(format)) {
+            return isValidAuto(value);
+        }
         try {
             return switch (format) {
                 case "ISO8601" -> validateIso8601(value);
@@ -24,6 +33,25 @@ public final class TimestampValidator {
                 case "epoch_millis" -> validateEpochMillis(value);
                 default -> validateCustomFormat(value, format);
             };
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    public static boolean isValidAuto(String value) {
+        if (value == null) {
+            return false;
+        }
+        try {
+            if (validateIso8601(value) || validateEpochSeconds(value) || validateEpochMillis(value)) {
+                return true;
+            }
+            for (String format : COMMON_CUSTOM_FORMATS) {
+                if (validateCustomFormat(value, format)) {
+                    return true;
+                }
+            }
+            return false;
         } catch (Exception e) {
             return false;
         }
