@@ -9,11 +9,7 @@ interface LogLevelBadgeProps {
 
 export function LogLevelBadge({ level, className }: LogLevelBadgeProps) {
   if (!level) {
-    return (
-      <Badge variant="secondary" className={cn('text-xs font-mono', className)}>
-        UNKNOWN
-      </Badge>
-    )
+    return null
   }
 
   const color = LOG_LEVEL_COLORS[level.toUpperCase()]

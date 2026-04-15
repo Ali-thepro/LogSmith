@@ -113,8 +113,9 @@ export function LogsPage() {
   )
 
   const { fields, loading: fieldsLoading, error: fieldsError } = useFieldDiscovery(serviceId)
+  const hasLevelField = useMemo(() => fields.some((f) => f.name === 'level'), [fields])
   const search = useLogSearch(searchRequest)
-  const histogram = useHistogram(aggregationRequest, interval)
+  const histogram = useHistogram(aggregationRequest, interval, hasLevelField)
   const levelDist = useLevelDistribution(aggregationRequest)
 
   // --- Zoom state: toolbox area-select re-fetches with finer interval ---
@@ -268,7 +269,7 @@ export function LogsPage() {
               onIntervalChange={autoRefresh.setInterval}
               isPaused={autoRefresh.isPaused}
               disabled={isArchiveTarget}
-              disabledReason="Live tail unavailable for restored archives — they are static snapshots of past logs."
+              disabledReason="Live tail unavailable for restored archives - they are static snapshots of past logs."
             />
           </>
         )}

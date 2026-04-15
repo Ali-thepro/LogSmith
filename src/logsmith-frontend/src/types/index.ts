@@ -52,6 +52,7 @@ export type {
 export type {
   LogSearchRequest, LogEntry, LogSearchResponse,
   AggregationRequest, LevelHistogramBucket, LevelHistogramResponse,
+  HistogramBucket, HistogramResponse,
   LevelDistributionResponse, TopValuesResponse, FieldInfo,
   LogLevel, FieldFilter, TimeRangePreset, TimeRange,
   LogSearchParams, ToolbarPreferences, SuggestionType,
