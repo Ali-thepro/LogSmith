@@ -133,7 +133,7 @@ export function RedactionConfig({ rules, onChange, availableFields }: RedactionC
                   <span className="truncate">
                     {rule.type === 'BUILT_IN' ? rule.builtInType : 'Custom'}{' '}
                     <span className="text-xs text-muted-foreground">
-                      → {rule.replacement}
+                      -&gt; {rule.replacement}
                     </span>
                   </span>
                 </button>

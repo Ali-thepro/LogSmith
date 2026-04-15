@@ -69,7 +69,7 @@ class DataSeederTest {
             when(permissionRepository.existsByName(anyString())).thenReturn(false);
             when(permissionRepository.save(any(Permission.class)))
                     .thenAnswer(inv -> inv.getArgument(0));
-            // New permissions added → role sync runs but no tenants exist
+            // New permissions added -> role sync runs but no tenants exist
             when(tenantRoleRepository.existsByName(anyString())).thenReturn(true);
             when(tenantRepository.findAll()).thenReturn(Collections.emptyList());
 

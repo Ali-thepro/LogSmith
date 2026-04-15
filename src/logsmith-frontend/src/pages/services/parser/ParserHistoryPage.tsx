@@ -250,7 +250,7 @@ export function ParserHistoryPage() {
         <DialogContent className="max-w-4xl max-h-[80vh]">
           <DialogHeader>
             <DialogTitle>
-              Compare v{compareVersions?.[0]} → v{compareVersions?.[1]}
+              Compare v{compareVersions?.[0]} -&gt; v{compareVersions?.[1]}
             </DialogTitle>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4 overflow-hidden">
