@@ -1,8 +1,9 @@
 import { useState, useEffect } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Bell, Plus, MoreHorizontal } from 'lucide-react'
+import { Bell, Plus, MoreHorizontal, CheckCircle2, Activity, Zap } from 'lucide-react'
 import { toast } from 'sonner'
 import { alertService } from '@/lib/api/services/alert.service'
+import { useAlertFireSummary } from '@/hooks/alerts/useAlertFireSummary'
 import { usePermission } from '@/hooks/usePermission'
 import { useAuth } from '@/hooks/useAuth'
 import { PermissionGate } from '@/components/auth/PermissionGate'
@@ -11,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Switch } from '@/components/ui/switch'
 import { Skeleton } from '@/components/ui/skeleton'
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import {
   Table,
   TableBody,
@@ -41,6 +43,33 @@ function formatRelativeTime(dateStr?: string): string {
   return `${diffDays}d ago`
 }
 
+interface AlertStatCardProps {
+  title: string
+  value: string | number
+  icon: React.ComponentType<{ className?: string }>
+  loading?: boolean
+}
+
+function AlertStatCard({ title, value, icon: Icon, loading }: AlertStatCardProps) {
+  return (
+    <Card>
+      <CardHeader className="flex flex-row items-center justify-between pb-2">
+        <CardTitle className="text-sm font-medium text-muted-foreground">
+          {title}
+        </CardTitle>
+        <Icon className="h-4 w-4 text-muted-foreground" />
+      </CardHeader>
+      <CardContent>
+        {loading ? (
+          <Skeleton className="h-8 w-16" />
+        ) : (
+          <div className="text-2xl font-bold">{value}</div>
+        )}
+      </CardContent>
+    </Card>
+  )
+}
+
 export function AlertRulesPage() {
   const [rules, setRules] = useState<Page<AlertRule> | null>(null)
   const [loading, setLoading] = useState(true)
@@ -49,6 +78,7 @@ export function AlertRulesPage() {
   const { isAdmin } = usePermission()
   const { tokenData } = useAuth()
   const currentUserId = tokenData?.sub
+  const { data: summary, loading: summaryLoading } = useAlertFireSummary()
 
   useEffect(() => {
 
@@ -102,6 +132,13 @@ export function AlertRulesPage() {
   const canModify = (rule: AlertRule) =>
     rule.createdBy === currentUserId || isAdmin
 
+  const totalRules = rules?.totalElements ?? 0
+  const enabledCount = rules?.content.filter((r) => r.status === 'ENABLED').length ?? 0
+  const totalFires24h = summary?.totalFires24h ?? 0
+  const notificationSuccessPct = summary && summary.totalFires24h > 0
+    ? Math.round((summary.successCount / summary.totalFires24h) * 100)
+    : 100
+
   return (
     <div>
       <PageHeader title="Alert Rules" description="Manage alert rules for your services">
@@ -112,6 +149,33 @@ export function AlertRulesPage() {
           </Button>
         </PermissionGate>
       </PageHeader>
+
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4 mb-6">
+        <AlertStatCard
+          title="Total Rules"
+          value={totalRules}
+          icon={Bell}
+          loading={loading}
+        />
+        <AlertStatCard
+          title="Enabled"
+          value={enabledCount}
+          icon={Activity}
+          loading={loading}
+        />
+        <AlertStatCard
+          title="Fired (24h)"
+          value={totalFires24h}
+          icon={Zap}
+          loading={summaryLoading}
+        />
+        <AlertStatCard
+          title="Notification Success"
+          value={`${notificationSuccessPct}%`}
+          icon={CheckCircle2}
+          loading={summaryLoading}
+        />
+      </div>
 
       {loading ? (
         <div className="space-y-3">
