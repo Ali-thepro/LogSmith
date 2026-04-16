@@ -41,8 +41,10 @@ export function useArchiveTargets(refreshSeed: number = 0): UseArchiveTargetsRes
 
   useEffect(() => {
     const controller = new AbortController()
+    /* eslint-disable react-hooks/set-state-in-effect -- reset request state when refetch is triggered */
     setLoading(true)
     setError(null)
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     Promise.all([
       serviceService.getServices(),

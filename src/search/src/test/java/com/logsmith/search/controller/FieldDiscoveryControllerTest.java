@@ -20,7 +20,6 @@ import org.springframework.test.web.servlet.MockMvc;
 
 import java.util.List;
 
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
@@ -71,7 +70,7 @@ class FieldDiscoveryControllerTest {
             when(fieldDiscoveryService.getFields(serviceId)).thenReturn(fields);
 
             mockMvc.perform(get("/search/fields")
-                            .param("serviceId", serviceId.toString()))
+                            .param("serviceId", serviceId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$").isArray())
                     .andExpect(jsonPath("$.length()").value(3))
@@ -86,7 +85,7 @@ class FieldDiscoveryControllerTest {
             when(fieldDiscoveryService.getFields(serviceId)).thenReturn(List.of());
 
             mockMvc.perform(get("/search/fields")
-                            .param("serviceId", serviceId.toString()))
+                            .param("serviceId", serviceId))
                     .andExpect(status().isOk())
                     .andExpect(jsonPath("$").isArray())
                     .andExpect(jsonPath("$.length()").value(0));

@@ -52,8 +52,10 @@ export function TimeRangePicker({
   const [customTo, setCustomTo] = useState(() => toDatetimeLocal(timeRange.to))
 
   useEffect(() => {
+    /* eslint-disable react-hooks/set-state-in-effect -- keep editable local inputs synced with external range */
     setCustomFrom(toDatetimeLocal(timeRange.from))
     setCustomTo(toDatetimeLocal(timeRange.to))
+    /* eslint-enable react-hooks/set-state-in-effect */
   }, [timeRange.from, timeRange.to])
 
   const clampToBounds = (fromIso: string, toIso: string) => {

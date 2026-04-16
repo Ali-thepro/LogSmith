@@ -58,7 +58,7 @@ class SelectiveRetrievalJobServiceIntegrationTest {
         );
         jdbcTemplate.update(
                 "insert into services (id, tenant_id, name) values (?, ?, ?)",
-                serviceId, tenantId, "orders-api"
+                serviceId, tenantId, "integration-service"
         );
 
         TenantContextHolder.setContext(new TenantContext(

@@ -32,7 +32,7 @@ export function useSelectiveRetrievalJobs(serviceId?: string): UseSelectiveRetri
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
   const [refreshToken, setRefreshToken] = useState(0)
-  const [polling, setPolling] = useState(false)
+  const polling = jobs.some((job) => !isTerminal(job.status))
 
   const fetchJobs = useCallback(async (signal?: AbortSignal) => {
     const result = await retrievalService.listJobs(
@@ -44,8 +44,10 @@ export function useSelectiveRetrievalJobs(serviceId?: string): UseSelectiveRetri
 
   useEffect(() => {
     const controller = new AbortController()
+    /* eslint-disable react-hooks/set-state-in-effect -- reset request state before async fetch */
     setLoading(true)
     setError(null)
+    /* eslint-enable react-hooks/set-state-in-effect */
 
     fetchJobs(controller.signal)
       .then((items) => {
@@ -67,13 +69,9 @@ export function useSelectiveRetrievalJobs(serviceId?: string): UseSelectiveRetri
   }, [fetchJobs, refreshToken])
 
   useEffect(() => {
-    const hasRunningJobs = jobs.some((job) => !isTerminal(job.status))
-    if (!hasRunningJobs) {
-      setPolling(false)
+    if (!polling) {
       return
     }
-
-    setPolling(true)
     let active = true
     const timer = window.setInterval(async () => {
       try {
@@ -88,9 +86,8 @@ export function useSelectiveRetrievalJobs(serviceId?: string): UseSelectiveRetri
     return () => {
       active = false
       window.clearInterval(timer)
-      setPolling(false)
     }
-  }, [fetchJobs, jobs])
+  }, [fetchJobs, polling])
 
   const refresh = useCallback(async () => {
     setRefreshToken((v) => v + 1)

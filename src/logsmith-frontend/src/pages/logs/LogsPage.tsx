@@ -26,7 +26,6 @@ import { useLiveTail } from '@/hooks/logs/useLiveTail'
 import { AutoRefreshPicker } from '@/components/logs/time-range/AutoRefreshPicker'
 import { retrievalService } from '@/lib/api/services/retrieval.service'
 import { isRestoredIndexServiceId, parseRestoreServiceId } from '@/lib/logs/service-target'
-import { isRestoredIndex } from '@/lib/utils/isRestoredIndex'
 import { activeFiltersToLiveTailFilters } from '@/types/live-tail.types'
 import type { ToolbarPreferences, LogEntry, TimeRange } from '@/types'
 import type { RetrievalJob } from '@/types'
@@ -118,7 +117,7 @@ export function LogsPage() {
   const histogram = useHistogram(aggregationRequest, interval)
   const levelDist = useLevelDistribution(aggregationRequest)
 
-  // --- Zoom state: toolbox area-select re-fetches with finer interval (Grafana-style) ---
+  // --- Zoom state: toolbox area-select re-fetches with finer interval ---
   const [originalRange, setOriginalRange] = useState<TimeRange | null>(null)
   const brushActive = originalRange !== null
 
@@ -195,11 +194,11 @@ export function LogsPage() {
     })
   }, [isArchiveTarget, selectedArchive, setTimeRange])
 
-  // --- Live-tail state (session-local, NOT persisted in URL per D11) ---
+  // --- Live-tail state (session-local, NOT persisted in URL) ---
   const [liveMode, setLiveMode] = useState(false)
   const [liveExpanded, setLiveExpanded] = useState(false)
   const [scrollToTopSignal, setScrollToTopSignal] = useState(0)
-  const restored = isRestoredIndex(serviceId)
+  const restored = isRestoredIndexServiceId(serviceId)
 
   // Reset live mode when switching services or when user lands on restored archive.
   useEffect(() => {

@@ -14,6 +14,16 @@ export function SelectiveRetrievalPage() {
   const [services, setServices] = useState<Service[]>([])
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(null)
   const jobsState = useSelectiveRetrievalJobs(selectedServiceId ?? undefined)
+  const {
+    jobs,
+    selectedJobId,
+    loading,
+    polling,
+    error,
+    setSelectedJobId,
+    refresh,
+    onJobCreated,
+  } = jobsState
 
   useEffect(() => {
     serviceService.getServices().then((items) => {
@@ -28,14 +38,14 @@ export function SelectiveRetrievalPage() {
   )
 
   useEffect(() => {
-    if (!jobsState.selectedJobId && jobsState.jobs[0]) {
-      jobsState.setSelectedJobId(jobsState.jobs[0].jobId)
+    if (!selectedJobId && jobs[0]) {
+      setSelectedJobId(jobs[0].jobId)
     }
-  }, [jobsState.jobs, jobsState.selectedJobId, jobsState.setSelectedJobId])
+  }, [jobs, selectedJobId, setSelectedJobId])
 
   const selectedJob = useMemo(
-    () => jobsState.jobs.find((job) => job.jobId === jobsState.selectedJobId) ?? null,
-    [jobsState.jobs, jobsState.selectedJobId]
+    () => jobs.find((job) => job.jobId === selectedJobId) ?? null,
+    [jobs, selectedJobId]
   )
 
   const handleOpenLogs = (job: RetrievalJob) => {
@@ -59,20 +69,20 @@ export function SelectiveRetrievalPage() {
         />
         <CreateRetrievalJobDialog
           serviceId={selectedServiceId ?? undefined}
-          onCreated={jobsState.onJobCreated}
+          onCreated={onJobCreated}
         />
       </div>
 
       <div className="flex-1 min-h-0 grid grid-cols-[360px_1fr]">
         <JobList
-          jobs={jobsState.jobs}
-          selectedJobId={jobsState.selectedJobId}
-          loading={jobsState.loading}
-          error={jobsState.error}
-          polling={jobsState.polling}
-          onSelect={jobsState.setSelectedJobId}
+          jobs={jobs}
+          selectedJobId={selectedJobId}
+          loading={loading}
+          error={error}
+          polling={polling}
+          onSelect={setSelectedJobId}
           onRefresh={() => {
-            void jobsState.refresh()
+            void refresh()
           }}
         />
         <JobDetailsPanel job={selectedJob} onOpenLogs={handleOpenLogs} />
