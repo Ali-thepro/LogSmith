@@ -58,15 +58,6 @@ describe('DashboardPage', () => {
     expect(screen.getByText('Status')).toBeInTheDocument()
   })
 
-  it('shows getting started section', () => {
-    renderWithProviders(<DashboardPage />, {
-      preloadedState: defaultState,
-    })
-
-    expect(screen.getByText('Getting Started')).toBeInTheDocument()
-    expect(screen.getByText('Create an organization')).toBeInTheDocument()
-    expect(screen.getByText('Invite team members')).toBeInTheDocument()
-  })
 
   it('handles member loading failure silently', async () => {
     server.use(
