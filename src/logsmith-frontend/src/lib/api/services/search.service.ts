@@ -1,7 +1,7 @@
 import { apiClient } from '../client'
 import type {
   LogSearchRequest, LogSearchResponse, LogEntry,
-  AggregationRequest, LevelHistogramResponse,
+  AggregationRequest, LevelHistogramResponse, HistogramResponse,
   LevelDistributionResponse, TopValuesResponse, FieldInfo,
 } from '@/types'
 
@@ -23,6 +23,19 @@ export const searchService = {
   ): Promise<LevelHistogramResponse> {
     const response = await apiClient.post<LevelHistogramResponse>(
       '/search/aggregations/level-histogram',
+      request,
+      { params: { interval }, signal }
+    )
+    return response.data
+  },
+
+  async getHistogram(
+    request: AggregationRequest,
+    interval: string,
+    signal?: AbortSignal
+  ): Promise<HistogramResponse> {
+    const response = await apiClient.post<HistogramResponse>(
+      '/search/aggregations/histogram',
       request,
       { params: { interval }, signal }
     )

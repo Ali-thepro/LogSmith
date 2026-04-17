@@ -23,7 +23,7 @@ interface TimestampConfigProps {
 }
 
 const COMMON_FORMATS = [
-  { value: 'ISO8601', label: 'ISO 8601 (auto)' },
+  { value: 'ISO8601', label: 'ISO 8601' },
   { value: 'yyyy-MM-dd HH:mm:ss', label: 'yyyy-MM-dd HH:mm:ss' },
   { value: 'yyyy-MM-dd\'T\'HH:mm:ss.SSSZ', label: 'yyyy-MM-ddTHH:mm:ss.SSSZ' },
   { value: 'dd/MMM/yyyy:HH:mm:ss Z', label: 'dd/MMM/yyyy:HH:mm:ss Z (Apache)' },
@@ -82,7 +82,7 @@ export function TimestampConfig({
       ) : (
         <>
           <p className="text-xs text-muted-foreground">
-            Choose which parsed field contains the log timestamp, then select its format so it can be validated.
+            Choose which parsed field contains the log timestamp. Pick a known format, or select Auto to infer during validation.
           </p>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -133,7 +133,7 @@ export function TimestampConfig({
                   <SelectValue placeholder="Select format" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="__none__">None</SelectItem>
+                  <SelectItem value="__none__">Auto</SelectItem>
                   {COMMON_FORMATS.map((f) => (
                     <SelectItem key={f.value} value={f.value}>
                       {f.label}

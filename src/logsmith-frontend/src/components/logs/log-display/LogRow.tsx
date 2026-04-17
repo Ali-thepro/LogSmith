@@ -41,9 +41,11 @@ export function LogRow({ entry, isExpanded, onToggleExpand, wrapLines, displayMs
       <span className="text-muted-foreground shrink-0 w-[80px]">
         {formatTimestamp(entry.timestamp, displayMs)}
       </span>
-      <span className="shrink-0">
-        <LogLevelBadge level={entry.level} />
-      </span>
+      {entry.level ? (
+        <span className="shrink-0">
+          <LogLevelBadge level={entry.level} />
+        </span>
+      ) : null}
       <span
         className={cn(
           'min-w-0 flex-1 font-mono',

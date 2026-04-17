@@ -8,6 +8,18 @@ import type {
   Page,
 } from '@/types'
 
+export interface AlertFireSummary {
+  totalFires24h: number
+  successCount: number
+  failureCount: number
+}
+
+export interface AlertFireStats {
+  fireCount7d: number
+  lastFiredAt: string | null
+  successRate: number
+}
+
 export const alertService = {
   async getAlertRules(page = 0, size = 20): Promise<Page<AlertRule>> {
     const response = await apiClient.get<Page<AlertRule>>(
@@ -49,6 +61,22 @@ export const alertService = {
     const response = await apiClient.post<{ valid: boolean; error: string | null }>(
       '/alert-rules/validate-query',
       { query }
+    )
+    return response.data
+  },
+
+  async getFireSummary(signal?: AbortSignal): Promise<AlertFireSummary> {
+    const response = await apiClient.get<AlertFireSummary>(
+      '/alert-rules/fires/summary',
+      { signal }
+    )
+    return response.data
+  },
+
+  async getRuleFireStats(id: string, signal?: AbortSignal): Promise<AlertFireStats> {
+    const response = await apiClient.get<AlertFireStats>(
+      `/alert-rules/${id}/fires/stats`,
+      { signal }
     )
     return response.data
   },

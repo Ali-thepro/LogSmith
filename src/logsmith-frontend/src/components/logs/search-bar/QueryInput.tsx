@@ -40,14 +40,16 @@ export function QueryInput({ value, onChange, onSubmit, fields, aggregationReque
           insertText: `${f.name}:`,
         }))
       setSuggestions(filtered)
-      setHighlightedIndex(filtered.length > 0 ? 0 : -1)
+      setHighlightedIndex(-1)
       setShowDropdown(filtered.length > 0)
       setValueContext(null)
     } else if (ctx.type === 'value' && ctx.fieldName) {
+      setHighlightedIndex(-1)
       setValueContext({ fieldName: ctx.fieldName, partial: ctx.partial })
       setShowDropdown(true)
     } else {
       setSuggestions([])
+      setHighlightedIndex(-1)
       setShowDropdown(false)
       setValueContext(null)
     }
@@ -71,7 +73,7 @@ export function QueryInput({ value, onChange, onSubmit, fields, aggregationReque
             insertText: v.value.includes(' ') ? `"${v.value}"` : v.value,
           }))
         setSuggestions(filtered)
-        setHighlightedIndex(filtered.length > 0 ? 0 : -1)
+        setHighlightedIndex(-1)
         setShowDropdown(filtered.length > 0)
       })
       .catch(() => {})
@@ -86,16 +88,28 @@ export function QueryInput({ value, onChange, onSubmit, fields, aggregationReque
     const before = value.slice(0, ctx.replaceStart)
     const after = value.slice(ctx.replaceEnd)
     const newValue = before + suggestion.insertText + (suggestion.type === 'field' ? '' : ' ') + after
+    const newCursor = ctx.replaceStart + suggestion.insertText.length + (suggestion.type === 'field' ? 0 : 1)
+
     onChange(newValue)
-    setShowDropdown(false)
-    setSuggestions([])
+
+    if (suggestion.type === 'field') {
+      setSuggestions([])
+      setHighlightedIndex(-1)
+    } else {
+      setShowDropdown(false)
+      setSuggestions([])
+      setHighlightedIndex(-1)
+    }
 
     requestAnimationFrame(() => {
-      const newCursor = ctx.replaceStart + suggestion.insertText.length + (suggestion.type === 'field' ? 0 : 1)
       inputRef.current?.setSelectionRange(newCursor, newCursor)
       inputRef.current?.focus()
+
+      if (suggestion.type === 'field') {
+        updateSuggestions(newValue, newCursor)
+      }
     })
-  }, [value, onChange])
+  }, [value, onChange, updateSuggestions])
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (!showDropdown || suggestions.length === 0) {
@@ -109,11 +123,11 @@ export function QueryInput({ value, onChange, onSubmit, fields, aggregationReque
     switch (e.key) {
       case 'ArrowDown':
         e.preventDefault()
-        setHighlightedIndex((prev) => (prev + 1) % suggestions.length)
+        setHighlightedIndex((prev) => (prev < 0 ? 0 : (prev + 1) % suggestions.length))
         break
       case 'ArrowUp':
         e.preventDefault()
-        setHighlightedIndex((prev) => (prev - 1 + suggestions.length) % suggestions.length)
+        setHighlightedIndex((prev) => (prev < 0 ? suggestions.length - 1 : (prev - 1 + suggestions.length) % suggestions.length))
         break
       case 'Enter':
         e.preventDefault()

@@ -418,7 +418,7 @@ export function ParserEditorPage() {
           redactionRules: redactionRulesJson || undefined,
           sampleLogs: sampleLogsPayload,
           timestampField: timestampSource === 'FIELD' ? timestampField || undefined : undefined,
-          timestampFormat: timestampSource === 'FIELD' ? timestampFormat || undefined : undefined,
+          timestampFormat: timestampSource === 'FIELD' ? timestampFormat : undefined,
           timestampSource,
         })
         toast.success('Parser profile updated')
@@ -432,7 +432,7 @@ export function ParserEditorPage() {
           redactionRules: redactionRulesJson || undefined,
           sampleLogs: sampleLogsPayload,
           timestampField: timestampSource === 'FIELD' ? timestampField || undefined : undefined,
-          timestampFormat: timestampSource === 'FIELD' ? timestampFormat || undefined : undefined,
+          timestampFormat: timestampSource === 'FIELD' ? timestampFormat : undefined,
           timestampSource,
         })
         toast.success('Parser profile created')
@@ -449,7 +449,7 @@ export function ParserEditorPage() {
     && profileName.trim().length > 0
     && format !== null
     && parsingRulesJson.length > 0
-    && (timestampSource !== 'FIELD' || (timestampField.trim().length > 0 && timestampFormat.trim().length > 0))
+    && (timestampSource !== 'FIELD' || timestampField.trim().length > 0)
 
   if (loading) {
     return (

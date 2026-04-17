@@ -135,6 +135,24 @@ class TimestampValidatorTest {
         void shouldRejectMismatch() {
             assertThat(TimestampValidator.isValid("not-a-date", "dd/MMM/yyyy:HH:mm:ss Z")).isFalse();
         }
+
+        @Test
+        @DisplayName("should auto-detect Apache format when format is blank")
+        void shouldAutoDetectApacheWhenBlank() {
+            assertThat(TimestampValidator.isValid("12/Apr/2026:19:27:32 +0000", "")).isTrue();
+        }
+
+        @Test
+        @DisplayName("should auto-detect epoch seconds when format is blank")
+        void shouldAutoDetectEpochSecondsWhenBlank() {
+            assertThat(TimestampValidator.isValid("1709537227", "")).isTrue();
+        }
+
+        @Test
+        @DisplayName("should reject unknown format when auto-detecting")
+        void shouldRejectUnknownWhenBlank() {
+            assertThat(TimestampValidator.isValid("definitely-not-a-date", "")).isFalse();
+        }
     }
 
     @Nested

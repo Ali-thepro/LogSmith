@@ -255,6 +255,53 @@ const mockRetrievalJobs = [
   },
 ]
 
+const mockDashboardVolume = {
+  services: [
+    {
+      serviceId: 'svc-1',
+      buckets: [
+        { timestamp: '2026-04-17T10:00:00Z', count: 12 },
+        { timestamp: '2026-04-17T11:00:00Z', count: 9 },
+      ],
+    },
+    {
+      serviceId: 'svc-2',
+      buckets: [
+        { timestamp: '2026-04-17T10:00:00Z', count: 4 },
+        { timestamp: '2026-04-17T11:00:00Z', count: 7 },
+      ],
+    },
+  ],
+}
+
+const mockDashboardServicesSummary = {
+  services: [
+    {
+      serviceId: 'svc-1',
+      totalLogs24h: 1240,
+      lastLogTimestamp: '2026-04-17T11:05:00Z',
+    },
+    {
+      serviceId: 'svc-2',
+      totalLogs24h: 983,
+      lastLogTimestamp: '2026-04-17T10:58:00Z',
+    },
+  ],
+}
+
+const mockRecentAlertFires = [
+  {
+    id: 'fire-1',
+    alertRuleId: 'rule-1',
+    alertRuleName: 'High error rate',
+    serviceId: 'svc-1',
+    serviceName: 'nginx-proxy',
+    firedAt: '2026-04-17T10:45:00Z',
+    evaluatedCount: 120,
+    notificationStatus: 'SUCCESS',
+  },
+]
+
 export const mockTemplates: ParserTemplate[] = [
   {
     id: 'nginx-access',
@@ -517,6 +564,20 @@ export const handlers = [
   // Services
   http.get('/api/services', () => {
     return HttpResponse.json(mockServices)
+  }),
+
+  // Dashboard aggregations
+  http.get('/api/search/aggregations/dashboard/volume', () => {
+    return HttpResponse.json(mockDashboardVolume)
+  }),
+
+  http.get('/api/search/aggregations/dashboard/services-summary', () => {
+    return HttpResponse.json(mockDashboardServicesSummary)
+  }),
+
+  // Recent alert fires
+  http.get('/api/alert-rules/fires/recent', () => {
+    return HttpResponse.json(mockRecentAlertFires)
   }),
 
   http.get('/api/selective-retrieval/jobs', () => {

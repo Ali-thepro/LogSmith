@@ -22,6 +22,8 @@ import {
   DialogTrigger,
 } from '@/components/ui/dialog'
 import { AlertHistoryTable } from './components/AlertHistoryTable'
+import { AlertFireTimeline } from '@/components/alerts/AlertFireTimeline'
+import { useAlertFireStats } from '@/hooks/alerts/useAlertFireStats'
 import type { AlertRule } from '@/types'
 
 function formatDuration(seconds: number): string {
@@ -58,6 +60,7 @@ export function AlertRuleDetailPage() {
   const { isAdmin } = usePermission()
   const { tokenData } = useAuth()
   const currentUserId = tokenData?.sub
+  const { data: fireStats, loading: statsLoading } = useAlertFireStats(id)
 
   const loadRule = useCallback(async () => {
     if (!id) {
@@ -280,6 +283,66 @@ export function AlertRuleDetailPage() {
               ))}
             </div>
           </div>
+        </CardContent>
+      </Card>
+
+      <div className="grid gap-4 md:grid-cols-3">
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Fired (7 days)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {statsLoading ? (
+              <Skeleton className="h-8 w-16" />
+            ) : (
+              <div className="text-2xl font-bold">
+                {fireStats?.fireCount7d ?? 0}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Last Fired
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {statsLoading ? (
+              <Skeleton className="h-8 w-24" />
+            ) : (
+              <div className="text-2xl font-bold">
+                {formatRelativeTime(fireStats?.lastFiredAt ?? undefined)}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader className="pb-2">
+            <CardTitle className="text-sm font-medium text-muted-foreground">
+              Notification Success
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {statsLoading ? (
+              <Skeleton className="h-8 w-16" />
+            ) : (
+              <div className="text-2xl font-bold">
+                {Math.round((fireStats?.successRate ?? 1) * 100)}%
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Fire Timeline (7 days)</CardTitle>
+        </CardHeader>
+        <CardContent>
+          <AlertFireTimeline ruleId={rule.id} days={7} />
         </CardContent>
       </Card>
 

@@ -36,10 +36,17 @@
 
       unzip -o artifacts.zip
 
+      # Try merged first
       JACOCO_HTML_FILE=$(find . -path "*/jacoco/merged/html/index.html" | head -n 1)
 
+      # Fallback to test if merged doesn't exist
       if [ -z "$JACOCO_HTML_FILE" ]; then
-          echo "Error: Could not find 'jacoco/merged/html/index.html' in the downloaded artifacts."
+          echo "No merged report found, falling back to test report..."
+          JACOCO_HTML_FILE=$(find . -path "*/jacoco/test/html/index.html" | head -n 1)
+      fi
+
+      if [ -z "$JACOCO_HTML_FILE" ]; then
+          echo "Error: Could not find any JaCoCo HTML report."
           ls -R
           exit 1
       fi

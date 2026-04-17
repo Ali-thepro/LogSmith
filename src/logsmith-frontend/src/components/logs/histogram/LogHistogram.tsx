@@ -32,6 +32,23 @@ export function LogHistogram({
     }
 
     const intervalMs = parseIntervalToMs(interval)
+
+    // Plain histogram (no level field): single "ALL" series rendered blue.
+    const isPlain = Object.keys(grouped).length === 1 && grouped['ALL'] !== null
+    if (isPlain) {
+      const filled = fillTimeSeriesGaps(
+        [{ name: 'All Logs', data: grouped['ALL'] }],
+        fromMs,
+        toMs,
+        intervalMs
+      )
+      return filled.map((s) => ({
+        name: s.name,
+        color: '#58a6ff',
+        data: s.data,
+      }))
+    }
+
     const seriesInput: TimeSeriesInput[] = LOG_LEVEL_ORDER
       .filter((level) => grouped[level])
       .map((level) => ({ name: level, data: grouped[level] }))

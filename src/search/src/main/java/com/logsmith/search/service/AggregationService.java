@@ -47,18 +47,32 @@ public class AggregationService {
         String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
-        SearchResponse<Void> response = openSearchClient.search(s -> s
-                .index(indexName)
-                .query(query)
-                .size(0)
-                .timeout(searchProperties.queryTimeoutSeconds() + "s")
-                .aggregations("log_histogram", a -> a
-                        .dateHistogram(dh -> dh
-                                .field("@timestamp")
-                                .fixedInterval(fi -> fi.time(interval))
-                                .minDocCount(0)
-                        )
-                ), Void.class);
+        SearchResponse<Void> response;
+        try {
+            response = openSearchClient.search(s -> s
+                    .index(indexName)
+                    .ignoreUnavailable(true)
+                    .allowNoIndices(true)
+                    .query(query)
+                    .size(0)
+                    .timeout(searchProperties.queryTimeoutSeconds() + "s")
+                    .aggregations("log_histogram", a -> a
+                            .dateHistogram(dh -> dh
+                                    .field("@timestamp")
+                                    .fixedInterval(fi -> fi.time(interval))
+                                    .minDocCount(0)
+                            )
+                    ), Void.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                return new HistogramResponse(List.of(), 0L);
+            }
+            throw e;
+        }
+
+        if (response.aggregations() == null || response.aggregations().get("log_histogram") == null) {
+            return new HistogramResponse(List.of(), 0L);
+        }
 
         List<DateHistogramBucket> buckets = response.aggregations()
                 .get("log_histogram")
@@ -87,21 +101,35 @@ public class AggregationService {
         String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
-        SearchResponse<Void> response = openSearchClient.search(s -> s
-                .index(indexName)
-                .query(query)
-                .size(0)
-                .timeout(searchProperties.queryTimeoutSeconds() + "s")
-                .aggregations("log_histogram", a -> a
-                        .dateHistogram(dh -> dh
-                                .field("@timestamp")
-                                .fixedInterval(fi -> fi.time(interval))
-                                .minDocCount(0)
-                        )
-                        .aggregations("level_breakdown", inner -> inner
-                                .terms(t -> t.field("level").size(10))
-                        )
-                ), Void.class);
+        SearchResponse<Void> response;
+        try {
+            response = openSearchClient.search(s -> s
+                    .index(indexName)
+                    .ignoreUnavailable(true)
+                    .allowNoIndices(true)
+                    .query(query)
+                    .size(0)
+                    .timeout(searchProperties.queryTimeoutSeconds() + "s")
+                    .aggregations("log_histogram", a -> a
+                            .dateHistogram(dh -> dh
+                                    .field("@timestamp")
+                                    .fixedInterval(fi -> fi.time(interval))
+                                    .minDocCount(0)
+                            )
+                            .aggregations("level_breakdown", inner -> inner
+                                    .terms(t -> t.field("level").size(10))
+                            )
+                    ), Void.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                return new LevelHistogramResponse(List.of(), 0L);
+            }
+            throw e;
+        }
+
+        if (response.aggregations() == null || response.aggregations().get("log_histogram") == null) {
+            return new LevelHistogramResponse(List.of(), 0L);
+        }
 
         List<DateHistogramBucket> buckets = response.aggregations()
                 .get("log_histogram")
@@ -136,14 +164,28 @@ public class AggregationService {
         String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
-        SearchResponse<Void> response = openSearchClient.search(s -> s
-                .index(indexName)
-                .query(query)
-                .size(0)
-                .timeout(searchProperties.queryTimeoutSeconds() + "s")
-                .aggregations("level_dist", a -> a
-                        .terms(t -> t.field("level").size(20))
-                ), Void.class);
+        SearchResponse<Void> response;
+        try {
+            response = openSearchClient.search(s -> s
+                    .index(indexName)
+                    .ignoreUnavailable(true)
+                    .allowNoIndices(true)
+                    .query(query)
+                    .size(0)
+                    .timeout(searchProperties.queryTimeoutSeconds() + "s")
+                    .aggregations("level_dist", a -> a
+                            .terms(t -> t.field("level").size(20))
+                    ), Void.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                return new LevelDistributionResponse(new LinkedHashMap<>(), 0L);
+            }
+            throw e;
+        }
+
+        if (response.aggregations() == null || response.aggregations().get("level_dist") == null) {
+            return new LevelDistributionResponse(new LinkedHashMap<>(), 0L);
+        }
 
         List<TermBucket> buckets = extractTermsBuckets(
                 response.aggregations().get("level_dist"));
@@ -168,14 +210,28 @@ public class AggregationService {
         String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
-        SearchResponse<Void> response = openSearchClient.search(s -> s
-                .index(indexName)
-                .query(query)
-                .size(0)
-                .timeout(searchProperties.queryTimeoutSeconds() + "s")
-                .aggregations("top_values", a -> a
-                        .terms(t -> t.field(field).size(topN))
-                ), Void.class);
+        SearchResponse<Void> response;
+        try {
+            response = openSearchClient.search(s -> s
+                    .index(indexName)
+                    .ignoreUnavailable(true)
+                    .allowNoIndices(true)
+                    .query(query)
+                    .size(0)
+                    .timeout(searchProperties.queryTimeoutSeconds() + "s")
+                    .aggregations("top_values", a -> a
+                            .terms(t -> t.field(field).size(topN))
+                    ), Void.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                return new TopValuesResponse(field, List.of());
+            }
+            throw e;
+        }
+
+        if (response.aggregations() == null || response.aggregations().get("top_values") == null) {
+            return new TopValuesResponse(field, List.of());
+        }
 
         List<TermBucket> buckets = extractTermsBuckets(
                 response.aggregations().get("top_values"));
@@ -197,17 +253,31 @@ public class AggregationService {
         String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
-        SearchResponse<Void> response = openSearchClient.search(s -> s
-                .index(indexName)
-                .query(query)
-                .size(0)
-                .timeout(searchProperties.queryTimeoutSeconds() + "s")
-                .aggregations("percentiles", a -> a
-                        .percentiles(p -> p
-                                .field(field)
-                                .percents(List.of(50.0, 75.0, 90.0, 95.0, 99.0))
-                        )
-                ), Void.class);
+        SearchResponse<Void> response;
+        try {
+            response = openSearchClient.search(s -> s
+                    .index(indexName)
+                    .ignoreUnavailable(true)
+                    .allowNoIndices(true)
+                    .query(query)
+                    .size(0)
+                    .timeout(searchProperties.queryTimeoutSeconds() + "s")
+                    .aggregations("percentiles", a -> a
+                            .percentiles(p -> p
+                                    .field(field)
+                                    .percents(List.of(50.0, 75.0, 90.0, 95.0, 99.0))
+                            )
+                    ), Void.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                return new PercentilesResponse(field, new LinkedHashMap<>());
+            }
+            throw e;
+        }
+
+        if (response.aggregations() == null || response.aggregations().get("percentiles") == null) {
+            return new PercentilesResponse(field, new LinkedHashMap<>());
+        }
 
         var pctAgg = response.aggregations()
                 .get("percentiles")
@@ -234,14 +304,28 @@ public class AggregationService {
         String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
-        SearchResponse<Void> response = openSearchClient.search(s -> s
-                .index(indexName)
-                .query(query)
-                .size(0)
-                .timeout(searchProperties.queryTimeoutSeconds() + "s")
-                .aggregations("cardinality", a -> a
-                        .cardinality(c -> c.field(field))
-                ), Void.class);
+        SearchResponse<Void> response;
+        try {
+            response = openSearchClient.search(s -> s
+                    .index(indexName)
+                    .ignoreUnavailable(true)
+                    .allowNoIndices(true)
+                    .query(query)
+                    .size(0)
+                    .timeout(searchProperties.queryTimeoutSeconds() + "s")
+                    .aggregations("cardinality", a -> a
+                            .cardinality(c -> c.field(field))
+                    ), Void.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                return new CardinalityResponse(field, 0L);
+            }
+            throw e;
+        }
+
+        if (response.aggregations() == null || response.aggregations().get("cardinality") == null) {
+            return new CardinalityResponse(field, 0L);
+        }
 
         long uniqueCount = response.aggregations()
                 .get("cardinality")
@@ -261,14 +345,28 @@ public class AggregationService {
         String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
-        SearchResponse<Void> response = openSearchClient.search(s -> s
-                .index(indexName)
-                .query(query)
-                .size(0)
-                .timeout(searchProperties.queryTimeoutSeconds() + "s")
-                .aggregations("stats", a -> a
-                        .stats(st -> st.field(field))
-                ), Void.class);
+        SearchResponse<Void> response;
+        try {
+            response = openSearchClient.search(s -> s
+                    .index(indexName)
+                    .ignoreUnavailable(true)
+                    .allowNoIndices(true)
+                    .query(query)
+                    .size(0)
+                    .timeout(searchProperties.queryTimeoutSeconds() + "s")
+                    .aggregations("stats", a -> a
+                            .stats(st -> st.field(field))
+                    ), Void.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                return new StatsResponse(field, 0.0, 0.0, 0.0, 0.0, 0L);
+            }
+            throw e;
+        }
+
+        if (response.aggregations() == null || response.aggregations().get("stats") == null) {
+            return new StatsResponse(field, 0.0, 0.0, 0.0, 0.0, 0L);
+        }
 
         var statsAgg = response.aggregations()
                 .get("stats")
@@ -292,17 +390,31 @@ public class AggregationService {
         String indexName = searchTargetResolver.resolve(request.serviceId(), tenantId).indexName();
         Query query = queryBuilderService.buildAggregationQuery(request, tenantId, range[0], range[1]);
 
-        SearchResponse<Void> response = openSearchClient.search(s -> s
-                .index(indexName)
-                .query(query)
-                .size(0)
-                .timeout(searchProperties.queryTimeoutSeconds() + "s")
-                .aggregations("outer", a -> a
-                        .terms(t -> t.field(groupBy).size(20))
-                        .aggregations("inner", inner -> inner
-                                .terms(t -> t.field(subGroupBy).size(10))
-                        )
-                ), Void.class);
+        SearchResponse<Void> response;
+        try {
+            response = openSearchClient.search(s -> s
+                    .index(indexName)
+                    .ignoreUnavailable(true)
+                    .allowNoIndices(true)
+                    .query(query)
+                    .size(0)
+                    .timeout(searchProperties.queryTimeoutSeconds() + "s")
+                    .aggregations("outer", a -> a
+                            .terms(t -> t.field(groupBy).size(20))
+                            .aggregations("inner", inner -> inner
+                                    .terms(t -> t.field(subGroupBy).size(10))
+                            )
+                    ), Void.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                return new MultiTermResponse(groupBy, subGroupBy, List.of());
+            }
+            throw e;
+        }
+
+        if (response.aggregations() == null || response.aggregations().get("outer") == null) {
+            return new MultiTermResponse(groupBy, subGroupBy, List.of());
+        }
 
         List<TermBucket> outerBuckets = extractTermsBuckets(
                 response.aggregations().get("outer"));
@@ -323,9 +435,9 @@ public class AggregationService {
         return new MultiTermResponse(groupBy, subGroupBy, result);
     }
 
-    private record TermBucket(String key, long docCount, Map<String, Aggregate> aggregations) {}
+    record TermBucket(String key, long docCount, Map<String, Aggregate> aggregations) {}
 
-    private List<TermBucket> extractTermsBuckets(Aggregate aggregate) {
+    List<TermBucket> extractTermsBuckets(Aggregate aggregate) {
         if (aggregate == null) {
             return List.of();
         }
@@ -336,12 +448,47 @@ public class AggregationService {
         } else if (aggregate.isLterms()) {
             return aggregate.lterms().buckets().array().stream()
                     .map(b -> {
-                        String key = b.keyAsString() != null ? b.keyAsString() : String.valueOf(b.key());
+                        // b.key() returns a LongTermsBucketKey tagged union with NO toString
+                        // override — String.valueOf(b.key()) prints "LongTermsBucketKey@hex".
+                        // Prefer the optional keyAsString, then the union's own JSON string,
+                        // then the raw signed/unsigned variant value.
+                        String key = b.keyAsString();
+                        if (key == null || key.isBlank()) {
+                            key = unwrapLongTermsKey(b.key());
+                        }
+                        return new TermBucket(key, b.docCount(), b.aggregations());
+                    })
+                    .toList();
+        } else if (aggregate.isDterms()) {
+            return aggregate.dterms().buckets().array().stream()
+                    .map(b -> {
+                        String key = b.keyAsString();
+                        if (key == null || key.isBlank()) {
+                            key = Double.toString(b.key());
+                        }
                         return new TermBucket(key, b.docCount(), b.aggregations());
                     })
                     .toList();
         }
-        throw new IllegalStateException("Unexpected terms variant: " + (aggregate._kind() != null ? aggregate._kind() : "null"));
+        log.warn("Unexpected terms aggregation variant: {} - returning empty bucket list",
+                aggregate._kind() != null ? aggregate._kind() : "null");
+        return List.of();
+    }
+
+    static String unwrapLongTermsKey(
+            org.opensearch.client.opensearch._types.aggregations.LongTermsBucketKey key) {
+        if (key == null) {
+            return "";
+        }
+        if (key.isSigned()) {
+            Long signed = key.signed();
+            return signed == null ? "" : Long.toString(signed);
+        }
+        if (key.isUnsigned()) {
+            String unsigned = key.unsigned();
+            return unsigned == null ? "" : unsigned;
+        }
+        return "";
     }
 
     private String getPostgresTenantId() {
@@ -358,6 +505,19 @@ public class AggregationService {
             log.debug("Could not get postgres tenant ID from request header: {}", e.getMessage());
         }
         throw new ServiceUnavailableException("Postgres tenant ID not found in request");
+    }
+
+    private static boolean isIndexNotFound(Throwable t) {
+        Throwable cur = t;
+        while (cur != null) {
+            String msg = cur.getMessage();
+            if (msg != null && (msg.contains("index_not_found_exception")
+                    || msg.contains("no such index"))) {
+                return true;
+            }
+            cur = cur.getCause();
+        }
+        return false;
     }
 
     private Instant[] resolveTimeRange(AggregationRequest request) {

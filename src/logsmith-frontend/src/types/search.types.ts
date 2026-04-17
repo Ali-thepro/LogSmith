@@ -48,6 +48,16 @@ export interface LevelHistogramResponse {
   totalCount: number
 }
 
+export interface HistogramBucket {
+  timestamp: string
+  count: number
+}
+
+export interface HistogramResponse {
+  buckets: HistogramBucket[]
+  totalCount: number
+}
+
 export interface LevelDistributionResponse {
   levels: Record<string, number>
   totalCount: number
@@ -64,17 +74,57 @@ export interface FieldInfo {
   searchable: boolean
 }
 
-export type LogLevel = 'ERROR' | 'WARN' | 'INFO' | 'DEBUG' | 'TRACE'
+export type LogLevel =
+  | 'EMERGENCY'
+  | 'EMERG'
+  | 'ALERT'
+  | 'CRITICAL'
+  | 'CRIT'
+  | 'FATAL'
+  | 'SEVERE'
+  | 'ERROR'
+  | 'ERR'
+  | 'WARNING'
+  | 'WARN'
+  | 'NOTICE'
+  | 'INFO'
+  | 'DEBUG'
+  | 'TRACE'
+  | 'UNKNOWN'
 
 export const LOG_LEVEL_COLORS: Record<string, string> = {
+  EMERGENCY: '#ff3b30',
+  EMERG: '#ff3b30',
+  ALERT: '#ff6b3d',
+  CRITICAL: '#f85149',
+  CRIT: '#f85149',
+  FATAL: '#f85149',
+  SEVERE: '#f85149',
   ERROR: '#f85149',
+  ERR: '#f85149',
+  WARNING: '#d29922',
   WARN: '#d29922',
+  NOTICE: '#a5d64c',
   INFO: '#3fb950',
   DEBUG: '#58a6ff',
   TRACE: '#bc8cff',
+  UNKNOWN: '#6b7280',
 }
 
-export const LOG_LEVEL_ORDER: string[] = ['ERROR', 'WARN', 'INFO', 'DEBUG', 'TRACE']
+export const LOG_LEVEL_ORDER: string[] = [
+  'EMERGENCY',
+  'ALERT',
+  'CRITICAL',
+  'FATAL',
+  'SEVERE',
+  'ERROR',
+  'WARNING',
+  'WARN',
+  'NOTICE',
+  'INFO',
+  'DEBUG',
+  'TRACE',
+]
 
 export interface FieldFilter {
   id: string

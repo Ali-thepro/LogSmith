@@ -28,7 +28,7 @@ public class QueryBuilderService {
             if (request.query() != null && !request.query().isBlank()) {
                 b.must(m -> m.queryString(qs -> qs
                         .query(request.query())
-                        .defaultField("message")
+                        .defaultField("*")
                         .lenient(true)
                 ));
             }
@@ -69,7 +69,7 @@ public class QueryBuilderService {
             if (request.query() != null && !request.query().isBlank()) {
                 b.must(m -> m.queryString(qs -> qs
                         .query(request.query())
-                        .defaultField("message")
+                        .defaultField("*")
                         .lenient(true)
                 ));
             }

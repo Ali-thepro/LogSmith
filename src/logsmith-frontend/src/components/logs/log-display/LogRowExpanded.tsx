@@ -22,8 +22,8 @@ export function LogRowExpanded({ entry, onAddFilter, onClose }: LogRowExpandedPr
 
   const metaFields: [string, string][] = [
     ['timestamp', entry.timestamp ?? ''],
-    ['level', entry.level ?? ''],
-    ['message', entry.message ?? ''],
+    ...(entry.level ? ([['level', entry.level]] as [string, string][]) : []),
+    ...(entry.message ? ([['message', entry.message]] as [string, string][]) : []),
   ]
 
   const dynamicFields = Object.entries(entry.fields).filter(
