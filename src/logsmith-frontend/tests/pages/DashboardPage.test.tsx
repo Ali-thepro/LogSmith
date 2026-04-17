@@ -1,10 +1,38 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import { renderWithProviders } from '../test-utils'
 import { DashboardPage } from '@/pages/DashboardPage'
 import { mockUser, mockTenants, mockMembers } from '../mocks/handlers'
 import { server } from '../mocks/server'
 import { http, HttpResponse } from 'msw'
+
+vi.mock('@/components/charts/TimeSeriesBarChart', () => ({
+  TimeSeriesBarChart: () => <div data-testid="time-series-bar-chart" />,
+}))
+
+vi.mock('@/hooks/dashboard/useDashboardVolume', () => ({
+  useDashboardVolume: () => ({
+    data: { services: [] },
+    loading: false,
+    error: null,
+  }),
+}))
+
+vi.mock('@/hooks/dashboard/useServicesSummary', () => ({
+  useServicesSummary: () => ({
+    data: { services: [] },
+    loading: false,
+    error: null,
+  }),
+}))
+
+vi.mock('@/hooks/dashboard/useRecentAlerts', () => ({
+  useRecentAlerts: () => ({
+    data: [],
+    loading: false,
+    error: null,
+  }),
+}))
 
 describe('DashboardPage', () => {
   const defaultState = {
