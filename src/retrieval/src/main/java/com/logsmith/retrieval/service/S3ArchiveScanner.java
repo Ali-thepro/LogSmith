@@ -63,6 +63,33 @@ public class S3ArchiveScanner {
         return keys;
     }
 
+    public List<String> listTenantObjectsOlderThan(String tenantId, Instant cutoff) {
+        String prefix = "topics/logs.normalised." + tenantId + ".";
+        List<String> keys = new ArrayList<>();
+        String continuationToken = null;
+        try {
+            do {
+                ListObjectsV2Request request = ListObjectsV2Request.builder()
+                        .bucket(properties.s3().bucket())
+                        .prefix(prefix)
+                        .continuationToken(continuationToken)
+                        .build();
+                ListObjectsV2Response response = s3Client.listObjectsV2(request);
+                for (S3Object object : response.contents()) {
+                    String key = object.key();
+                    if (isOlderThanCutoff(key, cutoff)) {
+                        keys.add(key);
+                    }
+                }
+                continuationToken = response.nextContinuationToken();
+            } while (continuationToken != null);
+        } catch (NoSuchBucketException ex) {
+            throw new IllegalStateException("S3 bucket not found: " + properties.s3().bucket(), ex);
+        }
+        keys.sort(Comparator.naturalOrder());
+        return keys;
+    }
+
     public void streamObjectLines(String key, LineConsumer lineConsumer) throws Exception {
         GetObjectRequest request = GetObjectRequest.builder()
                 .bucket(properties.s3().bucket())
@@ -92,6 +119,30 @@ public class S3ArchiveScanner {
 
         Instant partitionHour = ZonedDateTime.of(year, month, day, hour, 0, 0, 0, ZoneOffset.UTC).toInstant();
         return !partitionHour.isBefore(from) && !partitionHour.isAfter(to);
+    }
+
+    public static Instant extractPartitionHour(String key) {
+        Matcher matcher = PARTITION_PATTERN.matcher(key);
+        if (!matcher.find()) {
+            return null;
+        }
+        int year = Integer.parseInt(matcher.group(1));
+        int month = Integer.parseInt(matcher.group(2));
+        int day = Integer.parseInt(matcher.group(3));
+        int hour = Integer.parseInt(matcher.group(4));
+        return ZonedDateTime.of(year, month, day, hour, 0, 0, 0, ZoneOffset.UTC).toInstant();
+    }
+
+    public static boolean isTenantScopedKey(String key, String tenantId) {
+        return key != null && key.startsWith("topics/logs.normalised." + tenantId + ".");
+    }
+
+    private boolean isOlderThanCutoff(String key, Instant cutoff) {
+        Instant partitionHour = extractPartitionHour(key);
+        if (partitionHour == null) {
+            return false;
+        }
+        return partitionHour.isBefore(cutoff);
     }
 
     @FunctionalInterface

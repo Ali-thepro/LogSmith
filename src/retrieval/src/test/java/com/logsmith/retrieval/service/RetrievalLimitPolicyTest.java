@@ -15,7 +15,8 @@ class RetrievalLimitPolicyTest {
             new RetrievalProperties.Limits(1, 72, 7, 5_000_000L, 5_000_000L, 3, 20),
             new RetrievalProperties.S3("http://minio:9000", "us-east-1", "logsmith-archives", "logsmith", "logsmith", 2),
             new RetrievalProperties.Worker(5000, 500, 5, 3),
-            new RetrievalProperties.Cleanup(60_000, 5, 10, 1)
+            new RetrievalProperties.Cleanup(60_000, 5, 10, 1),
+            new RetrievalProperties.RetentionCleanup(false, 60_000, 10, 3, 500, 15_000, 1000)
     );
     private final RetrievalLimitPolicy policy = new RetrievalLimitPolicy(properties);
 

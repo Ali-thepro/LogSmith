@@ -9,9 +9,15 @@ import org.springframework.stereotype.Component;
 public class RetrievalCleanupScheduler {
 
     private final RetrievalCleanupService retrievalCleanupService;
+    private final ColdRetentionCleanupService coldRetentionCleanupService;
 
     @Scheduled(fixedDelayString = "${retrieval.cleanup.interval-ms:60000}")
     public void runCleanup() {
         retrievalCleanupService.runCleanupSweeps();
+    }
+
+    @Scheduled(fixedDelayString = "${retrieval.retention-cleanup.interval-ms:60000}")
+    public void runColdRetentionCleanup() {
+        coldRetentionCleanupService.runSweep();
     }
 }

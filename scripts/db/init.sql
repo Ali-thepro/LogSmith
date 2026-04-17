@@ -254,3 +254,28 @@ CREATE INDEX IF NOT EXISTS idx_retrieval_jobs_status_expires_at
 CREATE INDEX IF NOT EXISTS idx_retrieval_jobs_service_created_at
     ON selective_retrieval_jobs(service_id, created_at DESC);
 
+CREATE TABLE IF NOT EXISTS cold_retention_cleanup_runs (
+    id UUID PRIMARY KEY,
+    tenant_id UUID NOT NULL,
+    status VARCHAR(32) NOT NULL,
+    cutoff_time TIMESTAMPTZ NOT NULL,
+    objects_scanned BIGINT NOT NULL DEFAULT 0,
+    objects_deleted BIGINT NOT NULL DEFAULT 0,
+    objects_skipped BIGINT NOT NULL DEFAULT 0,
+    retry_count INT NOT NULL DEFAULT 0,
+    error_message TEXT NULL,
+    started_at TIMESTAMPTZ NULL,
+    completed_at TIMESTAMPTZ NULL,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+    version BIGINT NOT NULL DEFAULT 0,
+    CONSTRAINT fk_cold_retention_runs_tenant
+        FOREIGN KEY (tenant_id) REFERENCES tenants(id) ON DELETE CASCADE
+);
+
+CREATE INDEX IF NOT EXISTS idx_cold_retention_runs_tenant_created
+    ON cold_retention_cleanup_runs (tenant_id, created_at DESC);
+
+CREATE INDEX IF NOT EXISTS idx_cold_retention_runs_status_created
+    ON cold_retention_cleanup_runs (status, created_at DESC);
+
