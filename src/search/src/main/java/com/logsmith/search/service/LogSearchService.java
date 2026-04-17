@@ -59,28 +59,39 @@ public class LogSearchService {
         String sortField = resolved.sortField();
         String sortOrder = resolved.sortOrder();
 
-        SearchResponse<Map> response = openSearchClient.search(s -> {
-            s.index(indexName)
-                    .query(query)
-                    .sort(sort -> sort.field(f -> f
-                            .field(sortField)
-                            .order("asc".equalsIgnoreCase(sortOrder) ? SortOrder.Asc : SortOrder.Desc)
-                    ))
-                    .sort(sort -> sort.field(f -> f
-                            .field("_id")
-                            .order(SortOrder.Asc)
-                    ))
-                    .size(size + 1)
-                    .timeout(searchProperties.queryTimeoutSeconds() + "s");
+        SearchResponse<Map> response;
+        try {
+            response = openSearchClient.search(s -> {
+                s.index(indexName)
+                        .ignoreUnavailable(true)
+                        .allowNoIndices(true)
+                        .query(query)
+                        .sort(sort -> sort.field(f -> f
+                                .field(sortField)
+                                .order("asc".equalsIgnoreCase(sortOrder) ? SortOrder.Asc : SortOrder.Desc)
+                        ))
+                        .sort(sort -> sort.field(f -> f
+                                .field("_id")
+                                .order(SortOrder.Asc)
+                        ))
+                        .size(size + 1)
+                        .timeout(searchProperties.queryTimeoutSeconds() + "s");
 
-            if (resolved.searchAfter() != null && !resolved.searchAfter().isEmpty()) {
-                s.searchAfter(resolved.searchAfter().stream()
-                        .map(LogSearchService::objectToFieldValue)
-                        .toList());
+                if (resolved.searchAfter() != null && !resolved.searchAfter().isEmpty()) {
+                    s.searchAfter(resolved.searchAfter().stream()
+                            .map(LogSearchService::objectToFieldValue)
+                            .toList());
+                }
+
+                return s;
+            }, Map.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                log.debug("Index {} does not exist - returning empty search response", indexName);
+                return emptySearchResponse();
             }
-
-            return s;
-        }, Map.class);
+            throw e;
+        }
 
         if (Boolean.TRUE.equals(response.timedOut())) {
             log.warn("Search query timed out for index {}", indexName);
@@ -118,9 +129,17 @@ public class LogSearchService {
         SearchTargetResolver.ResolvedSearchTarget target = searchTargetResolver.resolve(serviceId, postgresTenantId);
         String indexName = target.indexName();
 
-        var response = openSearchClient.get(g -> g
-                .index(indexName)
-                .id(id), Map.class);
+        org.opensearch.client.opensearch.core.GetResponse<Map> response;
+        try {
+            response = openSearchClient.get(g -> g
+                    .index(indexName)
+                    .id(id), Map.class);
+        } catch (Exception e) {
+            if (isIndexNotFound(e)) {
+                return null;
+            }
+            throw e;
+        }
 
         if (!response.found() || response.source() == null) {
             return null;
@@ -175,6 +194,23 @@ public class LogSearchService {
         fields.remove("tenant_id");
 
         return new LogEntry(id, timestamp, level, message, raw, fields);
+    }
+
+    private static boolean isIndexNotFound(Throwable t) {
+        Throwable cur = t;
+        while (cur != null) {
+            String msg = cur.getMessage();
+            if (msg != null && (msg.contains("index_not_found_exception")
+                    || msg.contains("no such index"))) {
+                return true;
+            }
+            cur = cur.getCause();
+        }
+        return false;
+    }
+
+    private static LogSearchResponse emptySearchResponse() {
+        return new LogSearchResponse(List.of(), 0L, false, Collections.emptyList(), 0L);
     }
 
     private LogSearchResponse searchFallback(LogSearchRequest request, CallNotPermittedException e) {

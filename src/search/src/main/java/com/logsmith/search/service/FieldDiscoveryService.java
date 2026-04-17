@@ -35,9 +35,21 @@ public class FieldDiscoveryService {
         String tenantId = getPostgresTenantId();
         String indexName = searchTargetResolver.resolve(serviceId, tenantId).indexName();
 
-        GetMappingResponse response = openSearchClient.indices().getMapping(m -> m
-                .index(indexName)
-        );
+        GetMappingResponse response;
+        try {
+            response = openSearchClient.indices().getMapping(m -> m
+                    .index(indexName)
+                    .ignoreUnavailable(true)
+                    .allowNoIndices(true)
+            );
+        } catch (Exception e) {
+            String msg = e.getMessage();
+            if (msg != null && (msg.contains("index_not_found_exception")
+                    || msg.contains("no such index"))) {
+                return List.of();
+            }
+            throw e;
+        }
 
         List<FieldInfo> fields = new ArrayList<>();
 

@@ -80,13 +80,13 @@ describe('TimestampConfig', () => {
     const formatTrigger = screen.getAllByRole('combobox')[0]
     await user.click(formatTrigger)
 
-    expect(screen.getByText('ISO 8601 (auto)')).toBeInTheDocument()
+    expect(screen.getByText('ISO 8601')).toBeInTheDocument()
     expect(screen.getByText('dd/MMM/yyyy:HH:mm:ss Z (Apache)')).toBeInTheDocument()
     expect(screen.getByText('MMM dd HH:mm:ss (Syslog)')).toBeInTheDocument()
     expect(screen.getByText('Unix Epoch (seconds)')).toBeInTheDocument()
     expect(screen.getByText('Unix Epoch (milliseconds)')).toBeInTheDocument()
     expect(screen.getByText('Custom...')).toBeInTheDocument()
-    expect(screen.getAllByText('None').length).toBeGreaterThanOrEqual(1)
+    expect(screen.getAllByText('Auto').length).toBeGreaterThanOrEqual(1)
   })
 
   it('selecting "Custom..." shows the custom input', async () => {
@@ -129,13 +129,13 @@ describe('TimestampConfig', () => {
 
     const formatTrigger = screen.getAllByRole('combobox')[0]
     await user.click(formatTrigger)
-    await user.click(screen.getByText('ISO 8601 (auto)'))
+    await user.click(screen.getByText('ISO 8601'))
 
     expect(screen.queryByPlaceholderText('Custom format pattern')).not.toBeInTheDocument()
     expect(onFormatChange).toHaveBeenCalledWith('ISO8601')
   })
 
-  it('selecting "None" clears format', async () => {
+  it('selecting "Auto" clears format', async () => {
     const onFormatChange = vi.fn()
     const user = userEvent.setup()
 
@@ -150,7 +150,7 @@ describe('TimestampConfig', () => {
 
     const formatTrigger = screen.getAllByRole('combobox')[0]
     await user.click(formatTrigger)
-    await user.click(screen.getByText('None'))
+    await user.click(screen.getByText('Auto'))
 
     expect(onFormatChange).toHaveBeenCalledWith('')
   })

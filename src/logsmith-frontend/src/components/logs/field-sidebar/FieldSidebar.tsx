@@ -17,7 +17,7 @@ export function FieldSidebar({ fields, loading, error, aggregationRequest, onAdd
   const [search, setSearch] = useState('')
 
   // Filter out non-aggregatable fields and internal fields
-  const HIDDEN_FIELDS = new Set(['raw', 'message', 'tenant_id', '@timestamp', 'ingested_at', 'timestamp'])
+  const HIDDEN_FIELDS = new Set(['raw', 'message', 'tenant_id', '@timestamp', 'ingested_at'])
   const NON_AGGREGATABLE_TYPES = new Set(['text', 'date'])
   const aggregatable = fields.filter((f) => !NON_AGGREGATABLE_TYPES.has(f.type) && !HIDDEN_FIELDS.has(f.name))
 

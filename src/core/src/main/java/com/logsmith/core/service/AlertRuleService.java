@@ -4,8 +4,12 @@ import com.logsmith.core.dto.request.ChannelRequest;
 import com.logsmith.core.dto.request.CreateAlertRuleRequest;
 import com.logsmith.core.dto.request.UpdateAlertRuleRequest;
 import com.logsmith.core.dto.request.UpdateAlertStatusRequest;
+import com.logsmith.core.dto.response.AlertFireStatsResponse;
+import com.logsmith.core.dto.response.AlertFireSummaryResponse;
 import com.logsmith.core.dto.response.AlertRuleFireResponse;
 import com.logsmith.core.dto.response.AlertRuleResponse;
+import com.logsmith.core.dto.response.RecentAlertFireResponse;
+import com.logsmith.core.entity.NotificationStatus;
 import com.logsmith.core.entity.AlertNotificationChannel;
 import com.logsmith.core.entity.AlertRule;
 import com.logsmith.core.entity.AlertType;
@@ -23,10 +27,14 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
+import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -205,6 +213,53 @@ public class AlertRuleService {
                 .orElseThrow(() -> new ApiException(ErrorCode.ALERT_RULE_NOT_FOUND));
         return fireRepository.findByAlertRuleAndTenantOrderByFiredAtDesc(rule, tenant, pageable)
                 .map(AlertRuleFireResponse::fromEntity);
+    }
+
+    @Transactional(readOnly = true)
+    public List<RecentAlertFireResponse> getRecentFires(int limit) {
+        Tenant tenant = tenantService.getCurrentTenantEntity();
+        int capped = Math.max(1, Math.min(limit, 100));
+        Pageable pageable = PageRequest.of(0, capped,
+                Sort.by(Sort.Direction.DESC, "firedAt"));
+        return fireRepository.findByTenantOrderByFiredAtDesc(tenant, pageable).stream()
+                .map(RecentAlertFireResponse::fromEntity)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public AlertFireSummaryResponse getFireSummary() {
+        Tenant tenant = tenantService.getCurrentTenantEntity();
+        Instant since = Instant.now().minus(24, ChronoUnit.HOURS);
+        long total = fireRepository.countByTenantAndFiredAtAfter(tenant, since);
+        long success = fireRepository.countByTenantAndFiredAtAfterAndNotificationStatus(
+                tenant, since, NotificationStatus.SUCCESS);
+        long failure = fireRepository.countByTenantAndFiredAtAfterAndNotificationStatus(
+                tenant, since, NotificationStatus.FAILED);
+        return AlertFireSummaryResponse.builder()
+                .totalFires24h(total)
+                .successCount(success)
+                .failureCount(failure)
+                .build();
+    }
+
+    @Transactional(readOnly = true)
+    public AlertFireStatsResponse getRuleFireStats(UUID ruleId) {
+        Tenant tenant = tenantService.getCurrentTenantEntity();
+        AlertRule rule = alertRuleRepository.findByIdAndTenant(ruleId, tenant)
+                .orElseThrow(() -> new ApiException(ErrorCode.ALERT_RULE_NOT_FOUND));
+        Instant since = Instant.now().minus(7, ChronoUnit.DAYS);
+
+        long count = fireRepository.countByAlertRuleAndTenantAndFiredAtAfter(rule, tenant, since);
+        long success = fireRepository.countByAlertRuleAndTenantAndFiredAtAfterAndNotificationStatus(
+                rule, tenant, since, NotificationStatus.SUCCESS);
+        Instant lastFired = fireRepository.findLastFiredAtForRule(rule, tenant);
+        double successRate = count == 0 ? 0.0 : (double) success / (double) count;
+
+        return AlertFireStatsResponse.builder()
+                .fireCount7d(count)
+                .lastFiredAt(lastFired)
+                .successRate(successRate)
+                .build();
     }
 
     private void verifyOwnerOrAdmin(AlertRule rule) {

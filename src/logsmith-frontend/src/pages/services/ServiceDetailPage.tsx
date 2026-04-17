@@ -26,6 +26,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { DeleteServiceDialog } from './components/DeleteServiceDialog'
 import type { Service, ParserProfile, IngestionKey } from '@/types'
 
 export function ServiceDetailPage() {
@@ -38,6 +39,7 @@ export function ServiceDetailPage() {
   const [keyName, setKeyName] = useState('')
   const [keyDialogOpen, setKeyDialogOpen] = useState(false)
   const [deletingKeyId, setDeletingKeyId] = useState<string | null>(null)
+  const [deleteDialogOpen, setDeleteDialogOpen] = useState(false)
 
   const loadData = useCallback(async () => {
     if (!serviceId) return
@@ -331,6 +333,32 @@ export function ServiceDetailPage() {
           </div>
         </CardContent>
       </Card>
+
+      {/* Danger Zone */}
+      <Card className="border-destructive/40">
+        <CardHeader>
+          <CardTitle className="text-destructive">Danger Zone</CardTitle>
+          <CardDescription>
+            Permanently delete this service and all of its configuration.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Button
+            variant="destructive"
+            onClick={() => setDeleteDialogOpen(true)}
+          >
+            <Trash2 className="h-4 w-4" />
+            Delete Service
+          </Button>
+        </CardContent>
+      </Card>
+
+      <DeleteServiceDialog
+        serviceId={service.id}
+        serviceName={service.name}
+        open={deleteDialogOpen}
+        onOpenChange={setDeleteDialogOpen}
+      />
     </div>
   )
 }

@@ -5,8 +5,11 @@ import com.logsmith.core.dto.ValidateQueryRequest;
 import com.logsmith.core.dto.request.CreateAlertRuleRequest;
 import com.logsmith.core.dto.request.UpdateAlertRuleRequest;
 import com.logsmith.core.dto.request.UpdateAlertStatusRequest;
+import com.logsmith.core.dto.response.AlertFireStatsResponse;
+import com.logsmith.core.dto.response.AlertFireSummaryResponse;
 import com.logsmith.core.dto.response.AlertRuleFireResponse;
 import com.logsmith.core.dto.response.AlertRuleResponse;
+import com.logsmith.core.dto.response.RecentAlertFireResponse;
 import com.logsmith.core.service.AlertRuleService;
 import com.logsmith.core.service.QueryValidationService;
 import jakarta.validation.Valid;
@@ -21,6 +24,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.List;
 import java.util.UUID;
 
 @Slf4j
@@ -91,5 +95,24 @@ public class AlertRuleController {
             @RequestBody @Valid ValidateQueryRequest request) {
         QueryValidationResponse result = queryValidationService.validate(request.query());
         return ResponseEntity.ok(result);
+    }
+
+    @GetMapping("/fires/recent")
+    @PreAuthorize("@auth.hasPermission('alert:read')")
+    public ResponseEntity<List<RecentAlertFireResponse>> getRecentFires(
+            @RequestParam(defaultValue = "5") int limit) {
+        return ResponseEntity.ok(alertRuleService.getRecentFires(limit));
+    }
+
+    @GetMapping("/fires/summary")
+    @PreAuthorize("@auth.hasPermission('alert:read')")
+    public ResponseEntity<AlertFireSummaryResponse> getFireSummary() {
+        return ResponseEntity.ok(alertRuleService.getFireSummary());
+    }
+
+    @GetMapping("/{id}/fires/stats")
+    @PreAuthorize("@auth.hasPermission('alert:read')")
+    public ResponseEntity<AlertFireStatsResponse> getRuleFireStats(@PathVariable UUID id) {
+        return ResponseEntity.ok(alertRuleService.getRuleFireStats(id));
     }
 }
