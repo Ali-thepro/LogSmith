@@ -2,28 +2,39 @@ import { useEffect, useState } from 'react'
 import { dashboardService, type DashboardVolumeResponse } from '@/lib/api/services/dashboard.service'
 
 export function useDashboardVolume(interval: string = '1h') {
-  const [data, setData] = useState<DashboardVolumeResponse | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [state, setState] = useState<{
+    data: DashboardVolumeResponse | null
+    error: string | null
+    settledInterval: string | null
+  }>({
+    data: null,
+    error: null,
+    settledInterval: null,
+  })
 
   useEffect(() => {
-    setLoading(true)
-    setError(null)
     const controller = new AbortController()
+    const currentInterval = interval
     dashboardService
-      .getVolume(interval, controller.signal)
+      .getVolume(currentInterval, controller.signal)
       .then((res) => {
         if (controller.signal.aborted) return
-        setData(res)
-        setLoading(false)
+        setState({ data: res, error: null, settledInterval: currentInterval })
       })
       .catch((err) => {
         if (controller.signal.aborted) return
-        setError(err instanceof Error ? err.message : 'Failed to load volume')
-        setLoading(false)
+        setState({
+          data: null,
+          error: err instanceof Error ? err.message : 'Failed to load volume',
+          settledInterval: currentInterval,
+        })
       })
     return () => controller.abort()
   }, [interval])
+
+  const data = state.settledInterval === interval ? state.data : null
+  const loading = state.settledInterval !== interval
+  const error = state.settledInterval === interval ? state.error : null
 
   return { data, loading, error }
 }

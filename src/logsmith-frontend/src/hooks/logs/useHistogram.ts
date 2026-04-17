@@ -38,19 +38,19 @@ export function useHistogram(
 
     const fetchPromise = hasLevelField
       ? searchService
-          .getLevelHistogram(aggregationRequest, interval, controller.signal)
-          .then(async (res): Promise<LevelHistogramResponse> => {
-            // Mapping can declare "level" even when documents do not have level values.
-            // In that case level-histogram returns zero while plain histogram has data.
-            if (res.totalCount > 0) {
-              return res
-            }
-            const plain = await searchService.getHistogram(aggregationRequest, interval, controller.signal)
-            return toUnifiedHistogram(plain)
-          })
+        .getLevelHistogram(aggregationRequest, interval, controller.signal)
+        .then(async (res): Promise<LevelHistogramResponse> => {
+          // Mapping can declare "level" even when documents do not have level values.
+          // In that case level-histogram returns zero while plain histogram has data.
+          if (res.totalCount > 0) {
+            return res
+          }
+          const plain = await searchService.getHistogram(aggregationRequest, interval, controller.signal)
+          return toUnifiedHistogram(plain)
+        })
       : searchService
-          .getHistogram(aggregationRequest, interval, controller.signal)
-          .then((res): LevelHistogramResponse => toUnifiedHistogram(res))
+        .getHistogram(aggregationRequest, interval, controller.signal)
+        .then((res): LevelHistogramResponse => toUnifiedHistogram(res))
 
     fetchPromise
       .then((res) => {

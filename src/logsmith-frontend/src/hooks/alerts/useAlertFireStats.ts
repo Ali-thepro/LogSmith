@@ -2,29 +2,40 @@ import { useEffect, useState } from 'react'
 import { alertService, type AlertFireStats } from '@/lib/api/services/alert.service'
 
 export function useAlertFireStats(ruleId: string | undefined) {
-  const [data, setData] = useState<AlertFireStats | null>(null)
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [state, setState] = useState<{
+    data: AlertFireStats | null
+    error: string | null
+    settledRuleId: string | null
+  }>({
+    data: null,
+    error: null,
+    settledRuleId: null,
+  })
 
   useEffect(() => {
     if (!ruleId) return
-    setLoading(true)
-    setError(null)
     const controller = new AbortController()
+    const currentRuleId = ruleId
     alertService
-      .getRuleFireStats(ruleId, controller.signal)
+      .getRuleFireStats(currentRuleId, controller.signal)
       .then((res) => {
         if (controller.signal.aborted) return
-        setData(res)
-        setLoading(false)
+        setState({ data: res, error: null, settledRuleId: currentRuleId })
       })
       .catch((err) => {
         if (controller.signal.aborted) return
-        setError(err instanceof Error ? err.message : 'Failed to load stats')
-        setLoading(false)
+        setState({
+          data: null,
+          error: err instanceof Error ? err.message : 'Failed to load stats',
+          settledRuleId: currentRuleId,
+        })
       })
     return () => controller.abort()
   }, [ruleId])
+
+  const data = ruleId && state.settledRuleId === ruleId ? state.data : null
+  const loading = Boolean(ruleId) && state.settledRuleId !== ruleId
+  const error = ruleId && state.settledRuleId === ruleId ? state.error : null
 
   return { data, loading, error }
 }

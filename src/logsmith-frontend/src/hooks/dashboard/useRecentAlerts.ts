@@ -2,28 +2,39 @@ import { useEffect, useState } from 'react'
 import { dashboardService, type RecentAlertFire } from '@/lib/api/services/dashboard.service'
 
 export function useRecentAlerts(limit: number = 5) {
-  const [data, setData] = useState<RecentAlertFire[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState<string | null>(null)
+  const [state, setState] = useState<{
+    data: RecentAlertFire[]
+    error: string | null
+    settledLimit: number | null
+  }>({
+    data: [],
+    error: null,
+    settledLimit: null,
+  })
 
   useEffect(() => {
-    setLoading(true)
-    setError(null)
     const controller = new AbortController()
+    const currentLimit = limit
     dashboardService
-      .getRecentFires(limit, controller.signal)
+      .getRecentFires(currentLimit, controller.signal)
       .then((res) => {
         if (controller.signal.aborted) return
-        setData(res)
-        setLoading(false)
+        setState({ data: res, error: null, settledLimit: currentLimit })
       })
       .catch((err) => {
         if (controller.signal.aborted) return
-        setError(err instanceof Error ? err.message : 'Failed to load alerts')
-        setLoading(false)
+        setState({
+          data: [],
+          error: err instanceof Error ? err.message : 'Failed to load alerts',
+          settledLimit: currentLimit,
+        })
       })
     return () => controller.abort()
   }, [limit])
+
+  const data = state.settledLimit === limit ? state.data : []
+  const loading = state.settledLimit !== limit
+  const error = state.settledLimit === limit ? state.error : null
 
   return { data, loading, error }
 }

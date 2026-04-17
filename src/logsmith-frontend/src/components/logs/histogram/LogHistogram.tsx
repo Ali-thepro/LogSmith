@@ -34,7 +34,7 @@ export function LogHistogram({
     const intervalMs = parseIntervalToMs(interval)
 
     // Plain histogram (no level field): single "ALL" series rendered blue.
-    const isPlain = Object.keys(grouped).length === 1 && grouped['ALL'] != null
+    const isPlain = Object.keys(grouped).length === 1 && grouped['ALL'] !== null
     if (isPlain) {
       const filled = fillTimeSeriesGaps(
         [{ name: 'All Logs', data: grouped['ALL'] }],

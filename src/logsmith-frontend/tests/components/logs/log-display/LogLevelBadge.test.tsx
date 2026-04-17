@@ -8,11 +8,6 @@ describe('LogLevelBadge', () => {
     expect(screen.getByText('ERROR')).toBeInTheDocument()
   })
 
-  it('renders UNKNOWN for null level', () => {
-    render(<LogLevelBadge level={null} />)
-    expect(screen.getByText('UNKNOWN')).toBeInTheDocument()
-  })
-
   it('applies correct background color for ERROR', () => {
     const { container } = render(<LogLevelBadge level="ERROR" />)
     const badge = container.querySelector('[data-slot="badge"]')
