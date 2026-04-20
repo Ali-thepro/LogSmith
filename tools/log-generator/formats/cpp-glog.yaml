@@ -1,0 +1,60 @@
+# Google glog severity-prefixed format.
+# Source: https://github.com/google/glog
+name: cpp-glog
+template: "{sev}{ts} {tid} {file}:{line}] {msg}"
+tokens:
+  sev:  { type: weighted, values: { I: 80, W: 10, E: 7, F: 3 } }
+  ts:   { type: timestamp, format: glog }
+  tid:  { type: int, min: 1000, max: 99999 }
+  file: { type: choice, values: [main.cc, server.cc, worker.cc, pool.cc, queue.cc, metrics.cc, auth.cc, net.cc] }
+  line: { type: int, min: 10, max: 800 }
+  msg:  { type: message_ref }
+messages:
+  startup:
+    - "Server starting on :8080"
+    - "Loaded config from /etc/app.conf"
+    - "Connected to postgres at db:5432"
+    - "Allocated thread pool size=16"
+    - "Registered 24 rpc handlers"
+    - "Health endpoint bound"
+    - "Metrics exporter initialized"
+    - "Ready"
+  steady:
+    - "Accepted connection from 10.0.1.5:52112"
+    - "Served request in 14ms"
+    - "Dispatched message to worker tid=12345"
+    - "Worker completed task id=789"
+    - "Cache hit for key 'user:42'"
+    - "Cache miss for key 'user:99'"
+    - "Fetched 128 rows from 'orders'"
+    - "Inserted 1 row into 'orders'"
+    - "Deadline exceeded on RPC ListUsers"
+    - "Circuit breaker open for 'payments'"
+    - "Retry attempt 2 of 3"
+    - "Heartbeat sent to coordinator"
+    - "Received config update, reloading"
+    - "Graceful handoff to replica completed"
+    - "Broadcast to 8 peers took 12ms"
+    - "RPC server latency p99=42ms"
+    - "Metric exported: rpc.calls.total=9128"
+    - "Batch of 256 items processed"
+    - "Parsed protobuf message of size 1024"
+    - "Encrypted payload with AES-256"
+    - "Verified signature for client u00042"
+    - "Evicted 64 entries from cache"
+    - "Goroutine pool resized to 32"
+    - "Compacted log segment (before=5MB after=1.2MB)"
+    - "Snapshot saved to /var/lib/app/snapshot-00042"
+  shutdown:
+    - "Received SIGTERM"
+    - "Draining connections"
+    - "Closing database pool"
+    - "Exiting"
+multiline:
+  when_level: F
+  probability: 0.3
+  emit: stacktrace
+  stacktrace:
+    flavor: cpp
+    exceptions: [SIGSEGV, SIGABRT, "std::bad_alloc"]
+    frames: { min: 6, max: 15 }

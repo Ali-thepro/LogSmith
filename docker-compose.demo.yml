@@ -1,0 +1,431 @@
+# Use together with docker-compose.yml:
+#   docker compose -f docker-compose.yml -f docker-compose.demo.yml up -d
+#
+#   (no profile)         log-gen-default  -> replaces old flog flow, writes /logs/app.log
+#   --profile java       springboot, java-log4j2
+#   --profile python     python-django, python-flask, python-fastapi, python-stdlib
+#   --profile go         go-slog, go-gin, go-logrus
+#   --profile node       nodejs-express, nodejs-winston
+#   --profile ruby       ruby-rails, ruby-sidekiq
+#   --profile native     cpp-glog, c-stderr
+#   --profile web        nginx-access, apache-combined
+#   --profile syslog     syslog-rfc3164, syslog-rfc5424
+#   --profile k8s        kubernetes-pod, json-ecs, flog-json
+#   --profile all        every demo service above
+#
+
+networks:
+  logsmith:
+    external: true
+    name: 2026-csc1097-ahmada5-sambhek2_logsmith
+
+x-log-gen-base: &log-gen-base
+  image: logsmith-log-gen:local
+  build:
+    context: ./tools/log-generator
+  volumes:
+    - ./logs:/logs
+  stop_grace_period: 10s
+  networks:
+    - logsmith
+
+x-fluent-bit-base: &fluent-bit-base
+  image: fluent/fluent-bit:latest
+  volumes:
+    - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+    - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+  networks:
+    - logsmith
+
+services:
+
+  # DEFAULT — replaces old flog flow. Single-service demo target.
+  # Writes /logs/app.log, which the main fluent-bit in docker-compose.yml
+  # already tails. No extra shipper needed here.
+  log-gen-default:
+    <<: *log-gen-base
+    container_name: log-gen-default
+    command: [live, --format=springboot, --out=/logs/app.log, --overwrite]
+
+  # JAVA
+  log-gen-springboot:
+    <<: *log-gen-base
+    container_name: log-gen-springboot
+    profiles: [java, all]
+    command: [live, --format=springboot, --out=/logs/springboot/app.log, --overwrite]
+  fluent-bit-springboot:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-springboot
+    profiles: [java, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/springboot:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_SPRINGBOOT:-${INGESTION_KEY}}
+    depends_on: [log-gen-springboot]
+
+  log-gen-java-log4j2:
+    <<: *log-gen-base
+    container_name: log-gen-java-log4j2
+    profiles: [java, all]
+    command: [live, --format=java-log4j2, --out=/logs/java-log4j2/app.log, --overwrite]
+  fluent-bit-java-log4j2:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-java-log4j2
+    profiles: [java, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/java-log4j2:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_JAVA_LOG4J2:-${INGESTION_KEY}}
+    depends_on: [log-gen-java-log4j2]
+
+  # PYTHON
+  log-gen-python-django:
+    <<: *log-gen-base
+    container_name: log-gen-python-django
+    profiles: [python, all]
+    command: [live, --format=python-django, --out=/logs/python-django/app.log, --overwrite]
+  fluent-bit-python-django:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-python-django
+    profiles: [python, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/python-django:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_PYTHON_DJANGO:-${INGESTION_KEY}}
+    depends_on: [log-gen-python-django]
+
+  log-gen-python-flask:
+    <<: *log-gen-base
+    container_name: log-gen-python-flask
+    profiles: [python, all]
+    command: [live, --format=python-flask, --out=/logs/python-flask/app.log, --overwrite]
+  fluent-bit-python-flask:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-python-flask
+    profiles: [python, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/python-flask:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_PYTHON_FLASK:-${INGESTION_KEY}}
+    depends_on: [log-gen-python-flask]
+
+  log-gen-python-fastapi:
+    <<: *log-gen-base
+    container_name: log-gen-python-fastapi
+    profiles: [python, all]
+    command: [live, --format=python-fastapi, --out=/logs/python-fastapi/app.log, --overwrite]
+  fluent-bit-python-fastapi:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-python-fastapi
+    profiles: [python, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/python-fastapi:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_PYTHON_FASTAPI:-${INGESTION_KEY}}
+    depends_on: [log-gen-python-fastapi]
+
+  log-gen-python-stdlib:
+    <<: *log-gen-base
+    container_name: log-gen-python-stdlib
+    profiles: [python, all]
+    command: [live, --format=python-stdlib, --out=/logs/python-stdlib/app.log, --overwrite]
+  fluent-bit-python-stdlib:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-python-stdlib
+    profiles: [python, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/python-stdlib:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_PYTHON_STDLIB:-${INGESTION_KEY}}
+    depends_on: [log-gen-python-stdlib]
+
+  # GO
+  log-gen-go-slog:
+    <<: *log-gen-base
+    container_name: log-gen-go-slog
+    profiles: [go, all]
+    command: [live, --format=go-slog, --out=/logs/go-slog/app.log, --overwrite]
+  fluent-bit-go-slog:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-go-slog
+    profiles: [go, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/go-slog:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_GO_SLOG:-${INGESTION_KEY}}
+    depends_on: [log-gen-go-slog]
+
+  log-gen-go-gin:
+    <<: *log-gen-base
+    container_name: log-gen-go-gin
+    profiles: [go, all]
+    command: [live, --format=go-gin, --out=/logs/go-gin/app.log, --overwrite]
+  fluent-bit-go-gin:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-go-gin
+    profiles: [go, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/go-gin:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_GO_GIN:-${INGESTION_KEY}}
+    depends_on: [log-gen-go-gin]
+
+  log-gen-go-logrus:
+    <<: *log-gen-base
+    container_name: log-gen-go-logrus
+    profiles: [go, all]
+    command: [live, --format=go-logrus, --out=/logs/go-logrus/app.log, --overwrite]
+  fluent-bit-go-logrus:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-go-logrus
+    profiles: [go, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/go-logrus:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_GO_LOGRUS:-${INGESTION_KEY}}
+    depends_on: [log-gen-go-logrus]
+
+  # NODE
+  log-gen-nodejs-express:
+    <<: *log-gen-base
+    container_name: log-gen-nodejs-express
+    profiles: [node, all]
+    command: [live, --format=nodejs-express, --out=/logs/nodejs-express/app.log, --overwrite]
+  fluent-bit-nodejs-express:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-nodejs-express
+    profiles: [node, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/nodejs-express:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_NODEJS_EXPRESS:-${INGESTION_KEY}}
+    depends_on: [log-gen-nodejs-express]
+
+  log-gen-nodejs-winston:
+    <<: *log-gen-base
+    container_name: log-gen-nodejs-winston
+    profiles: [node, all]
+    command: [live, --format=nodejs-winston, --out=/logs/nodejs-winston/app.log, --overwrite]
+  fluent-bit-nodejs-winston:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-nodejs-winston
+    profiles: [node, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/nodejs-winston:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_NODEJS_WINSTON:-${INGESTION_KEY}}
+    depends_on: [log-gen-nodejs-winston]
+
+  # RUBY
+  log-gen-ruby-rails:
+    <<: *log-gen-base
+    container_name: log-gen-ruby-rails
+    profiles: [ruby, all]
+    command: [live, --format=ruby-rails, --out=/logs/ruby-rails/app.log, --overwrite]
+  fluent-bit-ruby-rails:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-ruby-rails
+    profiles: [ruby, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/ruby-rails:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_RUBY_RAILS:-${INGESTION_KEY}}
+    depends_on: [log-gen-ruby-rails]
+
+  log-gen-ruby-sidekiq:
+    <<: *log-gen-base
+    container_name: log-gen-ruby-sidekiq
+    profiles: [ruby, all]
+    command: [live, --format=ruby-sidekiq, --out=/logs/ruby-sidekiq/app.log, --overwrite]
+  fluent-bit-ruby-sidekiq:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-ruby-sidekiq
+    profiles: [ruby, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/ruby-sidekiq:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_RUBY_SIDEKIQ:-${INGESTION_KEY}}
+    depends_on: [log-gen-ruby-sidekiq]
+
+  # NATIVE (C / C++)
+  log-gen-cpp-glog:
+    <<: *log-gen-base
+    container_name: log-gen-cpp-glog
+    profiles: [native, all]
+    command: [live, --format=cpp-glog, --out=/logs/cpp-glog/app.log, --overwrite]
+  fluent-bit-cpp-glog:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-cpp-glog
+    profiles: [native, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/cpp-glog:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_CPP_GLOG:-${INGESTION_KEY}}
+    depends_on: [log-gen-cpp-glog]
+
+  log-gen-c-stderr:
+    <<: *log-gen-base
+    container_name: log-gen-c-stderr
+    profiles: [native, all]
+    command: [live, --format=c-stderr, --out=/logs/c-stderr/app.log, --overwrite]
+  fluent-bit-c-stderr:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-c-stderr
+    profiles: [native, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/c-stderr:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_C_STDERR:-${INGESTION_KEY}}
+    depends_on: [log-gen-c-stderr]
+
+  # WEB SERVER ACCESS LOGS
+  log-gen-nginx-access:
+    <<: *log-gen-base
+    container_name: log-gen-nginx-access
+    profiles: [web, all]
+    command: [live, --format=nginx-access, --out=/logs/nginx-access/app.log, --rate=steady, --overwrite]
+  fluent-bit-nginx-access:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-nginx-access
+    profiles: [web, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/nginx-access:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_NGINX_ACCESS:-${INGESTION_KEY}}
+    depends_on: [log-gen-nginx-access]
+
+  log-gen-apache-combined:
+    <<: *log-gen-base
+    container_name: log-gen-apache-combined
+    profiles: [web, all]
+    command: [live, --format=apache-combined, --out=/logs/apache-combined/app.log, --rate=steady, --overwrite]
+  fluent-bit-apache-combined:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-apache-combined
+    profiles: [web, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/apache-combined:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_APACHE_COMBINED:-${INGESTION_KEY}}
+    depends_on: [log-gen-apache-combined]
+
+  # SYSLOG
+  log-gen-syslog-rfc3164:
+    <<: *log-gen-base
+    container_name: log-gen-syslog-rfc3164
+    profiles: [syslog, all]
+    command: [live, --format=syslog-rfc3164, --out=/logs/syslog-rfc3164/app.log, --overwrite]
+  fluent-bit-syslog-rfc3164:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-syslog-rfc3164
+    profiles: [syslog, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/syslog-rfc3164:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_SYSLOG_RFC3164:-${INGESTION_KEY}}
+    depends_on: [log-gen-syslog-rfc3164]
+
+  log-gen-syslog-rfc5424:
+    <<: *log-gen-base
+    container_name: log-gen-syslog-rfc5424
+    profiles: [syslog, all]
+    command: [live, --format=syslog-rfc5424, --out=/logs/syslog-rfc5424/app.log, --overwrite]
+  fluent-bit-syslog-rfc5424:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-syslog-rfc5424
+    profiles: [syslog, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/syslog-rfc5424:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_SYSLOG_RFC5424:-${INGESTION_KEY}}
+    depends_on: [log-gen-syslog-rfc5424]
+
+  # K8S / STRUCTURED JSON
+  log-gen-kubernetes-pod:
+    <<: *log-gen-base
+    container_name: log-gen-kubernetes-pod
+    profiles: [k8s, all]
+    command: [live, --format=kubernetes-pod, --out=/logs/kubernetes-pod/app.log, --overwrite]
+  fluent-bit-kubernetes-pod:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-kubernetes-pod
+    profiles: [k8s, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/kubernetes-pod:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_KUBERNETES_POD:-${INGESTION_KEY}}
+    depends_on: [log-gen-kubernetes-pod]
+
+  log-gen-json-ecs:
+    <<: *log-gen-base
+    container_name: log-gen-json-ecs
+    profiles: [k8s, all]
+    command: [live, --format=json-ecs, --out=/logs/json-ecs/app.log, --overwrite]
+  fluent-bit-json-ecs:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-json-ecs
+    profiles: [k8s, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/json-ecs:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_JSON_ECS:-${INGESTION_KEY}}
+    depends_on: [log-gen-json-ecs]
+
+  log-gen-flog-json:
+    <<: *log-gen-base
+    container_name: log-gen-flog-json
+    profiles: [k8s, all]
+    command: [live, --format=flog-json, --out=/logs/flog-json/app.log, --overwrite]
+  fluent-bit-flog-json:
+    <<: *fluent-bit-base
+    container_name: fluent-bit-flog-json
+    profiles: [k8s, all]
+    volumes:
+      - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
+      - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
+      - ./logs/flog-json:/logs
+    environment:
+      INGESTION_KEY: ${INGESTION_KEY_FLOG_JSON:-${INGESTION_KEY}}
+    depends_on: [log-gen-flog-json]

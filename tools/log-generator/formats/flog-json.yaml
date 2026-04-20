@@ -1,0 +1,23 @@
+# Mirror mingrammer/flog `-f json` output exactly.
+# Source: https://github.com/mingrammer/flog
+name: flog-json
+template: '{{"host":"{host}","user-identifier":"{user}","datetime":"{ts}","method":"{method}","request":"{request}","protocol":"HTTP/1.0","status":{status},"bytes":{bytes},"referer":"{referer}"}}'
+tokens:
+  host:     { type: ip, version: 4 }
+  user:     { type: choice, values: ["-", alice, bob, carol, "-", "-"] }
+  ts:       { type: timestamp, format: "strftime:%d/%b/%Y:%H:%M:%S +0000" }
+  method:   { type: http_method }
+  request:  { type: faker, kind: path }
+  status:   { type: http_status }
+  bytes:    { type: int, min: 0, max: 50000 }
+  referer:  { type: choice, values: ["https://www.example.com/categories", "https://www.google.com/", "-", "https://example.org/blog", "https://duckduckgo.com/"] }
+  msg:      { type: message_ref }
+messages:
+  startup:
+    - "flog started"
+  steady:
+    - "access log emitted"
+  shutdown:
+    - "flog stopped"
+multiline:
+  probability: 0.0

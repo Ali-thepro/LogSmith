@@ -1,0 +1,79 @@
+# Spring Boot (logback default pattern with Spring banner elements).
+# Source: https://docs.spring.io/spring-boot/reference/features/logging.html
+name: springboot
+template: "{ts} {level} {pid} --- [{svc}] [{thread}] {logger} : {msg}"
+tokens:
+  ts:     { type: timestamp, format: iso8601 }
+  level:  { type: weighted, values: { INFO: 80, WARN: 15, ERROR: 5 } }
+  pid:    { type: int, min: 8000, max: 9999, stable_per_run: true }
+  svc:    { type: fixed, value: order-service }
+  thread: { type: choice, values: [main, http-nio-8083-exec-1, http-nio-8083-exec-2, scheduling-1, kafka-consumer-1, task-scheduler-1] }
+  logger:
+    type: choice
+    values:
+      - o.s.boot.SpringApplication
+      - o.s.b.w.embedded.tomcat.TomcatWebServer
+      - c.z.hikari.HikariDataSource
+      - o.s.orm.jpa.EntityManagerFactoryUtils
+      - o.s.kafka.listener.KafkaMessageListenerContainer
+      - c.l.order.service.OrderService
+      - c.l.order.controller.OrderController
+      - o.s.web.servlet.DispatcherServlet
+  msg: { type: message_ref }
+messages:
+  startup:
+    - "Starting {svc} using Java 21 with PID {pid}"
+    - "No active profile set, falling back to 1 default profile: \"default\""
+    - "Bootstrapping Spring Data JPA repositories in DEFAULT mode"
+    - "Finished Spring Data repository scanning in 132 ms. Found 12 JPA repository interfaces"
+    - "Tomcat initialized with port 8083 (http)"
+    - "Starting service [Tomcat]"
+    - "Starting Servlet engine: [Apache Tomcat/10.1.18]"
+    - "Initializing Spring embedded WebApplicationContext"
+    - "Root WebApplicationContext: initialization completed in 2411 ms"
+    - "HikariPool-1 - Starting..."
+    - "HikariPool-1 - Start completed."
+    - "Added JPA EntityManager for persistence unit 'default'"
+    - "Initialized JPA EntityManagerFactory for persistence unit 'default'"
+    - "Tomcat started on port 8083 (http) with context path ''"
+    - "Started OrderApplication in 13.421 seconds (process running for 14.102)"
+  steady:
+    - "Received POST /api/orders from user=alice request_id={uuid_like}"
+    - "Order 42 accepted, routed to fulfilment queue"
+    - "Kafka consumer poll returned 7 records from topic orders.inbound"
+    - "Publishing message to topic orders.outbound partition=2"
+    - "HikariPool-1 - Pool stats (total=10, active=2, idle=8, waiting=0)"
+    - "Hibernate: select o1_0.id,o1_0.created_at,o1_0.status from orders o1_0 where o1_0.id=?"
+    - "Resolved exception caused by handler [OrderController.getOrder]: EntityNotFoundException"
+    - "Completed 200 OK in 24 ms"
+    - "Request GET /api/orders?page=0&size=20 completed in 17ms"
+    - "Scheduled task 'cleanup-stale-sessions' started"
+    - "Scheduled task 'cleanup-stale-sessions' finished, removed 12 sessions"
+    - "Circuit breaker 'payment-client' state transitioned from CLOSED to HALF_OPEN"
+    - "Retry attempt 2 of 3 for operation 'chargeCard'"
+    - "Fetched 1 row from orders in 4ms"
+    - "Cache 'users' miss for key=u00042"
+    - "Cache 'users' hit for key=u00042"
+    - "Token introspection succeeded for subject=alice@example.com"
+    - "WARN org.hibernate.engine.jdbc.spi.SqlExceptionHelper: deadlock detected"
+    - "Background flush of write-behind cache completed (entries=245)"
+    - "Kafka consumer rebalancing: assigned [orders.inbound-0, orders.inbound-1]"
+    - "GC (Allocation Failure) - pause 34ms"
+    - "Heap usage: used=312MB, committed=512MB, max=1024MB"
+    - "HTTP client request to https://api.example.com/v1/lookup took 127ms"
+    - "Saved order 42 to database in 9ms"
+    - "Evicted 32 stale entries from cache 'sessions'"
+  shutdown:
+    - "Commencing graceful shutdown. Waiting for active requests to complete"
+    - "Graceful shutdown complete"
+    - "HikariPool-1 - Shutdown initiated..."
+    - "HikariPool-1 - Shutdown completed."
+    - "Closing JPA EntityManagerFactory for persistence unit 'default'"
+multiline:
+  when_level: ERROR
+  probability: 0.5
+  emit: stacktrace
+  stacktrace:
+    flavor: java
+    exceptions: [java.lang.NullPointerException, java.lang.IllegalStateException, java.io.IOException, org.springframework.dao.DataAccessResourceFailureException]
+    frames: { min: 8, max: 25 }
