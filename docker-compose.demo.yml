@@ -22,7 +22,7 @@ networks:
 x-log-gen-base: &log-gen-base
   image: logsmith-log-gen:local
   build:
-    context: ./tools/log-generator
+    context: ./res/log-generator
   volumes:
     - ./logs:/logs
   stop_grace_period: 10s
