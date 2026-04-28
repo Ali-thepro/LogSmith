@@ -10,7 +10,6 @@ import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.repository.IngestionKeyRepository;
 import com.logsmith.core.repository.LogServiceRepository;
 import com.logsmith.core.repository.ParserProfileRepository;
-import com.logsmith.core.repository.TenantRepository;
 import com.logsmith.core.service.LogServiceService;
 import com.logsmith.core.service.TenantService;
 import com.logsmith.core.unit.base.BaseUnitTest;
@@ -21,15 +20,19 @@ import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.opensearch.client.opensearch.OpenSearchClient;
+import org.opensearch.client.opensearch.indices.DeleteIndexRequest;
+import org.opensearch.client.opensearch.indices.OpenSearchIndicesClient;
+import org.opensearch.client.util.ObjectBuilder;
 
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Function;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -42,9 +45,6 @@ class LogServiceServiceTest extends BaseUnitTest {
     private LogServiceRepository logServiceRepository;
 
     @Mock
-    private TenantRepository tenantRepository;
-
-    @Mock
     private TenantService tenantService;
 
     @Mock
@@ -52,6 +52,12 @@ class LogServiceServiceTest extends BaseUnitTest {
 
     @Mock
     private IngestionKeyRepository ingestionKeyRepository;
+
+    @Mock
+    private OpenSearchClient openSearchClient;
+
+    @Mock
+    private OpenSearchIndicesClient openSearchIndicesClient;
 
     @InjectMocks
     private LogServiceService logServiceService;
@@ -64,6 +70,7 @@ class LogServiceServiceTest extends BaseUnitTest {
         lenient().when(tenantService.getCurrentTenantEntity()).thenReturn(tenant);
         lenient().when(parserProfileRepository.findByLogService(any())).thenReturn(List.of());
         lenient().when(ingestionKeyRepository.findByTenantAndLogServiceId(any(), any())).thenReturn(List.of());
+        lenient().when(openSearchClient.indices()).thenReturn(openSearchIndicesClient);
     }
 
     @Nested
@@ -268,8 +275,8 @@ class LogServiceServiceTest extends BaseUnitTest {
     class DeleteServiceTests {
 
         @Test
-        @DisplayName("should delete service and call repository delete")
-        void deleteService_Success() {
+        @DisplayName("should delete OpenSearch index and service")
+        void deleteService_Success() throws Exception {
             // Given
             LogService logService = TestDataFactory.createLogService(tenant);
             UUID serviceId = logService.getId();
@@ -280,12 +287,51 @@ class LogServiceServiceTest extends BaseUnitTest {
             logServiceService.deleteService(serviceId);
 
             // Then
+            verify(openSearchIndicesClient).delete(anyDeleteIndexRequest());
             verify(logServiceRepository).delete(logService);
         }
 
         @Test
+        @DisplayName("should delete service when OpenSearch index is already missing")
+        void deleteService_IndexNotFound_DeletesService() throws Exception {
+            // Given
+            LogService logService = TestDataFactory.createLogService(tenant);
+            UUID serviceId = logService.getId();
+
+            when(logServiceRepository.findByIdAndTenant(serviceId, tenant)).thenReturn(Optional.of(logService));
+            when(openSearchIndicesClient.delete(anyDeleteIndexRequest()))
+                    .thenThrow(new RuntimeException("index_not_found_exception"));
+
+            // When
+            logServiceService.deleteService(serviceId);
+
+            // Then
+            verify(logServiceRepository).delete(logService);
+        }
+
+        @Test
+        @DisplayName("should not delete service when OpenSearch index deletion fails")
+        void deleteService_IndexDeleteFails_ThrowsAndKeepsService() throws Exception {
+            // Given
+            LogService logService = TestDataFactory.createLogService(tenant);
+            UUID serviceId = logService.getId();
+
+            when(logServiceRepository.findByIdAndTenant(serviceId, tenant)).thenReturn(Optional.of(logService));
+            when(openSearchIndicesClient.delete(anyDeleteIndexRequest()))
+                    .thenThrow(new RuntimeException("OpenSearch unavailable"));
+
+            // When/Then
+            assertThatThrownBy(() -> logServiceService.deleteService(serviceId))
+                    .isInstanceOf(IllegalStateException.class)
+                    .hasMessageContaining("Failed deleting OpenSearch index")
+                    .hasMessageContaining("logs-" + tenant.getId() + "--" + serviceId);
+
+            verify(logServiceRepository, never()).delete(any());
+        }
+
+        @Test
         @DisplayName("should throw ServiceNotFound when service does not exist")
-        void deleteService_NotFound_ThrowsServiceNotFound() {
+        void deleteService_NotFound_ThrowsServiceNotFound() throws Exception {
             // Given
             UUID serviceId = UUID.randomUUID();
 
@@ -296,6 +342,13 @@ class LogServiceServiceTest extends BaseUnitTest {
                     .isInstanceOf(ApiException.class)
                     .satisfies(ex -> assertThat(((ApiException) ex).getErrorCode())
                             .isEqualTo(ErrorCode.SERVICE_NOT_FOUND));
+
+            verify(openSearchIndicesClient, never()).delete(anyDeleteIndexRequest());
         }
+    }
+
+    @SuppressWarnings("unchecked")
+    private Function<DeleteIndexRequest.Builder, ObjectBuilder<DeleteIndexRequest>> anyDeleteIndexRequest() {
+        return any(Function.class);
     }
 }

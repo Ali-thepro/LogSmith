@@ -71,7 +71,7 @@ class ColdRetentionCleanupServiceIntegrationTest {
     }
 
     @Test
-    void shouldCreateCompletedRunWhenDeletionSucceeds() {
+    void shouldCreateCompletedRunWhenDeletionSucceeds() throws Exception {
         when(s3ArchiveScanner.listTenantObjectsOlderThan(eq(tenantId.toString()), any(Instant.class)))
                 .thenReturn(List.of(
                         "topics/logs.normalised." + tenantId + ".svc/year=2026/month=01/day=01/hour=01/file.json"

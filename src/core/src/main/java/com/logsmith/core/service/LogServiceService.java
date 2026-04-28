@@ -11,9 +11,9 @@ import com.logsmith.core.exception.ErrorCode;
 import com.logsmith.core.repository.IngestionKeyRepository;
 import com.logsmith.core.repository.LogServiceRepository;
 import com.logsmith.core.repository.ParserProfileRepository;
-import com.logsmith.core.repository.TenantRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.opensearch.client.opensearch.OpenSearchClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,10 +29,10 @@ import java.util.stream.Collectors;
 public class LogServiceService {
 
     private final LogServiceRepository logServiceRepository;
-    private final TenantRepository tenantRepository;
     private final TenantService tenantService;
     private final ParserProfileRepository parserProfileRepository;
     private final IngestionKeyRepository ingestionKeyRepository;
+    private final OpenSearchClient openSearchClient;
 
     @Transactional
     public ServiceResponse createService(CreateServiceRequest request) {
@@ -124,8 +124,25 @@ public class LogServiceService {
         LogService logService = logServiceRepository.findByIdAndTenant(serviceId, tenant)
                 .orElseThrow(() -> new ApiException(ErrorCode.SERVICE_NOT_FOUND));
 
+        deleteServiceIndex(tenant.getId().toString(), serviceId.toString());
         logServiceRepository.delete(logService);
         log.info("Deleted log service: {}", serviceId);
+    }
+
+    private void deleteServiceIndex(String tenantId, String serviceId) {
+        String indexName = buildServiceIndexName(tenantId, serviceId);
+        try {
+            openSearchClient.indices().delete(d -> d.index(indexName));
+        } catch (Exception ex) {
+            String message = ex.getMessage() == null ? "" : ex.getMessage();
+            if (!message.contains("index_not_found_exception")) {
+                throw new IllegalStateException("Failed deleting OpenSearch index " + indexName, ex);
+            }
+        }
+    }
+
+    private String buildServiceIndexName(String tenantId, String serviceId) {
+        return "logs-" + tenantId + "--" + serviceId;
     }
 
     private ServiceResponse toResponseWithRelations(LogService logService) {
