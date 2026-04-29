@@ -1,0 +1,58 @@
+# sirupsen/logrus TextFormatter.
+# Source: https://github.com/sirupsen/logrus
+name: go-logrus
+template: "time=\"{ts}\" level={level} msg=\"{msg}\" user_id={user_id}"
+tokens:
+  ts:      { type: timestamp, format: rfc3339 }
+  level:   { type: weighted, values: { info: 75, debug: 10, warning: 10, error: 5 } }
+  user_id: { type: int, min: 1, max: 999 }
+  msg:     { type: message_ref }
+messages:
+  startup:
+    - "service booting"
+    - "loading configuration"
+    - "config loaded successfully"
+    - "initializing database pool"
+    - "database pool ready"
+    - "registering http routes"
+    - "starting http listener on :8080"
+    - "service ready to accept connections"
+  steady:
+    - "user logged in"
+    - "user logged out"
+    - "order created"
+    - "order updated"
+    - "payment processed"
+    - "email sent"
+    - "webhook received"
+    - "webhook dispatched"
+    - "cache refreshed"
+    - "background job completed"
+    - "request handled"
+    - "response returned"
+    - "query executed"
+    - "query slow (>1s)"
+    - "feature flag evaluated"
+    - "token refreshed"
+    - "session created"
+    - "session expired"
+    - "file uploaded"
+    - "file processed"
+    - "notification dispatched"
+    - "rate limiter allowed request"
+    - "rate limiter throttled request"
+    - "downstream service responded"
+    - "retry scheduled"
+  shutdown:
+    - "received shutdown signal"
+    - "draining requests"
+    - "closing database pool"
+    - "bye"
+multiline:
+  when_level: error
+  probability: 0.3
+  emit: stacktrace
+  stacktrace:
+    flavor: go
+    exceptions: [panic, "fatal error: concurrent map writes"]
+    frames: { min: 6, max: 18 }

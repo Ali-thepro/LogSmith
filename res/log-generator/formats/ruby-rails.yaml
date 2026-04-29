@@ -1,0 +1,61 @@
+# Rails 7 default logger (Started/Processing/Completed).
+# Source: https://guides.rubyonrails.org/debugging_rails_applications.html#the-logger
+name: ruby-rails
+template: "{msg}"
+tokens:
+  ts:     { type: timestamp, format: iso8601 }
+  method: { type: http_method }
+  path:   { type: faker, kind: path }
+  ip:     { type: ip, version: 4 }
+  status: { type: http_status }
+  ms:     { type: int, min: 1, max: 500 }
+  msg:    { type: message_ref }
+messages:
+  startup:
+    - "=> Booting Puma"
+    - "=> Rails 7.1.3 application starting in development"
+    - "=> Run `bin/rails server --help` for more startup options"
+    - "Puma starting in single mode..."
+    - "* Puma version: 6.4.0 (\"The Eagle of Durango\")"
+    - "*  Min threads: 5"
+    - "*  Max threads: 5"
+    - "* Listening on http://127.0.0.1:3000"
+  steady:
+    - "Started GET \"/orders\" for 127.0.0.1 at {ts}"
+    - "Processing by OrdersController#index as HTML"
+    - "  Rendering orders/index.html.erb within layouts/application"
+    - "  Rendered orders/_row.html.erb (Duration: 0.2ms | Allocations: 23)"
+    - "  Rendered orders/index.html.erb within layouts/application (Duration: 12.4ms | Allocations: 834)"
+    - "Completed 200 OK in {ms}ms (Views: 11.2ms | ActiveRecord: 2.1ms | Allocations: 9123)"
+    - "Started POST \"/orders\" for 127.0.0.1 at {ts}"
+    - "Processing by OrdersController#create as JSON"
+    - "Parameters: {\"order\"=>{\"qty\"=>3,\"item_id\"=>42}}"
+    - "  Order Create (2.1ms)  INSERT INTO \"orders\" (\"qty\", \"item_id\", \"created_at\") VALUES ($1, $2, $3) RETURNING \"id\""
+    - "Completed 201 Created in {ms}ms (Views: 0.1ms | ActiveRecord: 4.3ms)"
+    - "Started DELETE \"/orders/42\" for 127.0.0.1 at {ts}"
+    - "Processing by OrdersController#destroy as HTML"
+    - "Completed 204 No Content in {ms}ms"
+    - "Started GET \"/users/42\" for 127.0.0.1 at {ts}"
+    - "Processing by UsersController#show as HTML"
+    - "  User Load (0.4ms)  SELECT \"users\".* FROM \"users\" WHERE \"users\".\"id\" = $1 LIMIT $2"
+    - "Completed 200 OK in {ms}ms"
+    - "Started GET \"/health\" for 10.0.1.5 at {ts}"
+    - "Completed 200 OK in {ms}ms"
+    - "[ActiveJob] Enqueued OrderMailer::DeliveryJob (Job ID: abc-123) to Sidekiq"
+    - "[ActiveJob] Performed OrderMailer::DeliveryJob (Job ID: abc-123) in 120.4ms"
+    - "Cache write: views/orders/index"
+    - "Cache hit: views/orders/index"
+    - "Cache miss: views/orders/42"
+  shutdown:
+    - "- Gracefully stopping, waiting for requests to finish"
+    - "=== puma shutdown: {ts} ==="
+    - "- Goodbye!"
+    - "Exiting"
+multiline:
+  when_level: ERROR
+  probability: 0.3
+  emit: stacktrace
+  stacktrace:
+    flavor: ruby
+    exceptions: [NoMethodError, ActiveRecord::RecordNotFound, ActionController::RoutingError]
+    frames: { min: 6, max: 20 }

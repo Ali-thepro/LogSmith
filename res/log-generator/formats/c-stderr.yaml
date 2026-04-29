@@ -1,0 +1,50 @@
+# Plain fprintf(stderr, ...) with errno info.
+# Source: canonical C app logging (no dedicated framework).
+name: c-stderr
+template: "[{level}] {ts}: {msg}"
+tokens:
+  level: { type: weighted, values: { INFO: 75, WARN: 15, ERROR: 10 } }
+  ts:    { type: timestamp, format: "strftime:%Y-%m-%d %H:%M:%S" }
+  msg:   { type: message_ref }
+messages:
+  startup:
+    - "daemon starting, pid=4211"
+    - "reading config from /etc/app.conf"
+    - "opened pid file /run/app.pid"
+    - "bound socket to 0.0.0.0:5555"
+    - "dropped privileges to uid=1000 gid=1000"
+    - "forked worker processes (count=4)"
+    - "daemon ready"
+  steady:
+    - "accepted connection from 10.0.1.12 fd=7"
+    - "read 1024 bytes from fd=7"
+    - "wrote 256 bytes to fd=7"
+    - "closed fd=7"
+    - "cache lookup key='session-abc' hit"
+    - "cache lookup key='session-xyz' miss"
+    - "processed request in 2.1ms"
+    - "worker 2 picked up job #481"
+    - "worker 2 completed job #481"
+    - "sent SIGUSR1 to worker 1 for reload"
+    - "reloaded configuration"
+    - "memory usage: rss=12MB vsz=48MB"
+    - "open() failed: /etc/cfg: Permission denied (errno=13)"
+    - "connect() timed out: 10.0.1.99:443 (errno=110)"
+    - "read() returned EAGAIN, retrying"
+    - "select() returned 1 descriptors ready"
+    - "fork() created child pid=4219"
+    - "waitpid() reaped child pid=4219 exit=0"
+    - "signal SIGPIPE ignored on fd=9"
+    - "rotated log file /var/log/app.log"
+    - "hashed 4096 bytes in 12us"
+    - "thread pool resized 4->8"
+    - "pushed item to ring buffer (size=128/1024)"
+    - "consumed 64 items from ring buffer"
+    - "stats: rx=1.2MB tx=0.8MB conns=42"
+  shutdown:
+    - "received SIGTERM, stopping workers"
+    - "sent SIGTERM to all workers"
+    - "reaped all child processes"
+    - "daemon exiting"
+multiline:
+  probability: 0.0

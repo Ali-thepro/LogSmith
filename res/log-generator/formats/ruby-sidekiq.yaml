@@ -1,0 +1,58 @@
+# Sidekiq default logger.
+# Source: https://github.com/sidekiq/sidekiq/wiki/Logging
+name: ruby-sidekiq
+template: "{ts} pid={pid} tid={tid} {ctx} {level}: {msg}"
+tokens:
+  ts:    { type: timestamp, format: iso8601 }
+  pid:   { type: int, min: 1, max: 99, stable_per_run: true }
+  tid:   { type: choice, values: [abc, def1, ghi9, jkl2, mno7, pqr4] }
+  ctx:   { type: choice, values: ["", "class=OrderMailer::DeliveryJob jid=9f8e7d", "class=ReportJob jid=4a3b2c", "class=WebhookJob jid=1z2y3x"] }
+  level: { type: weighted, values: { INFO: 80, DEBUG: 10, WARN: 7, ERROR: 3 } }
+  msg:   { type: message_ref }
+messages:
+  startup:
+    - "Booting Sidekiq 7.2.0 with Ruby 3.2.2"
+    - "Sidekiq is running with 10 threads"
+    - "Starting processing, hit Ctrl-C to stop"
+    - "Connected to redis://redis:6379"
+    - "Loaded 12 job classes"
+    - "Queues: [default, mailers, low]"
+  steady:
+    - "Mailer#send started"
+    - "Mailer#send done: 0.421s"
+    - "OrderJob#perform started"
+    - "OrderJob#perform done: 1.23s"
+    - "ReportJob#perform started"
+    - "ReportJob#perform done: 14.7s"
+    - "retry scheduled for job jid=abc-123"
+    - "scheduled job enqueued for 2m from now"
+    - "fetched 5 jobs from queue=default"
+    - "worker freed, pool size=10"
+    - "worker acquired lock key='order:42'"
+    - "worker released lock key='order:42'"
+    - "heartbeat sent"
+    - "sidekiq pro gem loaded"
+    - "job succeeded, removed from inflight"
+    - "dead job moved to dead set"
+    - "cron tick: scheduled DailyReportJob"
+    - "redis latency 1.2ms"
+    - "processed 42 jobs in last minute"
+    - "WebhookJob#perform started"
+    - "WebhookJob#perform done: 0.83s"
+    - "ImageResizeJob#perform started"
+    - "ImageResizeJob#perform done: 2.1s"
+    - "queue latency default=12ms"
+    - "queue depth default=4"
+  shutdown:
+    - "Shutting down"
+    - "Terminating quiet threads"
+    - "Pausing to allow jobs to finish..."
+    - "Bye!"
+multiline:
+  when_level: ERROR
+  probability: 0.3
+  emit: stacktrace
+  stacktrace:
+    flavor: ruby
+    exceptions: [RuntimeError, Sidekiq::Shutdown, Redis::ConnectionError]
+    frames: { min: 6, max: 18 }

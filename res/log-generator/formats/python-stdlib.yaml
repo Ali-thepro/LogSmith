@@ -1,0 +1,56 @@
+# Python stdlib logging.basicConfig default format.
+# Source: https://docs.python.org/3/library/logging.html#logrecord-attributes
+name: python-stdlib
+template: "{ts} {level}:{logger}:{msg}"
+tokens:
+  ts:     { type: timestamp, format: asctime }
+  level:  { type: weighted, values: { INFO: 70, WARNING: 15, ERROR: 10, DEBUG: 5 } }
+  logger: { type: choice, values: [root, app, app.db, app.api, app.worker, app.auth, app.cache] }
+  msg:    { type: message_ref }
+messages:
+  startup:
+    - "application starting"
+    - "config loaded from /etc/app/config.ini"
+    - "database connection established"
+    - "logger level set to INFO"
+    - "worker pool initialized size=8"
+    - "ready to serve"
+  steady:
+    - "User 42 logged in"
+    - "Fetched 128 rows from table 'events'"
+    - "Pushed item to queue 'outbound'"
+    - "Cache hit for key='user:42'"
+    - "Cache miss for key='user:99'"
+    - "HTTP call to upstream returned 200"
+    - "Worker 3 picked up job-481"
+    - "Worker 3 completed job-481 in 0.421s"
+    - "Rate limit bucket 'u00042' allowance=4/10"
+    - "Token refreshed for subject=alice"
+    - "Background sync ran in 2.1s"
+    - "Feature flag 'new_ui' = True for user 42"
+    - "Retrying operation 'upload' attempt=2"
+    - "Connection pool size=10 active=3 idle=7"
+    - "Heartbeat sent"
+    - "Evicted 4 expired entries from cache"
+    - "Enqueued email to alice@example.com"
+    - "Sent email to alice@example.com via smtp"
+    - "Validated payload against schema"
+    - "Parsed 42 records from input file"
+    - "Wrote 42 records to output sink"
+    - "Checkpoint saved (offset=12345)"
+    - "Garbage collected 128 stale sessions"
+    - "Received signal SIGUSR1, rotating logs"
+    - "Job queue depth=14"
+  shutdown:
+    - "received SIGTERM, shutting down"
+    - "closing database connections"
+    - "flushing pending writes"
+    - "shutdown complete"
+multiline:
+  when_level: ERROR
+  probability: 0.4
+  emit: stacktrace
+  stacktrace:
+    flavor: python
+    exceptions: [Traceback]
+    frames: { min: 3, max: 10 }

@@ -1,0 +1,52 @@
+# Elastic Common Schema v8 example.
+# Source: https://www.elastic.co/guide/en/ecs/current/ecs-reference.html
+name: json-ecs
+template: '{"@timestamp":"{ts}","log.level":"{level}","ecs.version":"8.11","message":"{msg}","service.name":"{svc}","host.name":"{host}","http.request.method":"{method}","url.path":"{path}","http.response.status_code":{status}}'
+tokens:
+  ts:     { type: timestamp, format: iso8601 }
+  level:  { type: weighted, values: { info: 80, warn: 12, error: 6, debug: 2 } }
+  svc:    { type: fixed, value: logsmith-demo }
+  host:   { type: choice, values: [pod-app-01, pod-app-02, pod-app-03] }
+  method: { type: http_method }
+  path:   { type: faker, kind: path }
+  status: { type: http_status }
+  msg:    { type: message_ref }
+messages:
+  startup:
+    - "service starting"
+    - "dependencies resolved"
+    - "http server listening"
+    - "tracing enabled"
+    - "metrics exporter ready"
+  steady:
+    - "request served"
+    - "cache hit"
+    - "cache miss"
+    - "database query executed"
+    - "kafka message produced"
+    - "kafka message consumed"
+    - "downstream call succeeded"
+    - "retry attempted"
+    - "circuit breaker tripped"
+    - "rate limit check passed"
+    - "rate limit check denied"
+    - "token validated"
+    - "session created"
+    - "session destroyed"
+    - "background job picked up"
+    - "background job completed"
+    - "metric flushed"
+    - "feature flag evaluated"
+    - "health probe success"
+    - "scheduled task triggered"
+    - "file uploaded"
+    - "file processed"
+    - "notification dispatched"
+    - "webhook delivered"
+    - "audit entry written"
+  shutdown:
+    - "received shutdown signal"
+    - "draining connections"
+    - "shutdown complete"
+multiline:
+  probability: 0.0

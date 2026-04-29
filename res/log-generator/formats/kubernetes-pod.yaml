@@ -1,0 +1,48 @@
+# CRI-O / `kubectl logs` format.
+# Source: https://kubernetes.io/docs/concepts/cluster-administration/logging/
+name: kubernetes-pod
+template: "{ts} {stream} F {msg}"
+tokens:
+  ts:     { type: timestamp, format: rfc3339nano }
+  stream: { type: weighted, values: { stdout: 90, stderr: 10 } }
+  msg:    { type: message_ref }
+messages:
+  startup:
+    - "container entrypoint starting"
+    - "loaded kube config from downward API"
+    - "binding to 0.0.0.0:8080"
+    - "ready probe listening on :8081/healthz"
+    - "readiness gate passed"
+  steady:
+    - "request served: GET /health 200 2ms"
+    - "request served: POST /api/orders 201 42ms"
+    - "request served: GET /metrics 200 3ms"
+    - "pod metrics: cpu=12m memory=128Mi"
+    - "hpa target metric 'cpu' at 42%"
+    - "service mesh sidecar responded 200"
+    - "pulled image ghcr.io/example/app:v1.2.3 (from cache)"
+    - "configmap 'app-config' mounted at /etc/app"
+    - "secret 'db-creds' mounted at /etc/secrets"
+    - "pvc 'data' mounted at /var/lib/app"
+    - "k8s: received SIGUSR1, reloading config"
+    - "k8s: received SIGUSR2, dumping heap"
+    - "leader election: became leader"
+    - "leader election: lost leadership"
+    - "reconciled ingress 'app-ingress'"
+    - "updated status subresource"
+    - "event: scaled deployment 'app' from 3 to 5"
+    - "event: evicted pod due to node pressure"
+    - "sidecar istio-proxy: accepted connection"
+    - "prometheus scrape at /metrics returned 200"
+    - "liveness probe succeeded"
+    - "readiness probe succeeded"
+    - "processed reconcile loop in 42ms"
+    - "dropped stale event from queue"
+    - "snapshotted etcd key 'app/leader'"
+  shutdown:
+    - "received TERM signal, draining"
+    - "SIGTERM: starting graceful shutdown"
+    - "shutdown: closed all keepalive connections"
+    - "shutdown: exited with code 0"
+multiline:
+  probability: 0.0

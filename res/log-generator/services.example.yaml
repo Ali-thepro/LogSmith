@@ -1,0 +1,20 @@
+# Declarative list of demo services. Not code-generated -- used only as
+# documentation. Docker-compose.demo.yml hand-writes matching stanzas.
+services:
+  - name: order-service
+    format: springboot
+    ingestion_key_env: ORDER_KEY
+    rate: bursty
+    overrides:
+      svc: order-service
+      thread_prefix: http-nio-8083
+
+  - name: payment-service
+    format: python-django
+    ingestion_key_env: PAYMENT_KEY
+    rate: bursty
+
+  - name: nginx-frontend
+    format: nginx-access
+    ingestion_key_env: NGINX_KEY
+    rate: steady

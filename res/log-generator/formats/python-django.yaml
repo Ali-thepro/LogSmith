@@ -1,0 +1,54 @@
+# Django default access/app/db logger output.
+# Source: https://docs.djangoproject.com/en/5.0/topics/logging/
+name: python-django
+template: "[{ts}] \"{method} {path} HTTP/1.1\" {status} {size}"
+tokens:
+  ts:     { type: timestamp, format: asctime }
+  method: { type: http_method }
+  path:   { type: faker, kind: path }
+  status: { type: http_status }
+  size:   { type: int, min: 0, max: 50000 }
+  msg:    { type: message_ref }
+messages:
+  startup:
+    - "Starting development server at http://127.0.0.1:8000/"
+    - "Quit the server with CONTROL-C."
+    - "Performing system checks..."
+    - "System check identified no issues (0 silenced)."
+    - "Django version 5.0, using settings 'myapp.settings'"
+    - "Watching for file changes with StatReloader"
+    - "Applying migrations..."
+    - "Operations to perform: Apply all migrations: admin, auth, sessions"
+  steady:
+    - "GET /api/users/ 200"
+    - "POST /api/orders/ 201"
+    - "django.db.backends SELECT \"users\".\"id\" FROM \"users\" WHERE \"users\".\"email\" = 'alice@example.com'"
+    - "django.request Not Found: /favicon.ico"
+    - "django.security.csrf Forbidden (CSRF token missing.): /api/orders/"
+    - "django.db.backends (0.003) SELECT COUNT(*) FROM orders"
+    - "User 42 authenticated via session backend"
+    - "django.channels disconnected from ws /chat/"
+    - "Celery task orders.process_refund started id=abcd-1234"
+    - "Celery task orders.process_refund succeeded in 0.421s"
+    - "Cache miss on key 'user:42'"
+    - "Cache set key 'user:42' ttl=300"
+    - "django.template rendered template 'orders/list.html' in 18ms"
+    - "Rendered 42 orders for user u00042"
+    - "Queryset evaluated, 42 rows fetched"
+    - "Session saved for user=alice (id=s-99112)"
+    - "Signal post_save dispatched for Order pk=42"
+    - "Middleware 'AuthenticationMiddleware' processed request in 0.2ms"
+    - "Middleware 'SessionMiddleware' processed request in 0.8ms"
+    - "Emitted 1 email via backend django.core.mail.backends.smtp"
+    - "Form OrderForm is_valid=True"
+    - "Form OrderForm is_valid=False errors={'qty': ['must be positive']}"
+    - "Rate limit key='ip:10.0.1.5' allowance=9/10"
+    - "Background task 'cleanup_expired' removed 12 rows"
+    - "Request took 0.084s total"
+  shutdown:
+    - "Got signal SIGTERM, shutting down"
+    - "Closing database connections"
+    - "Runserver stopped"
+    - "Flushing cache before exit"
+multiline:
+  probability: 0.0

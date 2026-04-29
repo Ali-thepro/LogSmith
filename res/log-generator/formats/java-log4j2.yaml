@@ -1,0 +1,68 @@
+# Log4j2 default PatternLayout: %d %-5p [%t] %c - %m%n
+# Source: https://logging.apache.org/log4j/2.x/manual/layouts.html#PatternLayout
+name: java-log4j2
+template: "{ts} {level} [{thread}] {logger} - {msg}"
+tokens:
+  ts:     { type: timestamp, format: asctime }
+  level:  { type: weighted, values: { INFO: 75, DEBUG: 10, WARN: 10, ERROR: 5 } }
+  thread: { type: choice, values: [main, pool-1-thread-1, pool-1-thread-2, Thread-7, Timer-0, Async-Executor-1] }
+  logger:
+    type: choice
+    values:
+      - com.example.App
+      - com.example.OrderService
+      - com.example.PaymentClient
+      - com.example.db.JdbcExecutor
+      - org.apache.http.wire
+      - org.apache.kafka.clients.producer.KafkaProducer
+  msg: { type: message_ref }
+messages:
+  startup:
+    - "Application booting - reading config from classpath:application.properties"
+    - "Connecting to jdbc:postgresql://db:5432/app as user=app"
+    - "Database connection pool initialized (size=10)"
+    - "Loaded 42 user records on warmup"
+    - "Registered 3 HTTP endpoints on port 8080"
+    - "Kafka producer initialized (bootstrap.servers=kafka:9092)"
+    - "Application startup complete"
+    - "Health check endpoint wired at /health"
+  steady:
+    - "Processing request id=req-9812"
+    - "Query executed in 12ms: select * from orders where id=?"
+    - "Message dispatched to topic=notifications partition=0 offset=1024"
+    - "Cache hit ratio last 60s: 0.87"
+    - "HTTP call to https://api.example.com returned 200 in 142ms"
+    - "Retrying operation 'payment.charge' (attempt 2 of 3)"
+    - "Transaction tx-221 committed (3 rows affected)"
+    - "Scheduled job 'nightly-rollup' completed in 1.2s"
+    - "Deserialized 42 records from topic=events"
+    - "Accepted connection from 10.0.1.14:52112"
+    - "Background worker processed batch of 128 items"
+    - "Sent email notification to alice@example.com"
+    - "Rate limit check passed for client=u00042"
+    - "Evicted 15 expired entries from local cache"
+    - "Heartbeat OK, sent to coordinator"
+    - "Metric orders.processed incremented by 7"
+    - "Feature flag 'new-checkout' evaluated to true for user=u00013"
+    - "Connection reset by peer on socket 10.0.1.55:443"
+    - "Request parsed successfully (content-length=2341)"
+    - "Worker thread idle, waiting for task"
+    - "Cache 'users' refreshed (128 entries)"
+    - "Downstream service 'fulfilment' responded in 64ms"
+    - "ETL step 'extract' completed in 4.1s"
+    - "ETL step 'transform' completed in 2.3s"
+    - "ETL step 'load' completed in 0.9s"
+  shutdown:
+    - "Received SIGTERM, beginning graceful shutdown"
+    - "Draining inflight requests (2 remaining)"
+    - "Closing Kafka producer"
+    - "Closing database connection pool"
+    - "Shutdown complete"
+multiline:
+  when_level: ERROR
+  probability: 0.5
+  emit: stacktrace
+  stacktrace:
+    flavor: java
+    exceptions: [java.lang.RuntimeException, java.sql.SQLException, java.net.SocketTimeoutException]
+    frames: { min: 6, max: 20 }

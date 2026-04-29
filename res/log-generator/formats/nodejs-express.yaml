@@ -1,0 +1,56 @@
+# morgan `combined` format via Express.
+# Source: https://github.com/expressjs/morgan#combined
+name: nodejs-express
+template: "{ip} - - [{ts}] \"{method} {path} HTTP/1.1\" {status} {size} \"{referer}\" \"{ua}\""
+tokens:
+  ip:      { type: ip, version: 4 }
+  ts:      { type: timestamp, format: "strftime:%d/%b/%Y:%H:%M:%S +0000" }
+  method:  { type: http_method }
+  path:    { type: faker, kind: path }
+  status:  { type: http_status }
+  size:    { type: int, min: 0, max: 50000 }
+  referer: { type: choice, values: ["-", "https://example.com/", "https://google.com/", "https://app.local/dashboard"] }
+  ua:      { type: faker, kind: user_agent }
+messages:
+  startup:
+    - "server starting"
+    - "loaded .env"
+    - "connected to mongodb://db:27017"
+    - "mounted /api router"
+    - "mounted /static handler"
+    - "listening on port 3000"
+    - "using compression middleware"
+    - "ready"
+  steady:
+    - "GET /api/users 200"
+    - "POST /api/users 201"
+    - "GET /api/users/42 200"
+    - "GET / 200"
+    - "GET /static/logo.png 200"
+    - "POST /api/login 200"
+    - "GET /api/orders 200"
+    - "DELETE /api/orders/12 204"
+    - "POST /webhooks/stripe 200"
+    - "GET /health 200"
+    - "GET /metrics 200"
+    - "POST /api/upload 201"
+    - "GET /api/search?q=foo 200"
+    - "GET /api/users/42/orders 200"
+    - "PATCH /api/users/42 200"
+    - "POST /api/orders 400"
+    - "GET /admin 401"
+    - "GET /api/reports 500"
+    - "GET /favicon.ico 404"
+    - "GET /robots.txt 200"
+    - "GET /sitemap.xml 200"
+    - "OPTIONS /api/cors 204"
+    - "POST /api/logout 204"
+    - "GET /api/feed 200"
+    - "PUT /api/profile 200"
+  shutdown:
+    - "received SIGTERM"
+    - "closing http server"
+    - "closing mongodb connection"
+    - "server shutdown complete"
+multiline:
+  probability: 0.0
