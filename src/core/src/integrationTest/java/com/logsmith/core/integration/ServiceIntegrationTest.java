@@ -23,7 +23,6 @@ class ServiceIntegrationTest extends BaseIntegrationTest {
     @Autowired
     private LogServiceRepository logServiceRepository;
 
-    @Disabled
     @Test
     @DisplayName("Create service: persists to DB with correct tenant and fields")
     void createService_persistsToDatabase() {
@@ -47,7 +46,6 @@ class ServiceIntegrationTest extends BaseIntegrationTest {
         assertThat(persisted.getFirst().getTenant().getId()).isEqualTo(testTenant.getId());
     }
 
-    @Disabled
     @Test
     @DisplayName("Tenant isolation: each tenant only sees their own services")
     void getServices_tenantIsolation() {
@@ -79,7 +77,6 @@ class ServiceIntegrationTest extends BaseIntegrationTest {
                 .jsonPath("$[0].name").isEqualTo("svc-tenant-b-" + secondRunId);
     }
 
-    @Disabled
     @Test
     @DisplayName("Create service: duplicate name within same tenant returns 409")
     void createService_duplicateName_returns409() {
@@ -89,14 +86,12 @@ class ServiceIntegrationTest extends BaseIntegrationTest {
         post("/services", new CreateServiceRequest(name, "Second")).expectStatus().isEqualTo(409);
     }
 
-    @Disabled
     @Test
     @DisplayName("Security: unauthenticated request to /services returns 401")
     void getServices_unauthenticated_returns401() {
         getUnauthenticated("/services").expectStatus().isUnauthorized();
     }
 
-    @Disabled
     @Test
     @DisplayName("Update service: persists name and description changes to DB")
     void updateService_persistsChangesToDatabase() {
@@ -118,7 +113,6 @@ class ServiceIntegrationTest extends BaseIntegrationTest {
         assertThat(persisted.getDescription()).isEqualTo("Updated desc");
     }
 
-    @Disabled
     @Test
     @DisplayName("Delete service: removes entity from DB")
     void deleteService_removesFromDatabase() {

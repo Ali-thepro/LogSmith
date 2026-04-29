@@ -68,7 +68,7 @@ integration-test:
     TESTCONTAINERS_RYUK_DISABLED: "true"
   script:
     - cd ${SERVICE_DIR}
-    - ./gradlew :${SERVICE}:integrationTest :${SERVICE}:jacocoIntegrationTestReport
+    - ./gradlew :logsmith-spi:jar :${SERVICE}:integrationTest :${SERVICE}:jacocoIntegrationTestReport
   artifacts:
     when: always
     expire_in: 7 days

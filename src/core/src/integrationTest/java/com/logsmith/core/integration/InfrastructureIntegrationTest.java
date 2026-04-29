@@ -26,7 +26,7 @@ class InfrastructureIntegrationTest extends BaseIntegrationTest {
     @Test
     @DisplayName("PostgreSQL: Should persist and retrieve a tenant entity")
     void postgresContainerShouldBeRunningAndAccessible() {
-        // Given - testTenant already created in @BeforeEach
+        // Given - testTenant already created in @BeforeEach.
 
         // When
         Tenant retrieved = tenantRepository.findById(testTenant.getId()).orElse(null);

@@ -25,6 +25,7 @@ core:
       changes:
         - src/core/**/*
         - src/logsmith-shared/**/*
+        - src/logsmith-spi/**/*
 
 gateway:
   stage: trigger
