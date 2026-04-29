@@ -1,10 +1,16 @@
 package com.logsmith.core.integration.base;
 
+import com.logsmith.core.entity.Permission;
 import com.logsmith.core.entity.Tenant;
+import com.logsmith.core.entity.TenantRole;
 import com.logsmith.core.entity.User;
+import com.logsmith.core.entity.UserTenantRole;
 import com.logsmith.core.integration.util.KeycloakTestUtils;
+import com.logsmith.core.repository.PermissionRepository;
 import com.logsmith.core.repository.TenantRepository;
+import com.logsmith.core.repository.TenantRoleRepository;
 import com.logsmith.core.repository.UserRepository;
+import com.logsmith.core.repository.UserTenantRoleRepository;
 import dasniko.testcontainers.keycloak.KeycloakContainer;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeAll;
@@ -24,10 +30,12 @@ import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.io.File;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
-@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.RANDOM_PORT)
+@SpringBootTest(webEnvironment = SpringBootTest.WebEnvironment.DEFINED_PORT)
 @ActiveProfiles("integration")
 public abstract class BaseIntegrationTest {
 
@@ -42,7 +50,10 @@ public abstract class BaseIntegrationTest {
             .withProviderLibsFrom(List.of(new File("../logsmith-spi/build/libs/logsmith-spi-1.0.0.jar")))
             .withRealmImportFile("logsmith-realm.json")
             .withAdminUsername("admin")
-            .withAdminPassword("admin");
+            .withAdminPassword("admin")
+            .withEnv("LOGSMITH_CORE_INTERNAL_URL", "http://host.docker.internal:18082/internal/users/")
+            .withEnv("LOGSMITH_INTERNAL_SECRET", "dev-internal-secret")
+            .withExtraHost("host.docker.internal", "host-gateway");
 
     @BeforeAll
     static void startContainers() {
@@ -59,6 +70,15 @@ public abstract class BaseIntegrationTest {
 
     @Autowired
     private TenantRepository tenantRepository;
+
+    @Autowired
+    private PermissionRepository permissionRepository;
+
+    @Autowired
+    private TenantRoleRepository tenantRoleRepository;
+
+    @Autowired
+    private UserTenantRoleRepository userTenantRoleRepository;
 
     @Autowired
     private JdbcTemplate jdbcTemplate;
@@ -116,6 +136,7 @@ public abstract class BaseIntegrationTest {
         keycloakUserIdsToCleanup.add(testUserKeycloakId);
         addUserToKeycloakOrganization(testUserKeycloakId, testOrganizationId);
         testUser = saveUserToDb(testUserEmail, testUserKeycloakId, "Test", "User", testTenant);
+        assignAdminRole(testUser, testTenant);
     }
 
     @AfterEach
@@ -210,7 +231,36 @@ public abstract class BaseIntegrationTest {
         String keycloakId = createKeycloakUser(email, password, firstName, lastName);
         keycloakUserIdsToCleanup.add(keycloakId);
         addUserToKeycloakOrganization(keycloakId, tenant.getKeycloakOrgId());
-        return saveUserToDb(email, keycloakId, firstName, lastName, tenant);
+        User user = saveUserToDb(email, keycloakId, firstName, lastName, tenant);
+        assignAdminRole(user, tenant);
+        return user;
+    }
+
+    protected void assignAdminRole(User user, Tenant tenant) {
+        Set<Permission> allPermissions = new HashSet<>(permissionRepository.findAll());
+
+        TenantRole adminRole = tenantRoleRepository
+                .findByTenantAndName(tenant, "ADMIN")
+                .orElseGet(() -> tenantRoleRepository.save(
+                        TenantRole.builder()
+                                .tenant(tenant)
+                                .name("ADMIN")
+                                .description("Administrator with full access")
+                                .isSystem(true)
+                                .isImmutable(true)
+                                .permissions(allPermissions)
+                                .build()
+                ));
+
+        if (!userTenantRoleRepository.existsByUserAndTenantAndTenantRole(user, tenant, adminRole)) {
+            userTenantRoleRepository.save(
+                    UserTenantRole.builder()
+                            .user(user)
+                            .tenant(tenant)
+                            .tenantRole(adminRole)
+                            .build()
+            );
+        }
     }
 
     protected RestTestClient http() {

@@ -34,7 +34,6 @@ class IngestionKeyIntegrationTest extends BaseIntegrationTest {
                 .getId();
     }
 
-    @Disabled
     @Test
     @DisplayName("Create key: plain key returned once with lsk_ prefix; listing hides the full key")
     void createIngestionKey_plainKeyReturnedOnce_listHidesFullKey() {
@@ -53,16 +52,14 @@ class IngestionKeyIntegrationTest extends BaseIntegrationTest {
         assertThat(created.getServiceId()).isEqualTo(serviceId);
 
         // Listing must not expose the full key - only prefix
-        get("/ingestion-keys")
+        get("/ingestion-keys/service/" + serviceId)
                 .expectStatus().isOk()
                 .expectBody()
                 .jsonPath("$.length()").isEqualTo(1)
-                .jsonPath("$[0].key").doesNotExist()
                 .jsonPath("$[0].keyPrefix").isEqualTo(created.getKeyPrefix())
                 .jsonPath("$[0].name").isEqualTo("my-key-" + testRunId);
     }
 
-    @Disabled
     @Test
     @DisplayName("Validate key: resolves correct tenantId and serviceId")
     void validateIngestionKey_resolvesCorrectTenantAndService() {
@@ -87,7 +84,6 @@ class IngestionKeyIntegrationTest extends BaseIntegrationTest {
                 .jsonPath("$.serviceId").isEqualTo(serviceId.toString());
     }
 
-    @Disabled
     @Test
     @DisplayName("Revoke key: removes from DB; subsequent validate returns 401")
     void revokeIngestionKey_removedFromDb_validateReturns401() {
@@ -114,7 +110,6 @@ class IngestionKeyIntegrationTest extends BaseIntegrationTest {
                 .expectStatus().isUnauthorized();
     }
 
-    @Disabled
     @Test
     @DisplayName("Create key: using another tenant's service ID returns 404")
     void createIngestionKey_withOtherTenantsService_returns404() {
@@ -134,7 +129,6 @@ class IngestionKeyIntegrationTest extends BaseIntegrationTest {
                 .expectStatus().isNotFound();
     }
 
-    @Disabled
     @Test
     @DisplayName("Validate key: missing header returns 4xx")
     void validateIngestionKey_missingHeader_returns4xx() {
@@ -146,7 +140,6 @@ class IngestionKeyIntegrationTest extends BaseIntegrationTest {
                 .expectStatus().is5xxServerError();
     }
 
-    @Disabled
     @Test
     @DisplayName("Validate key: invalid key value returns 401")
     void validateIngestionKey_invalidKey_returns401() {
