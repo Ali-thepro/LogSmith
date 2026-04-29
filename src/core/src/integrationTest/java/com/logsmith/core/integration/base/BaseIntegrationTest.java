@@ -26,6 +26,7 @@ import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.client.RestTestClient;
+import org.testcontainers.Testcontainers;
 import org.testcontainers.postgresql.PostgreSQLContainer;
 
 import java.io.File;
@@ -46,17 +47,19 @@ public abstract class BaseIntegrationTest {
             .withUsername("logsmith")
             .withPassword("logsmith");
 
+    private static final int APP_PORT = 18082;
+
     static final KeycloakContainer keycloak = new KeycloakContainer("quay.io/keycloak/keycloak:26.5.2")
             .withProviderLibsFrom(List.of(new File("../logsmith-spi/build/libs/logsmith-spi-1.0.0.jar")))
             .withRealmImportFile("logsmith-realm.json")
             .withAdminUsername("admin")
             .withAdminPassword("admin")
-            .withEnv("LOGSMITH_CORE_INTERNAL_URL", "http://host.docker.internal:18082/internal/users/")
-            .withEnv("LOGSMITH_INTERNAL_SECRET", "dev-internal-secret")
-            .withExtraHost("host.docker.internal", "host-gateway");
+            .withEnv("LOGSMITH_CORE_INTERNAL_URL", "http://host.testcontainers.internal:" + APP_PORT + "/internal/users/")
+            .withEnv("LOGSMITH_INTERNAL_SECRET", "dev-internal-secret");
 
     @BeforeAll
     static void startContainers() {
+        Testcontainers.exposeHostPorts(APP_PORT);
         if (!postgres.isRunning()) postgres.start();
         if (!keycloak.isRunning()) keycloak.start();
     }
