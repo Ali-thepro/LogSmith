@@ -46,14 +46,6 @@ services:
     networks:
       - logsmith
 
-  flog:
-    image: mingrammer/flog
-    command: ["-f", "json", "-o", "/logs/flog.log", "-t", "log", "-w", "-n", "20", "-d", "2s", "-l"]
-    volumes:
-      - ./logs:/logs
-    networks:
-      - logsmith
-
   fluent-bit:
     image: fluent/fluent-bit:latest
     ports:
@@ -64,8 +56,6 @@ services:
       - ./logs:/logs
     environment:
       INGESTION_KEY: ${INGESTION_KEY}
-    depends_on:
-      - flog
     networks:
       - logsmith
 

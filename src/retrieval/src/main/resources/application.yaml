@@ -49,7 +49,7 @@ retrieval:
     max-delete-retries: ${RETRIEVAL_CLEANUP_MAX_DELETE_RETRIES:10}
     failed-grace-hours: ${RETRIEVAL_CLEANUP_FAILED_GRACE_HOURS:1}
   retention-cleanup:
-    enabled: ${RETRIEVAL_RETENTION_CLEANUP_ENABLED:true} 
+    enabled: ${RETRIEVAL_RETENTION_CLEANUP_ENABLED:false}
     interval-ms: ${RETRIEVAL_RETENTION_CLEANUP_INTERVAL_MS:60000} # cleanup interval in milliseconds
     global-concurrency: ${RETRIEVAL_RETENTION_CLEANUP_GLOBAL_CONCURRENCY:10} # number of tenants to cleanup concurrently globally
     max-retries: ${RETRIEVAL_RETENTION_CLEANUP_MAX_RETRIES:3} # max number of retries for a tenant cleanup operation

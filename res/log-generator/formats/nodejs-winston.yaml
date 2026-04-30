@@ -1,0 +1,68 @@
+# winston default printf format.
+# Source: https://github.com/winstonjs/winston
+name: nodejs-winston
+template: "{ts} [{level}]: {msg} {meta}"
+tokens:
+  ts:    { type: timestamp, format: iso8601 }
+  level: { type: weighted, values: { info: 75, debug: 10, warn: 10, error: 5 } }
+  meta:
+    type: choice
+    values:
+      - '{"path":"/api/users","status":200}'
+      - '{"path":"/api/orders","status":201}'
+      - '{"path":"/api/login","status":200}'
+      - '{"user_id":42}'
+      - '{"request_id":"req-abc123"}'
+      - '{"latency_ms":42}'
+      - '{"cache":"hit"}'
+      - '{"cache":"miss"}'
+  msg:   { type: message_ref }
+messages:
+  startup:
+    - "express server starting"
+    - "loading environment"
+    - "connected to redis"
+    - "connected to postgres"
+    - "mounted api routes"
+    - "mounted auth middleware"
+    - "listening on :3000"
+    - "ready"
+  steady:
+    - "request served"
+    - "user created"
+    - "user updated"
+    - "order placed"
+    - "order cancelled"
+    - "auth token issued"
+    - "auth token refreshed"
+    - "cache key set"
+    - "cache key invalidated"
+    - "webhook received"
+    - "webhook dispatched"
+    - "email queued"
+    - "email sent"
+    - "background job picked up"
+    - "background job completed"
+    - "metric emitted"
+    - "feature flag evaluated"
+    - "downstream call succeeded"
+    - "downstream call retried"
+    - "rate limit check"
+    - "session created"
+    - "session destroyed"
+    - "file uploaded"
+    - "file processed"
+    - "audit entry written"
+  shutdown:
+    - "received SIGINT"
+    - "closing http listener"
+    - "closing redis connection"
+    - "shutdown complete"
+multiline:
+  when_level: error
+  probability: 0.3
+  emit: stacktrace
+  stacktrace:
+    flavor: node
+    exceptions: [TypeError, ReferenceError, Error]
+    frames: { min: 4, max: 15 }

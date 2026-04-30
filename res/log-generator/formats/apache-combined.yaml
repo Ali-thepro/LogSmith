@@ -1,0 +1,25 @@
+# Apache httpd `combined` LogFormat.
+# Source: https://httpd.apache.org/docs/current/logs.html#accesslog
+name: apache-combined
+template: "{ip} - {user} [{ts}] \"{method} {path} HTTP/1.1\" {status} {size} \"{referer}\" \"{ua}\""
+tokens:
+  ip:      { type: ip, version: 4 }
+  user:    { type: choice, values: ["-", "-", "-", "frank", "mary"] }
+  ts:      { type: timestamp, format: "strftime:%d/%b/%Y:%H:%M:%S +0000" }
+  method:  { type: http_method }
+  path:    { type: faker, kind: path }
+  status:  { type: http_status }
+  size:    { type: int, min: 0, max: 50000 }
+  referer: { type: choice, values: ["-", "https://example.com/", "https://duckduckgo.com/", "https://www.bing.com/"] }
+  ua:      { type: faker, kind: user_agent }
+messages:
+  startup:
+    - "[mpm_event:notice] AH00489: Apache/2.4.58 configured -- resuming normal operations"
+    - "[core:notice] AH00094: Command line: '/usr/sbin/httpd -D FOREGROUND'"
+  steady:
+    - "127.0.0.1 - - [{ts}] \"GET / HTTP/1.1\" 200 612 \"-\" \"curl/8.1\""
+    - "127.0.0.1 - - [{ts}] \"GET /info.php HTTP/1.1\" 200 2341 \"-\" \"Mozilla/5.0\""
+  shutdown:
+    - "[mpm_event:notice] AH00491: caught SIGTERM, shutting down"
+multiline:
+  probability: 0.0

@@ -1,0 +1,60 @@
+# Go 1.21+ log/slog TextHandler.
+# Source: https://pkg.go.dev/log/slog
+name: go-slog
+template: "time={ts} level={level} msg=\"{msg}\" method={method} path={path} status={status}"
+tokens:
+  ts:     { type: timestamp, format: rfc3339 }
+  level:  { type: weighted, values: { INFO: 75, DEBUG: 10, WARN: 10, ERROR: 5 } }
+  method: { type: http_method }
+  path:   { type: faker, kind: path }
+  status: { type: http_status }
+  msg:    { type: message_ref }
+messages:
+  startup:
+    - "service booting"
+    - "read config from env"
+    - "listening on :8080"
+    - "connected to postgres://db:5432"
+    - "registered 14 http handlers"
+    - "metrics exporter initialized"
+    - "tracer configured with endpoint=otel:4317"
+    - "ready"
+  steady:
+    - "request served"
+    - "sql query executed"
+    - "cache lookup"
+    - "kafka publish succeeded"
+    - "downstream call complete"
+    - "retry scheduled"
+    - "circuit breaker state transition"
+    - "token validated"
+    - "rate limit allowed"
+    - "background job started"
+    - "background job completed"
+    - "health probe ok"
+    - "goroutine pool resized"
+    - "connection accepted"
+    - "connection closed"
+    - "message consumed from topic"
+    - "event published to bus"
+    - "cache eviction run"
+    - "metric recorded"
+    - "feature flag evaluated"
+    - "parsed request body"
+    - "validated input schema"
+    - "emitted audit log"
+    - "graceful drain started"
+    - "persisted snapshot to disk"
+  shutdown:
+    - "received SIGTERM"
+    - "draining connections"
+    - "flushing buffered events"
+    - "shutdown complete"
+multiline:
+  when_level: ERROR
+  probability: 0.4
+  emit: stacktrace
+  stacktrace:
+    flavor: go
+    exceptions: [panic, "runtime error: invalid memory address or nil pointer dereference", "goroutine leaked"]
+    frames: { min: 6, max: 20 }

@@ -21,6 +21,9 @@
     "partitioner.class": "io.confluent.connect.storage.partitioner.TimeBasedPartitioner",
     "partition.duration.ms": "3600000",
     "path.format": "'year'=YYYY/'month'=MM/'day'=dd/'hour'=HH",
+    "timestamp.extractor": "RecordField",
+    "timestamp.field": "@timestamp",
+    "timestamp.format": "yyyy-MM-dd'T'HH:mm:ss.SSSX",
     "locale": "en_US",
     "timezone": "UTC",
 

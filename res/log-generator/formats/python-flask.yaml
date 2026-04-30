@@ -1,0 +1,54 @@
+# Werkzeug dev server access log + Flask app logger.
+# Source: https://werkzeug.palletsprojects.com/en/latest/serving/
+name: python-flask
+template: "{ip} - - [{ts}] \"{method} {path} HTTP/1.1\" {status} -"
+tokens:
+  ip:     { type: ip, version: 4 }
+  ts:     { type: timestamp, format: "strftime:%d/%b/%Y %H:%M:%S" }
+  method: { type: http_method }
+  path:   { type: faker, kind: path }
+  status: { type: http_status }
+  msg:    { type: message_ref }
+messages:
+  startup:
+    - "* Serving Flask app 'app'"
+    - "* Debug mode: on"
+    - "WARNING: This is a development server. Do not use it in a production deployment."
+    - "* Running on http://127.0.0.1:5000"
+    - "* Restarting with stat"
+    - "* Debugger is active!"
+    - "* Debugger PIN: 123-456-789"
+    - "Press CTRL+C to quit"
+  steady:
+    - "127.0.0.1 - - [{ts}] \"GET /login HTTP/1.1\" 200 -"
+    - "127.0.0.1 - - [{ts}] \"POST /login HTTP/1.1\" 302 -"
+    - "127.0.0.1 - - [{ts}] \"GET /dashboard HTTP/1.1\" 200 -"
+    - "127.0.0.1 - - [{ts}] \"GET /static/app.css HTTP/1.1\" 200 -"
+    - "127.0.0.1 - - [{ts}] \"GET /health HTTP/1.1\" 200 -"
+    - "app.login_manager loaded user id=42"
+    - "app.orders created order for user=alice qty=3"
+    - "app.database query took 11ms"
+    - "app.cache miss key='user:42'"
+    - "app.session saved for sid=sess-alpha"
+    - "flask.routing matched endpoint 'orders.list'"
+    - "app.mail sent welcome email to alice@example.com"
+    - "app.api call to downstream returned 200 in 98ms"
+    - "app.auth token refreshed for subject=alice"
+    - "app.orders request validated"
+    - "app.orders order 42 updated (status=paid)"
+    - "app.jobs background task 'nightly_export' scheduled"
+    - "app.jobs background task 'nightly_export' completed"
+    - "app.audit event recorded user_id=42 action=login"
+    - "app.errors ignored spurious 404 on /favicon.ico"
+    - "app.orders inserted 3 line items"
+    - "app.db transaction committed in 4ms"
+    - "app.cache set key='user:42' ttl=300"
+    - "app.feature flag 'new_cart' enabled for user=42"
+    - "app.metrics incremented 'orders.placed' by 1"
+  shutdown:
+    - "* Shutting down..."
+    - "* Exiting"
+    - "app.cleanup closed database connections"
+    - "app.cleanup flushed metrics sink"
+multiline:
+  probability: 0.0

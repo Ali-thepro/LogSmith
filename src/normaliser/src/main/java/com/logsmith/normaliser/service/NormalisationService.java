@@ -1,5 +1,7 @@
 package com.logsmith.normaliser.service;
 
+import com.github.benmanes.caffeine.cache.Cache;
+import com.github.benmanes.caffeine.cache.Caffeine;
 import com.logsmith.parser.dto.ParserProfileDto;
 import com.logsmith.parser.ParsingEngine;
 import com.logsmith.parser.ParsingEngineFactory;
@@ -12,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import tools.jackson.databind.json.JsonMapper;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -36,9 +39,27 @@ public class NormalisationService {
             "raw", "parser_profile_version"
     );
 
+    // Sentinels stored in the pattern cache for non-pattern parse paths.
+    private static final String ISO_NATIVE_SENTINEL = "__iso_native__";
+    private static final String EPOCH_MILLIS_SENTINEL = "__epoch_millis__";
+    private static final String EPOCH_SECONDS_SENTINEL = "__epoch_seconds__";
+
     private final ParsingEngineFactory parsingEngineFactory;
     private final RedactionEngine redactionEngine;
     private final JsonMapper jsonMapper;
+
+    // Per-profile memoisation of the timestamp pattern (or sentinel) that last
+    // parsed successfully. Cuts the Auto-mode cost from O(FALLBACK_FORMATS) per
+    // line to a single parse attempt after the first hit. Version is part of
+    // the key so profile edits invalidate automatically.
+    private final Cache<String, String> tsPatternCache = Caffeine.newBuilder()
+            .expireAfterAccess(Duration.ofHours(1))
+            .maximumSize(500)
+            .build();
+
+    private static String cacheKey(ParserProfileDto profile) {
+        return profile.getId() + ":" + profile.getVersion();
+    }
 
     public Map<String, Object> normalise(LogWrapper wrapper, ParserProfileDto profile) {
         String rawLine = extractRawLine(wrapper);
@@ -88,7 +109,7 @@ public class NormalisationService {
             Object ts = parsed.get(profile.getTimestampField());
             if (ts != null) {
                 String raw = String.valueOf(ts);
-                String iso = tryConvertToIso(raw, profile.getTimestampFormat());
+                String iso = tryConvertToIso(raw, profile.getTimestampFormat(), profile);
                 if (iso != null) {
                     return iso;
                 }
@@ -116,28 +137,46 @@ public class NormalisationService {
      */
     private static final List<String> FALLBACK_FORMATS = List.of(
             "dd/MMM/yyyy:HH:mm:ss Z",          // Apache/Nginx access log
+            "dd/MMM/yyyy HH:mm:ss",            // Werkzeug/Flask dev-server access log (space separator, no zone)
             "yyyy-MM-dd'T'HH:mm:ss.SSSXXX",    // ISO with ms and colon zone
             "yyyy-MM-dd'T'HH:mm:ss.SSSZ",      // ISO with ms and numeric zone
             "yyyy-MM-dd'T'HH:mm:ssXXX",        // ISO without ms, colon zone
             "yyyy-MM-dd'T'HH:mm:ssZ",          // ISO without ms, numeric zone
             "yyyy-MM-dd HH:mm:ss.SSSZ",        // space-separated with ms + zone
             "yyyy-MM-dd HH:mm:ssZ",            // space-separated + zone
+            "yyyy-MM-dd HH:mm:ss,SSS",         // Python asctime / Log4j %d{DEFAULT}, comma-separated ms (no zone -> UTC)
             "yyyy-MM-dd HH:mm:ss.SSS",         // space-separated with ms (no zone -> UTC)
             "yyyy-MM-dd HH:mm:ss",             // space-separated (no zone -> UTC)
+            "yyyy/MM/dd - HH:mm:ss",           // Gin default access log
+            "MMdd HH:mm:ss.SSSSSS",            // glog default prefix (no year; year defaulted to current)
             "MMM  d HH:mm:ss",                 // RFC 3164 syslog (single-digit day, double space)
             "MMM d HH:mm:ss",                  // RFC 3164 syslog (single space)
             "MMM dd HH:mm:ss"                  // RFC 3164 syslog (padded day)
     );
 
-    private String tryConvertToIso(String raw, String timestampFormat) {
+    private String tryConvertToIso(String raw, String timestampFormat, ParserProfileDto profile) {
         if (raw == null || raw.isBlank()) {
             return null;
         }
         String trimmed = raw.trim();
+        String key = cacheKey(profile);
+
+        // Fast path: replay the pattern (or sentinel) that last parsed successfully
+        // for this profile. Avoids walking FALLBACK_FORMATS per line in Auto mode.
+        String cached = tsPatternCache.getIfPresent(key);
+        if (cached != null) {
+            String hit = tryWithCached(trimmed, cached);
+            if (hit != null) {
+                return hit;
+            }
+            // Cached pattern no longer matches (log shape drift or profile reconfig);
+            // fall through and re-detect, overwriting the entry on success.
+        }
 
         // 1) Numeric epoch values (seconds or milliseconds) - common for JSON logs.
         String epoch = tryParseEpoch(trimmed, timestampFormat);
         if (epoch != null) {
+            tsPatternCache.put(key, epochSentinelFor(trimmed, timestampFormat));
             return epoch;
         }
 
@@ -146,6 +185,7 @@ public class NormalisationService {
                 && !"ISO8601".equalsIgnoreCase(timestampFormat)) {
             String parsed = tryParseWithPattern(trimmed, timestampFormat);
             if (parsed != null) {
+                tsPatternCache.put(key, timestampFormat);
                 return parsed;
             }
         }
@@ -153,6 +193,7 @@ public class NormalisationService {
         // 3) ISO 8601 (Instant.parse / ISO_DATE_TIME).
         String iso = tryParseIsoInstant(trimmed);
         if (iso != null) {
+            tsPatternCache.put(key, ISO_NATIVE_SENTINEL);
             return iso;
         }
 
@@ -162,11 +203,40 @@ public class NormalisationService {
         for (String pattern : FALLBACK_FORMATS) {
             String parsed = tryParseWithPattern(trimmed, pattern);
             if (parsed != null) {
+                tsPatternCache.put(key, pattern);
                 return parsed;
             }
         }
 
         return null;
+    }
+
+    private String tryWithCached(String trimmed, String cached) {
+        return switch (cached) {
+            case ISO_NATIVE_SENTINEL -> tryParseIsoInstant(trimmed);
+            case EPOCH_MILLIS_SENTINEL -> tryParseEpoch(trimmed, "epoch_millis");
+            case EPOCH_SECONDS_SENTINEL -> tryParseEpoch(trimmed, "epoch_seconds");
+            default -> tryParseWithPattern(trimmed, cached);
+        };
+    }
+
+    private static String epochSentinelFor(String raw, String timestampFormat) {
+        if ("epoch_millis".equalsIgnoreCase(timestampFormat)) {
+            return EPOCH_MILLIS_SENTINEL;
+        }
+        if ("epoch_seconds".equalsIgnoreCase(timestampFormat)) {
+            return EPOCH_SECONDS_SENTINEL;
+        }
+        // Auto-detected numeric epoch: pick the right sentinel by magnitude so
+        // the fast-path on the next line doesn't have to re-sniff.
+        String digits = raw.contains(".") ? raw.substring(0, raw.indexOf('.')) : raw;
+        try {
+            return Long.parseLong(digits) > 10_000_000_000L
+                    ? EPOCH_MILLIS_SENTINEL
+                    : EPOCH_SECONDS_SENTINEL;
+        } catch (NumberFormatException e) {
+            return EPOCH_SECONDS_SENTINEL;
+        }
     }
 
     private String tryParseEpoch(String raw, String timestampFormat) {

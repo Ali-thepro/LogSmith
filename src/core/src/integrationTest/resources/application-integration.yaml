@@ -1,3 +1,6 @@
+server:
+  port: 18082
+
 spring:
   datasource:
     driver-class-name: org.postgresql.Driver

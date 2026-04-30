@@ -1,0 +1,56 @@
+# uvicorn + FastAPI default access log.
+# Source: https://www.uvicorn.org/settings/ and https://fastapi.tiangolo.com/
+name: python-fastapi
+template: "{ts} INFO:     {ip}:{port} - \"{method} {path} HTTP/1.1\" {status} {status_text}"
+tokens:
+  ts:     { type: timestamp, format: iso8601 }
+  ip:     { type: ip, version: 4, private: true }
+  port:   { type: int, min: 40000, max: 65000 }
+  method: { type: http_method }
+  path:   { type: faker, kind: path }
+  status: { type: http_status }
+  status_text: { type: choice, values: [OK, Created, "No Content", "Moved Permanently", "Bad Request", Unauthorized, Forbidden, "Not Found", "Internal Server Error", "Bad Gateway", "Service Unavailable", "Gateway Timeout"] }
+  msg:    { type: message_ref }
+messages:
+  startup:
+    - "INFO:     Started server process [{pid}]"
+    - "INFO:     Waiting for application startup."
+    - "INFO:     Application startup complete."
+    - "INFO:     Uvicorn running on http://0.0.0.0:8000 (Press CTRL+C to quit)"
+    - "INFO:     Will watch for changes in these directories: ['/app']"
+    - "INFO:     Started reloader process using StatReload"
+    - "DEBUG:    Loaded routes: 23"
+    - "DEBUG:    Connected to postgres:5432/app"
+  steady:
+    - "INFO:     127.0.0.1:52341 - \"POST /items/ HTTP/1.1\" 201 Created"
+    - "INFO:     127.0.0.1:52342 - \"GET /items/42 HTTP/1.1\" 200 OK"
+    - "INFO:     127.0.0.1:52343 - \"DELETE /items/42 HTTP/1.1\" 204 No Content"
+    - "INFO:     127.0.0.1:52344 - \"GET /docs HTTP/1.1\" 200 OK"
+    - "INFO:     127.0.0.1:52345 - \"GET /openapi.json HTTP/1.1\" 200 OK"
+    - "DEBUG:    request.validated body against ItemCreate schema"
+    - "DEBUG:    dependency get_db resolved"
+    - "DEBUG:    dependency get_current_user resolved user_id=42"
+    - "INFO:     background task 'send_receipt' dispatched"
+    - "INFO:     websocket client connected /ws/orders"
+    - "INFO:     websocket client disconnected /ws/orders"
+    - "INFO:     SQL: SELECT id, name FROM items WHERE id = $1"
+    - "INFO:     cache hit for key='items:42'"
+    - "INFO:     cache miss for key='items:99'"
+    - "WARNING:  slow request: GET /reports took 1.82s"
+    - "INFO:     rate limiter allowed request from 10.0.1.5"
+    - "INFO:     jwt token validated for subject=alice@example.com"
+    - "INFO:     health check OK"
+    - "DEBUG:    middleware 'CORS' processed preflight OPTIONS"
+    - "DEBUG:    middleware 'GZip' compressed response (2341 -> 812 bytes)"
+    - "INFO:     dependency 'redis' responded in 3ms"
+    - "INFO:     migrated 0 pending alembic revisions"
+    - "INFO:     sent notification to 42 subscribers"
+    - "INFO:     accepted upload of file size=1024bytes"
+    - "INFO:     processed batch of 128 items"
+  shutdown:
+    - "INFO:     Shutting down"
+    - "INFO:     Waiting for application shutdown."
+    - "INFO:     Application shutdown complete."
+    - "INFO:     Finished server process [{pid}]"
+multiline:
+  probability: 0.0

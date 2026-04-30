@@ -1,0 +1,55 @@
+# Gin web framework access log.
+# Source: https://github.com/gin-gonic/gin (default logger output)
+name: go-gin
+template: "[GIN] {ts} | {status} | {latency}ms | {ip} | {method} {path}"
+tokens:
+  ts:      { type: timestamp, format: "strftime:%Y/%m/%d - %H:%M:%S" }
+  status:  { type: http_status }
+  latency: { type: int, min: 1, max: 350 }
+  ip:      { type: ip, version: 4, private: true }
+  method:  { type: http_method }
+  path:    { type: faker, kind: path }
+  msg:     { type: message_ref }
+messages:
+  startup:
+    - "[GIN-debug] [WARNING] Creating an Engine instance with the Logger and Recovery middleware already attached."
+    - "[GIN-debug] [WARNING] Running in \"debug\" mode. Switch to \"release\" mode in production."
+    - "[GIN-debug] GET    /health                     --> main.healthHandler (3 handlers)"
+    - "[GIN-debug] GET    /api/users                  --> main.listUsersHandler (4 handlers)"
+    - "[GIN-debug] POST   /api/users                  --> main.createUserHandler (4 handlers)"
+    - "[GIN-debug] Listening and serving HTTP on :8080"
+    - "[GIN-debug] trusted proxies set to [0.0.0.0/0]"
+    - "[GIN-debug] Environment variable PORT=\"8080\""
+  steady:
+    - "[GIN] {ts} | 200 |   12.3ms | 127.0.0.1 | GET /api/health"
+    - "[GIN] {ts} | 201 |   48.1ms | 10.0.1.5 | POST /api/users"
+    - "[GIN] {ts} | 404 |    2.4ms | 127.0.0.1 | GET /favicon.ico"
+    - "[GIN] {ts} | 200 |   19.7ms | 10.0.1.5 | GET /api/orders"
+    - "[GIN] {ts} | 500 |  842.1ms | 10.0.1.9 | POST /api/payments"
+    - "[GIN] {ts} | 304 |    1.2ms | 127.0.0.1 | GET /static/app.css"
+    - "[GIN] {ts} | 200 |    8.9ms | 10.0.1.5 | GET /metrics"
+    - "[GIN] {ts} | 401 |    0.5ms | 10.0.1.7 | GET /api/admin"
+    - "[GIN] {ts} | 200 |   22.3ms | 10.0.1.5 | PUT /api/users/42"
+    - "[GIN] {ts} | 204 |    3.1ms | 10.0.1.5 | DELETE /api/users/42"
+    - "[GIN] {ts} | 200 |  102.4ms | 10.0.1.5 | GET /api/reports/daily"
+    - "[GIN] {ts} | 502 |   15.3ms | 10.0.1.5 | GET /api/upstream/data"
+    - "[GIN] {ts} | 403 |    1.8ms | 10.0.1.11 | POST /api/secrets"
+    - "[GIN] {ts} | 200 |    4.5ms | 10.0.1.5 | GET /"
+    - "[GIN] {ts} | 200 |   33.2ms | 10.0.1.5 | POST /api/login"
+    - "[GIN] {ts} | 422 |    2.1ms | 10.0.1.5 | POST /api/orders"
+    - "[GIN] {ts} | 200 |  212.0ms | 10.0.1.5 | GET /api/search"
+    - "[GIN] {ts} | 200 |   14.4ms | 10.0.1.5 | GET /api/feed"
+    - "[GIN] {ts} | 201 |   62.7ms | 10.0.1.5 | POST /api/uploads"
+    - "[GIN] {ts} | 503 |    8.2ms | 10.0.1.5 | GET /api/downstream/data"
+    - "[GIN] {ts} | 200 |   11.9ms | 10.0.1.5 | GET /api/users/42/orders"
+    - "[GIN] {ts} | 200 |    6.3ms | 10.0.1.5 | OPTIONS /api/cors"
+    - "[GIN] {ts} | 400 |    1.7ms | 10.0.1.5 | POST /api/orders"
+    - "[GIN] {ts} | 200 |   27.6ms | 10.0.1.5 | PATCH /api/users/42"
+    - "[GIN] {ts} | 200 |    9.1ms | 10.0.1.5 | HEAD /api/items/42"
+  shutdown:
+    - "[GIN-debug] server received shutdown signal"
+    - "[GIN-debug] draining active connections"
+    - "[GIN-debug] server exited cleanly"
+    - "[GIN-debug] goodbye"
+multiline:
+  probability: 0.0

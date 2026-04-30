@@ -1,0 +1,50 @@
+# RFC 5424 modern syslog.
+# Source: https://www.rfc-editor.org/rfc/rfc5424 (examples section)
+name: syslog-rfc5424
+template: "<{pri}>1 {ts} {host} {app} {procid} {msgid} - {msg}"
+tokens:
+  pri:    { type: int, min: 0, max: 191 }
+  ts:     { type: timestamp, format: iso8601 }
+  host:   { type: choice, values: [host1.example.com, web-01, app-02, db-primary, worker-3] }
+  app:    { type: choice, values: [su, sshd, myapp, nginx, systemd, redis-server] }
+  procid: { type: int, min: 100, max: 99999 }
+  msgid:  { type: choice, values: [ID47, TCPIN, AUTH, HTTP, SYS, APP] }
+  msg:    { type: message_ref }
+messages:
+  startup:
+    - "BOMapplication starting"
+    - "BOMsystemd: Reached target Multi-User System"
+    - "BOMmyapp: bound to 0.0.0.0:8080"
+  steady:
+    - "BOM'su root' failed for lonvick on /dev/pts/8"
+    - "BOMsession opened for user bob by (uid=1001)"
+    - "BOMuser alice authenticated"
+    - "BOMcache hit for key 'session-abc'"
+    - "BOMdispatched webhook to https://example.com/hook"
+    - "BOMrequest served in 14ms"
+    - "BOMkafka: produced message to topic orders offset=12345"
+    - "BOMkernel: eth0 link up"
+    - "BOMHTTP GET /api/users 200"
+    - "BOMHTTP POST /api/orders 201"
+    - "BOMquery executed SELECT * FROM users WHERE id=$1 (2.1ms)"
+    - "BOMcache miss key='user:99'"
+    - "BOMretry scheduled for job #481"
+    - "BOMcircuit breaker 'payments' transitioned to HALF_OPEN"
+    - "BOMheartbeat sent"
+    - "BOMaudit: user alice changed role to admin"
+    - "BOMmetric orders.placed=1"
+    - "BOMbackground job 'rollup' completed in 2.3s"
+    - "BOMconnection from 10.0.1.5:52341 established"
+    - "BOMconnection to 10.0.1.5:52341 closed"
+    - "BOMfeature flag 'new-ui' evaluated to true for u00042"
+    - "BOMtoken refreshed for subject=alice"
+    - "BOMrate limiter allowed request"
+    - "BOMrate limiter throttled request"
+    - "BOMpersisted snapshot to /var/lib/app"
+    - "BOMrotated log segment"
+  shutdown:
+    - "BOMreceived SIGTERM"
+    - "BOMdraining connections"
+    - "BOMshutdown complete"
+multiline:
+  probability: 0.0

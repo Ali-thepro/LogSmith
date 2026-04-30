@@ -1,0 +1,48 @@
+# RFC 3164 BSD syslog.
+# Source: https://www.rfc-editor.org/rfc/rfc3164 (examples section)
+name: syslog-rfc3164
+template: "<{pri}>{ts} {host} {app}: {msg}"
+tokens:
+  pri:  { type: int, min: 0, max: 191 }
+  ts:   { type: timestamp, format: rfc3164 }
+  host: { type: choice, values: [mymachine, web01, app02, db-primary, worker-3] }
+  app:  { type: choice, values: [su, sshd, cron, kernel, sudo, systemd, nginx] }
+  msg:  { type: message_ref }
+messages:
+  startup:
+    - "init: system booted"
+    - "systemd: Started daily apt timer"
+    - "systemd: Reached target Multi-User System"
+  steady:
+    - "'su root' failed for lonvick on /dev/pts/8"
+    - "session opened for user bob by (uid=1001)"
+    - "session closed for user bob"
+    - "CRON[2412]: (root) CMD (/usr/local/bin/backup.sh)"
+    - "accepted publickey for alice from 10.0.1.5 port 52342 ssh2"
+    - "disconnected from user alice 10.0.1.5 port 52342"
+    - "kernel: eth0: link up, 1000Mbps, full-duplex"
+    - "sudo: pam_unix(sudo:session): session opened for user root"
+    - "systemd[1]: Starting Daily apt upgrade and clean activities"
+    - "systemd[1]: Finished Daily apt upgrade and clean activities"
+    - "cron[1001]: (www-data) CMD (cd /var/www && /usr/bin/php artisan schedule:run)"
+    - "nginx: 127.0.0.1 - - GET / 200"
+    - "sshd[2104]: refused connect from 192.0.2.99"
+    - "kernel: Out of memory: Kill process 4211 (worker) score 820"
+    - "kernel: TCP: request_sock_TCP: Possible SYN flooding on port 80"
+    - "systemd[1]: Stopping snap.lxd.daemon.service"
+    - "systemd[1]: Started Rotate log files"
+    - "sshd: Failed password for invalid user admin from 192.0.2.44 port 52341"
+    - "cron: (root) RELOAD (/etc/cron.d/anacron)"
+    - "systemd-logind: New session 42 of user alice"
+    - "systemd-logind: Removed session 42"
+    - "dhclient: DHCPACK of 10.0.1.5 from 10.0.1.1"
+    - "NetworkManager[812]: device (eth0): state change: activated"
+    - "kernel: usb 1-1: new high-speed USB device number 4"
+    - "audit: type=1400 avc: denied { read } for pid=812 comm=\"sshd\""
+  shutdown:
+    - "systemd[1]: Stopping..."
+    - "systemd-shutdown[1]: Sending SIGTERM to remaining processes"
+    - "systemd-shutdown[1]: Unmounting file systems"
+    - "kernel: reboot: Power down"
+multiline:
+  probability: 0.0
