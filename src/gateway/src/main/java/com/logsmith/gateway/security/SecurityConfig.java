@@ -25,7 +25,7 @@ public class SecurityConfig {
                         .pathMatchers(HttpMethod.POST, "/api/auth/register").permitAll()
                         .pathMatchers("/api/internal/**").permitAll()
                         .pathMatchers("/ingest").permitAll()
-                        .pathMatchers("/actuator/health").permitAll()
+                        .pathMatchers("/actuator/health", "/actuator/prometheus", "/actuator/metrics").permitAll()
                         .pathMatchers("/error").permitAll()
                         .anyExchange().authenticated())
                 .oauth2ResourceServer(oauth2 -> oauth2
