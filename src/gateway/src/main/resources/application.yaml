@@ -1,29 +1,61 @@
 spring:
-  application:
-    name: gateway
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: http://localhost:8180/realms/logsmith
-  cloud:
-    gateway:
-      server:
-        webflux:
-          httpclient:
-            pool:
-              max-idle-time: 5m
-              max-life-time: 10m
+    application:
+        name: gateway
+    security:
+        oauth2:
+            resourceserver:
+                jwt:
+                    issuer-uri: http://localhost:8180/realms/logsmith
+    cloud:
+        gateway:
+            server:
+                webflux:
+                    httpclient:
+                        pool:
+                            max-idle-time: 5m
+                            max-life-time: 10m
 
 server:
-  port: 8080
+    port: 8080
 
 logsmith:
-  core:
-    url: http://localhost:8081
-  ingest:
-    url: http://localhost:8082
-  search:
-    url: http://localhost:8086
-  retrieval:
-    url: http://localhost:8087
+    core:
+        url: http://localhost:8081
+    ingest:
+        url: http://localhost:8082
+    search:
+        url: http://localhost:8086
+    retrieval:
+        url: http://localhost:8087
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,info,prometheus,metrics
+    endpoint:
+        prometheus:
+            access: read-only
+    metrics:
+        tags:
+            application: ${spring.application.name}
+    tracing:
+        # 100% sampling for demo; in production drop to ~0.1.
+        sampling:
+            probability: 1.0
+    opentelemetry:
+        tracing:
+            export:
+                otlp:
+                    endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+    otlp:
+        metrics:
+            export:
+                enabled: false
+    observations:
+        annotations:
+            enabled: true
+
+logging:
+    pattern:
+        level: "%5p [${spring.application.name:-},%X{traceId:-},%X{spanId:-}]"
