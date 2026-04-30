@@ -137,6 +137,19 @@ public class S3ArchiveScanner {
         return key != null && key.startsWith("topics/logs.normalised." + tenantId + ".");
     }
 
+    public static String extractServiceId(String key, String tenantId) {
+        if (!isTenantScopedKey(key, tenantId)) {
+            return null;
+        }
+        String prefix = "topics/logs.normalised." + tenantId + ".";
+        int start = prefix.length();
+        int slash = key.indexOf('/', start);
+        if (slash <= start) {
+            return null;
+        }
+        return key.substring(start, slash);
+    }
+
     private boolean isOlderThanCutoff(String key, Instant cutoff) {
         Instant partitionHour = extractPartitionHour(key);
         if (partitionHour == null) {

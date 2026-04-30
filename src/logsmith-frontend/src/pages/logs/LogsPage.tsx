@@ -263,6 +263,9 @@ export function LogsPage() {
               onTimeRangeChange={handleTimeRangeChange}
               bounds={archiveBounds}
               hidePresets={isArchiveTarget}
+              disableAbsoluteRange={isArchiveTarget}
+              disabledReason="Absolute range is fixed for restored archives."
+              disabled={isArchiveTarget}
             />
             <AutoRefreshPicker
               interval={autoRefresh.interval}
