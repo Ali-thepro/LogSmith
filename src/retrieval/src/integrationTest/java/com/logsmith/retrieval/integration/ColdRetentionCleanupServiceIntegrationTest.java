@@ -9,6 +9,7 @@ import com.logsmith.retrieval.service.S3RetentionDeletionService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.opensearch.client.opensearch.OpenSearchClient;
+import org.opensearch.client.opensearch.indices.OpenSearchIndicesClient;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -24,8 +25,9 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.atLeastOnce;
-import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.verify;
 
 @SpringBootTest
 @ActiveProfiles("integration")
@@ -53,6 +55,7 @@ class ColdRetentionCleanupServiceIntegrationTest {
     private S3RetentionDeletionService s3RetentionDeletionService;
 
     private UUID tenantId;
+    private OpenSearchIndicesClient openSearchIndicesClient;
 
     @BeforeEach
     void setUp() {
@@ -63,10 +66,12 @@ class ColdRetentionCleanupServiceIntegrationTest {
                 "insert into tenants (id, keycloak_org_id, cold_retention_days, is_active) values (?, ?, ?, ?)",
                 tenantId, UUID.randomUUID().toString(), 30, true
         );
+        openSearchIndicesClient = mock(OpenSearchIndicesClient.class);
+        when(openSearchClient.indices()).thenReturn(openSearchIndicesClient);
     }
 
     @Test
-    void shouldCreateCompletedRunWhenDeletionSucceeds() {
+    void shouldCreateCompletedRunWhenDeletionSucceeds() throws Exception {
         when(s3ArchiveScanner.listTenantObjectsOlderThan(eq(tenantId.toString()), any(Instant.class)))
                 .thenReturn(List.of(
                         "topics/logs.normalised." + tenantId + ".svc/year=2026/month=01/day=01/hour=01/file.json"
@@ -83,6 +88,7 @@ class ColdRetentionCleanupServiceIntegrationTest {
         assertThat(run.getStatus()).isEqualTo(ColdRetentionCleanupStatus.COMPLETED);
         assertThat(run.getObjectsScanned()).isEqualTo(1);
         assertThat(run.getObjectsDeleted()).isEqualTo(1);
+        verify(openSearchIndicesClient, atLeastOnce()).delete(any(java.util.function.Function.class));
     }
 
     @Test

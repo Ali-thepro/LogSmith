@@ -11,6 +11,9 @@ interface TimeRangePickerProps {
   onTimeRangeChange: (range: TimeRange) => void
   bounds?: { from: string; to: string } | null
   hidePresets?: boolean
+  disableAbsoluteRange?: boolean
+  disabledReason?: string
+  disabled?: boolean
 }
 
 function toDatetimeLocal(iso: string): string {
@@ -46,6 +49,9 @@ export function TimeRangePicker({
   onTimeRangeChange,
   bounds = null,
   hidePresets = false,
+  disableAbsoluteRange = false,
+  disabledReason,
+  disabled = false,
 }: TimeRangePickerProps) {
   const [open, setOpen] = useState(false)
   const [customFrom, setCustomFrom] = useState(() => toDatetimeLocal(timeRange.from))
@@ -86,22 +92,31 @@ export function TimeRangePicker({
   }
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open} onOpenChange={(next) => { if (!disabled) setOpen(next) }}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="gap-1.5 shrink-0">
+        <Button variant="outline" size="sm" className="gap-1.5 shrink-0" disabled={disabled}>
           <Clock className="h-3.5 w-3.5" />
           <span className="text-xs">{formatLabel(timeRange)}</span>
         </Button>
       </PopoverTrigger>
       <PopoverContent className="w-64 p-0" align="end">
         <div className="p-3 border-b border-border space-y-2">
-          <p className="text-xs font-medium text-muted-foreground">Absolute time range</p>
+          <p className={cn(
+            'text-xs font-medium text-muted-foreground',
+            disableAbsoluteRange && 'opacity-60'
+          )}>
+            Absolute time range
+          </p>
+          {disableAbsoluteRange && disabledReason && (
+            <p className="text-[11px] text-muted-foreground opacity-80">{disabledReason}</p>
+          )}
           <div className="space-y-1.5">
             <label className="text-xs text-muted-foreground">From</label>
             <input
               type="datetime-local"
               value={customFrom}
               onChange={(e) => setCustomFrom(e.target.value)}
+              disabled={disableAbsoluteRange}
               className="w-full rounded-md border border-input bg-background px-2 py-1 text-xs"
             />
           </div>
@@ -111,10 +126,16 @@ export function TimeRangePicker({
               type="datetime-local"
               value={customTo}
               onChange={(e) => setCustomTo(e.target.value)}
+              disabled={disableAbsoluteRange}
               className="w-full rounded-md border border-input bg-background px-2 py-1 text-xs"
             />
           </div>
-          <Button size="sm" className="w-full text-xs" onClick={handleApplyCustom}>
+          <Button
+            size="sm"
+            className={cn('w-full text-xs', disableAbsoluteRange && 'opacity-60')}
+            onClick={handleApplyCustom}
+            disabled={disableAbsoluteRange}
+          >
             Apply time range
           </Button>
         </div>

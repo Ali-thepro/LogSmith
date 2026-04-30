@@ -6,6 +6,7 @@ import com.logsmith.retrieval.entity.ColdRetentionCleanupStatus;
 import com.logsmith.retrieval.repository.ColdRetentionCleanupRunRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.opensearch.client.opensearch.OpenSearchClient;
 import org.springframework.stereotype.Service;
 
 import java.time.Instant;
@@ -13,6 +14,7 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Slf4j
 @Service
@@ -25,6 +27,7 @@ public class ColdRetentionCleanupService {
     private final TenantRetentionPolicyReader policyReader;
     private final S3ArchiveScanner s3ArchiveScanner;
     private final S3RetentionDeletionService deletionService;
+    private final OpenSearchClient openSearchClient;
     private final ColdRetentionCleanupRunRepository runRepository;
     private final RetrievalProperties properties;
 
@@ -72,6 +75,7 @@ public class ColdRetentionCleanupService {
                 run.setRetryCount(run.getRetryCount() + 1);
                 run.setErrorMessage(String.join("; ", result.errors()));
             } else {
+                deleteServiceIndices(policy.tenantId().toString(), candidates);
                 run.setStatus(ColdRetentionCleanupStatus.COMPLETED);
             }
         } catch (Exception ex) {
@@ -89,6 +93,25 @@ public class ColdRetentionCleanupService {
                     run.getObjectsScanned(),
                     run.getObjectsDeleted(),
                     run.getObjectsSkipped());
+        }
+    }
+
+    private void deleteServiceIndices(String tenantId, List<String> s3Keys) {
+        Set<String> serviceIds = s3Keys.stream()
+                .map(key -> S3ArchiveScanner.extractServiceId(key, tenantId))
+                .filter(serviceId -> serviceId != null && !serviceId.isBlank())
+                .collect(Collectors.toSet());
+
+        for (String serviceId : serviceIds) {
+            String indexName = "logs-" + tenantId + "--" + serviceId;
+            try {
+                openSearchClient.indices().delete(d -> d.index(indexName));
+            } catch (Exception ex) {
+                String message = ex.getMessage() == null ? "" : ex.getMessage();
+                if (!message.contains("index_not_found_exception")) {
+                    throw new IllegalStateException("Failed deleting OpenSearch index " + indexName, ex);
+                }
+            }
         }
     }
 }
