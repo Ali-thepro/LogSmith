@@ -300,8 +300,8 @@ export function useLogSearchParams(options?: UseLogSearchParamsOptions): UseLogS
   }, [updateParams])
 
   const clearAll = useCallback(() => {
-    setSearchParams({}, { replace: true })
-  }, [setSearchParams])
+    updateParams({ q: null, level: null, filters: null })
+  }, [updateParams])
 
   const refresh = useCallback(() => {
     setRefreshCounter((c) => c + 1)
