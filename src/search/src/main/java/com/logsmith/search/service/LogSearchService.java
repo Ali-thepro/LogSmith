@@ -5,6 +5,7 @@ import com.logsmith.search.dto.request.LogSearchRequest;
 import com.logsmith.search.dto.response.LogEntry;
 import com.logsmith.search.dto.response.LogSearchResponse;
 import com.logsmith.search.exception.ServiceUnavailableException;
+import com.logsmith.search.metrics.SearchMetrics;
 import com.logsmith.shared.security.TenantContextHolder;
 import io.github.resilience4j.bulkhead.annotation.Bulkhead;
 import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
@@ -40,12 +41,22 @@ public class LogSearchService {
     private final QueryBuilderService queryBuilderService;
     private final SearchTargetResolver searchTargetResolver;
     private final SearchProperties searchProperties;
+    private final SearchMetrics searchMetrics;
 
     @CircuitBreaker(name = "opensearch-search", fallbackMethod = "searchFallback")
     @RateLimiter(name = "opensearch-search")
     @Retry(name = "opensearch-search")
     @Bulkhead(name = "opensearch-search")
     public LogSearchResponse search(LogSearchRequest request) throws Exception {
+        long start = System.nanoTime();
+        try {
+            return doSearch(request);
+        } finally {
+            searchMetrics.recordQuery("simple", System.nanoTime() - start);
+        }
+    }
+
+    private LogSearchResponse doSearch(LogSearchRequest request) throws Exception {
         String postgresTenantId = getPostgresTenantId();
         LogSearchRequest resolved = applyDefaults(request);
         SearchTargetResolver.ResolvedSearchTarget target = searchTargetResolver.resolve(

@@ -3,6 +3,7 @@ package com.logsmith.retrieval.service;
 import com.logsmith.retrieval.config.RetrievalProperties;
 import com.logsmith.retrieval.entity.RetrievalJobStatus;
 import com.logsmith.retrieval.entity.SelectiveRetrievalJob;
+import com.logsmith.retrieval.metrics.RetrievalMetrics;
 import com.logsmith.retrieval.repository.SelectiveRetrievalJobRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -34,6 +35,7 @@ public class RetrievalWorker {
     private final SourceCursorCodec sourceCursorCodec;
     private final JsonMapper jsonMapper;
     private final RetrievalProperties properties;
+    private final RetrievalMetrics retrievalMetrics;
 
     public void processNextJob() {
         Optional<UUID> jobId = claimNextQueuedJob();
@@ -61,6 +63,7 @@ public class RetrievalWorker {
             return;
         }
 
+        retrievalMetrics.jobStarted();
         try {
             createRestoreIndexIfMissing(job.getRestoreIndex());
             SourceCursor cursor = sourceCursorCodec.fromJson(job.getSourceCursor());
@@ -116,6 +119,8 @@ public class RetrievalWorker {
                 failed.setCompletedAt(Instant.now());
                 jobRepository.save(failed);
             }
+        } finally {
+            retrievalMetrics.jobFinished();
         }
     }
 

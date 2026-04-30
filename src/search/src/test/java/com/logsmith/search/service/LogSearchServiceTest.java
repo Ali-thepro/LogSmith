@@ -4,6 +4,7 @@ import com.logsmith.search.config.SearchProperties;
 import com.logsmith.search.dto.request.LogSearchRequest;
 import com.logsmith.search.dto.response.LogEntry;
 import com.logsmith.search.dto.response.LogSearchResponse;
+import com.logsmith.search.metrics.SearchMetrics;
 import com.logsmith.search.util.RequestContextTestUtils;
 import com.logsmith.shared.security.TenantContext;
 import com.logsmith.shared.security.TenantContextHolder;
@@ -51,6 +52,9 @@ class LogSearchServiceTest {
 
     @Mock
     private SearchTargetResolver searchTargetResolver;
+
+    @Mock
+    private SearchMetrics searchMetrics;
 
     @InjectMocks
     private LogSearchService logSearchService;

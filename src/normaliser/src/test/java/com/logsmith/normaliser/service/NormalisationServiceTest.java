@@ -7,7 +7,9 @@ import com.logsmith.parser.ParsingEngineFactory;
 import com.logsmith.parser.model.LogFormat;
 import com.logsmith.parser.model.LogWrapper;
 import com.logsmith.parser.model.TimestampSource;
+import com.logsmith.normaliser.metrics.NormaliserMetrics;
 import com.logsmith.parser.redaction.RedactionEngine;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import tools.jackson.databind.json.JsonMapper;
@@ -28,7 +30,8 @@ class NormalisationServiceTest {
         JsonParsingEngine jsonEngine = new JsonParsingEngine(jsonMapper);
         ParsingEngineFactory factory = new ParsingEngineFactory(jsonEngine, grokEngine);
         RedactionEngine redactionEngine = new RedactionEngine(jsonMapper);
-        service = new NormalisationService(factory, redactionEngine, jsonMapper);
+        NormaliserMetrics metrics = new NormaliserMetrics(new SimpleMeterRegistry());
+        service = new NormalisationService(factory, redactionEngine, jsonMapper, metrics);
     }
 
     @Test

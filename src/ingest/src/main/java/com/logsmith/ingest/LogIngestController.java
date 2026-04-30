@@ -1,5 +1,6 @@
 package com.logsmith.ingest;
 
+import com.logsmith.ingest.metrics.IngestMetrics;
 import com.logsmith.parser.model.LogWrapper;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
@@ -11,6 +12,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.kafka.core.KafkaTemplate;
 import org.springframework.web.bind.annotation.*;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -27,13 +29,16 @@ public class LogIngestController {
     private final KafkaTemplate<String, LogWrapper> kafkaTemplate;
     private final CircuitBreaker circuitBreaker;
     private final Retry retry;
+    private final IngestMetrics ingestMetrics;
 
     public LogIngestController(KafkaTemplate<String, LogWrapper> kafkaTemplate,
                                CircuitBreakerRegistry circuitBreakerRegistry,
-                               RetryRegistry retryRegistry) {
+                               RetryRegistry retryRegistry,
+                               IngestMetrics ingestMetrics) {
         this.kafkaTemplate = kafkaTemplate;
         this.circuitBreaker = circuitBreakerRegistry.circuitBreaker("kafka-producer");
         this.retry = retryRegistry.retry("kafka-producer");
+        this.ingestMetrics = ingestMetrics;
     }
 
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
@@ -75,6 +80,15 @@ public class LogIngestController {
         List<LogWrapper> wrappers = logEntries.stream()
                 .map(entry -> new LogWrapper(tenantId, serviceId, profileId, entry.get("log")))
                 .toList();
+
+        long totalBytes = 0L;
+        for (LogWrapper wrapper : wrappers) {
+            Object payload = wrapper.getPayload();
+            if (payload instanceof String str) {
+                totalBytes += str.getBytes(StandardCharsets.UTF_8).length;
+            }
+        }
+        ingestMetrics.recordIngested(totalBytes, wrappers.size());
 
         return sendWithResilience(wrappers);
     }

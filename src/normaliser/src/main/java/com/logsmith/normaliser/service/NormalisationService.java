@@ -2,10 +2,12 @@ package com.logsmith.normaliser.service;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.logsmith.normaliser.metrics.NormaliserMetrics;
 import com.logsmith.parser.dto.ParserProfileDto;
 import com.logsmith.parser.ParsingEngine;
 import com.logsmith.parser.ParsingEngineFactory;
 import com.logsmith.parser.dto.RedactionRulesDto;
+import com.logsmith.parser.dto.RedactionRulesDto.RedactionRule;
 import com.logsmith.parser.model.LogWrapper;
 import com.logsmith.parser.model.TimestampSource;
 import com.logsmith.parser.redaction.RedactionEngine;
@@ -47,6 +49,7 @@ public class NormalisationService {
     private final ParsingEngineFactory parsingEngineFactory;
     private final RedactionEngine redactionEngine;
     private final JsonMapper jsonMapper;
+    private final NormaliserMetrics metrics;
 
     // Per-profile memoisation of the timestamp pattern (or sentinel) that last
     // parsed successfully. Cuts the Auto-mode cost from O(FALLBACK_FORMATS) per
@@ -65,7 +68,15 @@ public class NormalisationService {
         String rawLine = extractRawLine(wrapper);
 
         ParsingEngine engine = parsingEngineFactory.getEngine(profile.getFormat());
-        Map<String, Object> parsed = engine.parse(rawLine, profile.getParsingRules());
+        long parseStart = System.nanoTime();
+        Map<String, Object> parsed;
+        try {
+            parsed = engine.parse(rawLine, profile.getParsingRules());
+            metrics.recordParse(String.valueOf(profile.getId()), true, System.nanoTime() - parseStart);
+        } catch (RuntimeException ex) {
+            metrics.recordParse(String.valueOf(profile.getId()), false, System.nanoTime() - parseStart);
+            throw ex;
+        }
 
         Map<String, Object> redacted = redactionEngine.applyRedaction(parsed, profile.getRedactionRules());
 

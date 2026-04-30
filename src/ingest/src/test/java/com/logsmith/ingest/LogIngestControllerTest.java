@@ -1,11 +1,13 @@
 package com.logsmith.ingest;
 
+import com.logsmith.ingest.metrics.IngestMetrics;
 import com.logsmith.parser.model.LogWrapper;
 import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import io.github.resilience4j.circuitbreaker.CircuitBreakerRegistry;
 import io.github.resilience4j.retry.Retry;
 import io.github.resilience4j.retry.RetryConfig;
 import io.github.resilience4j.retry.RetryRegistry;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -60,7 +62,8 @@ class LogIngestControllerTest {
         retry = Retry.of("kafka-producer", config);
         when(retryRegistry.retry("kafka-producer")).thenReturn(retry);
 
-        controller = new LogIngestController(kafkaTemplate, circuitBreakerRegistry, retryRegistry);
+        IngestMetrics ingestMetrics = new IngestMetrics(new SimpleMeterRegistry());
+        controller = new LogIngestController(kafkaTemplate, circuitBreakerRegistry, retryRegistry, ingestMetrics);
     }
 
     @Test

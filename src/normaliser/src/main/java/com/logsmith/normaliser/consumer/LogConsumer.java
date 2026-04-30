@@ -1,6 +1,7 @@
 package com.logsmith.normaliser.consumer;
 
 import com.logsmith.parser.dto.ParserProfileDto;
+import com.logsmith.normaliser.metrics.NormaliserMetrics;
 import com.logsmith.normaliser.service.CachedProfileService;
 import com.logsmith.normaliser.service.NormalisationService;
 import com.logsmith.parser.model.LogWrapper;
@@ -25,6 +26,7 @@ public class LogConsumer {
     private final CachedProfileService cachedProfileService;
     private final NormalisationService normalisationService;
     private final KafkaTemplate<String, Map<String, Object>> kafkaTemplate;
+    private final NormaliserMetrics metrics;
 
     @Value("${logsmith.normaliser.dlq-topic:logs.dlq.normaliser}")
     private String dlqTopic;
@@ -40,6 +42,7 @@ public class LogConsumer {
             if (wrapper.getParserProfileId() == null) {
                 log.warn("No parserProfileId on record from topic={} partition={} offset={}",
                         record.topic(), record.partition(), record.offset());
+                metrics.recordError("unknown_profile");
                 sendToDlq(record, "Missing parserProfileId");
                 ack.acknowledge();
                 return;
@@ -48,6 +51,7 @@ public class LogConsumer {
             Optional<ParserProfileDto> profile = cachedProfileService.getProfile(wrapper.getParserProfileId());
             if (profile.isEmpty()) {
                 log.warn("Profile not found for id={}", wrapper.getParserProfileId());
+                metrics.recordError("unknown_profile");
                 sendToDlq(record, "Parser profile not found: " + wrapper.getParserProfileId());
                 ack.acknowledge();
                 return;
@@ -58,13 +62,33 @@ public class LogConsumer {
             String outputTopic = "logs.normalised." + wrapper.getTenantId() + "." + wrapper.getServiceId();
             kafkaTemplate.send(outputTopic, normalised).get();
 
+            metrics.recordProcessed();
             ack.acknowledge();
         } catch (Exception e) {
             log.error("Failed to normalise record from topic={} partition={} offset={}: {}",
                     record.topic(), record.partition(), record.offset(), e.getMessage(), e);
+            metrics.recordError(classifyError(e));
             sendToDlq(record, e.getMessage());
             ack.acknowledge();
         }
+    }
+
+    private static String classifyError(Exception e) {
+        String msg = e.getMessage();
+        if (msg == null) {
+            return "unknown";
+        }
+        String lower = msg.toLowerCase();
+        if (lower.contains("grok") || lower.contains("parse") || lower.contains("mismatch")) {
+            return "grok_mismatch";
+        }
+        if (lower.contains("timeout") || lower.contains("timed out")) {
+            return "timeout";
+        }
+        if (lower.contains("redact")) {
+            return "redaction_fail";
+        }
+        return "unknown";
     }
 
     private void sendToDlq(ConsumerRecord<String, LogWrapper> record, String errorReason) {

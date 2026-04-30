@@ -1,8 +1,10 @@
 package com.logsmith.normaliser.consumer;
 
 import com.logsmith.parser.dto.ParserProfileDto;
+import com.logsmith.normaliser.metrics.NormaliserMetrics;
 import com.logsmith.normaliser.service.CachedProfileService;
 import com.logsmith.normaliser.service.NormalisationService;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import com.logsmith.parser.model.LogFormat;
 import com.logsmith.parser.model.LogWrapper;
 import com.logsmith.parser.model.TimestampSource;
@@ -52,7 +54,8 @@ class LogConsumerTest {
 
     @BeforeEach
     void setUp() {
-        consumer = new LogConsumer(cachedProfileService, normalisationService, kafkaTemplate);
+        NormaliserMetrics metrics = new NormaliserMetrics(new SimpleMeterRegistry());
+        consumer = new LogConsumer(cachedProfileService, normalisationService, kafkaTemplate, metrics);
         ReflectionTestUtils.setField(consumer, "dlqTopic", "logs.dlq.normaliser");
     }
 

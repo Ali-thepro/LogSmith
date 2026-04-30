@@ -6,8 +6,10 @@ import com.logsmith.alerting.entity.AlertType;
 import com.logsmith.alerting.entity.LogService;
 import com.logsmith.alerting.entity.NotificationStatus;
 import com.logsmith.alerting.entity.Tenant;
+import com.logsmith.alerting.metrics.AlertingMetrics;
 import com.logsmith.alerting.repository.AlertRuleFireRepository;
 import com.logsmith.alerting.repository.AlertRuleRepository;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 
 import java.time.Instant;
@@ -31,8 +33,9 @@ class AlertRuleEvaluationServiceTest {
         AlertRuleRepository ruleRepository = mock(AlertRuleRepository.class);
         AlertRuleFireRepository fireRepository = mock(AlertRuleFireRepository.class);
 
+        AlertingMetrics alertingMetrics = new AlertingMetrics(new SimpleMeterRegistry());
         AlertRuleEvaluationService service = new AlertRuleEvaluationService(
-                searchService, evaluator, dispatcher, ruleRepository, fireRepository
+                searchService, evaluator, dispatcher, ruleRepository, fireRepository, alertingMetrics
         );
 
         AlertRule rule = thresholdRule();
@@ -55,8 +58,9 @@ class AlertRuleEvaluationServiceTest {
         AlertRuleRepository ruleRepository = mock(AlertRuleRepository.class);
         AlertRuleFireRepository fireRepository = mock(AlertRuleFireRepository.class);
 
+        AlertingMetrics alertingMetrics = new AlertingMetrics(new SimpleMeterRegistry());
         AlertRuleEvaluationService service = new AlertRuleEvaluationService(
-                searchService, evaluator, dispatcher, ruleRepository, fireRepository
+                searchService, evaluator, dispatcher, ruleRepository, fireRepository, alertingMetrics
         );
 
         AlertRule rule = thresholdRule();
@@ -75,8 +79,9 @@ class AlertRuleEvaluationServiceTest {
         AlertRuleRepository ruleRepository = mock(AlertRuleRepository.class);
         AlertRuleFireRepository fireRepository = mock(AlertRuleFireRepository.class);
 
+        AlertingMetrics alertingMetrics = new AlertingMetrics(new SimpleMeterRegistry());
         AlertRuleEvaluationService service = new AlertRuleEvaluationService(
-                searchService, evaluator, dispatcher, ruleRepository, fireRepository
+                searchService, evaluator, dispatcher, ruleRepository, fireRepository, alertingMetrics
         );
 
         AlertRule rule = thresholdRule();
@@ -98,8 +103,9 @@ class AlertRuleEvaluationServiceTest {
         AlertRuleRepository ruleRepository = mock(AlertRuleRepository.class);
         AlertRuleFireRepository fireRepository = mock(AlertRuleFireRepository.class);
 
+        AlertingMetrics alertingMetrics = new AlertingMetrics(new SimpleMeterRegistry());
         AlertRuleEvaluationService service = new AlertRuleEvaluationService(
-                searchService, evaluator, dispatcher, ruleRepository, fireRepository
+                searchService, evaluator, dispatcher, ruleRepository, fireRepository, alertingMetrics
         );
 
         AlertRule rule = silenceRule();
@@ -121,8 +127,9 @@ class AlertRuleEvaluationServiceTest {
         AlertRuleRepository ruleRepository = mock(AlertRuleRepository.class);
         AlertRuleFireRepository fireRepository = mock(AlertRuleFireRepository.class);
 
+        AlertingMetrics alertingMetrics = new AlertingMetrics(new SimpleMeterRegistry());
         AlertRuleEvaluationService service = new AlertRuleEvaluationService(
-                searchService, evaluator, dispatcher, ruleRepository, fireRepository
+                searchService, evaluator, dispatcher, ruleRepository, fireRepository, alertingMetrics
         );
 
         AlertRule rule = thresholdRule();
