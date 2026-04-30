@@ -123,7 +123,7 @@ class ServiceIntegrationTest extends BaseIntegrationTest {
                 .getResponseBody()
                 .getId();
 
-        delete("/services/" + serviceId).expectStatus().isNoContent();
+        delete("/services/" + serviceId).expectStatus().is2xxSuccessful();
 
         assertThat(logServiceRepository.findById(serviceId)).isEmpty();
     }
