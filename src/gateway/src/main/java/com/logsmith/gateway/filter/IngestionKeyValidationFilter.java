@@ -46,7 +46,18 @@ public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<I
                 return unauthorized(exchange, "Missing or empty X-INGESTION-KEY header");
             }
 
+            // IMPORTANT: switchIfEmpty and onErrorResume must only cover validateKey(),
+            // NOT chain.filter(). chain.filter() returns Mono<Void> which never emits
+            // an element, so switchIfEmpty would always fire if placed after flatMap.
             return validateKey(ingestionKey)
+                    .switchIfEmpty(Mono.defer(() ->
+                            unauthorized(exchange, "Invalid or inactive ingestion key")
+                                    .then(Mono.<ValidationResult>empty())))
+                    .onErrorResume(e -> {
+                        log.error("Error validating ingestion key", e);
+                        return unauthorized(exchange, "Ingestion key validation failed")
+                                .then(Mono.<ValidationResult>empty());
+                    })
                     .flatMap(validationResult -> {
                         var requestBuilder = request.mutate()
                                 .header(VALIDATED_TENANT_ID_HEADER, validationResult.tenantId().toString())
@@ -55,13 +66,9 @@ public class IngestionKeyValidationFilter extends AbstractGatewayFilterFactory<I
                             requestBuilder.header(VALIDATED_PARSER_PROFILE_ID_HEADER, validationResult.parserProfileId().toString());
                         }
                         ServerHttpRequest modifiedRequest = requestBuilder.build();
-                        log.debug("Validated ingestion key for tenant ID: {}, service ID: {}, parser profile ID: {}", validationResult.tenantId(), validationResult.serviceId(), validationResult.parserProfileId());
+                        log.debug("Validated ingestion key for tenant ID: {}, service ID: {}, parser profile ID: {}",
+                                validationResult.tenantId(), validationResult.serviceId(), validationResult.parserProfileId());
                         return chain.filter(exchange.mutate().request(modifiedRequest).build());
-                    })
-                    .switchIfEmpty(Mono.defer(() -> unauthorized(exchange, "Invalid or inactive ingestion key")))
-                    .onErrorResume(e -> {
-                        log.error("Error validating ingestion key", e);
-                        return unauthorized(exchange, "Ingestion key validation failed");
                     });
         };
     }
