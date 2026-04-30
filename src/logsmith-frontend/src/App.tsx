@@ -1,4 +1,4 @@
-import { Routes, Route, Navigate, useNavigate } from 'react-router-dom'
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { AuthGuard } from '@/components/auth/AuthGuard'
 import { RbacInitializer } from '@/components/auth/RbacInitializer'
 import { PermissionRoute } from '@/components/auth/PermissionRoute'
@@ -33,15 +33,18 @@ import { useEffect } from 'react'
 function App() {
   const { isAuthenticated, error } = useAuth()
   const navigate = useNavigate()
+  const location = useLocation()
 
   useEffect(() => {
-    if (error && !isAuthenticated) {
+    // If an auth attempt fails (e.g. Keycloak redirect error), keep public routes usable.
+    // Otherwise users can get stuck in a redirect loop where /register never renders.
+    if (error && !isAuthenticated && location.pathname !== '/register') {
       navigate('/', {
         state: {},
         replace: true,
       })
     }
-  }, [error, isAuthenticated, navigate])
+  }, [error, isAuthenticated, navigate, location.pathname])
 
   return (
     <>
