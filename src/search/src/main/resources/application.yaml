@@ -1,133 +1,166 @@
 server:
-  port: 8086
+    port: 8086
 
 spring:
-  application:
-    name: search
-  threads:
-    virtual:
-      enabled: true
-  security:
-    oauth2:
-      resourceserver:
-        jwt:
-          issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/logsmith}
-  kafka:
-    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
-    consumer:
-      auto-offset-reset: latest
-      enable-auto-commit: false
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
-      properties:
-        spring.json.trusted.packages: "com.logsmith.*,java.util,java.lang"
-        spring.json.value.default.type: "java.util.HashMap"
-        max.poll.records: 500
-        max.poll.interval.ms: 300000
-        fetch.max.wait.ms: 200
-        session.timeout.ms: 10000
-        heartbeat.interval.ms: 3000
+    application:
+        name: search
+    threads:
+        virtual:
+            enabled: true
+    security:
+        oauth2:
+            resourceserver:
+                jwt:
+                    issuer-uri: ${KEYCLOAK_ISSUER_URI:http://localhost:8180/realms/logsmith}
+    kafka:
+        bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+        consumer:
+            auto-offset-reset: latest
+            enable-auto-commit: false
+            key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+            value-deserializer: org.springframework.kafka.support.serializer.JacksonJsonDeserializer
+            properties:
+                spring.json.trusted.packages: "com.logsmith.*,java.util,java.lang"
+                spring.json.value.default.type: "java.util.HashMap"
+                max.poll.records: 500
+                max.poll.interval.ms: 300000
+                fetch.max.wait.ms: 200
+                session.timeout.ms: 10000
+                heartbeat.interval.ms: 3000
 
 opensearch:
-  host: ${OPENSEARCH_HOST:localhost}
-  port: ${OPENSEARCH_PORT:9200}
-  scheme: ${OPENSEARCH_SCHEME:http}
+    host: ${OPENSEARCH_HOST:localhost}
+    port: ${OPENSEARCH_PORT:9200}
+    scheme: ${OPENSEARCH_SCHEME:http}
 
 logsmith:
-  search:
-    default-page-size: 100
-    max-page-size: 500
-    default-time-range-minutes: 15
-    query-timeout-seconds: 30
-    live-tail:
-      max-per-tenant: 10
-      max-per-user-service: 3
-      target-rate-per-sec: 200
-      buffer-size: 1000
-      heartbeat-interval-sec: 10
-      idle-timeout-min: 15
-      token-expiry-grace-sec: 30
-  retrieval:
-    base-url: ${RETRIEVAL_SERVICE_URL:http://localhost:8087}
+    search:
+        default-page-size: 100
+        max-page-size: 500
+        default-time-range-minutes: 15
+        query-timeout-seconds: 30
+        live-tail:
+            max-per-tenant: 10
+            max-per-user-service: 3
+            target-rate-per-sec: 200
+            buffer-size: 1000
+            heartbeat-interval-sec: 10
+            idle-timeout-min: 15
+            token-expiry-grace-sec: 30
+    retrieval:
+        base-url: ${RETRIEVAL_SERVICE_URL:http://localhost:8087}
 
 management:
-  endpoints:
-    web:
-      exposure:
-        include: health
+    endpoints:
+        web:
+            exposure:
+                include: health,info,prometheus,metrics
+    endpoint:
+        prometheus:
+            access: read-only
+    metrics:
+        tags:
+            application: ${spring.application.name}
+        distribution:
+            percentiles-histogram:
+                http.server.requests: true
+    tracing:
+        sampling:
+            probability: 1.0
+    opentelemetry:
+        tracing:
+            export:
+                otlp:
+                    endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+            instrumentation:
+                jdbc:
+                    enabled: false
+                elasticsearch:
+                    enabled: false
+    otlp:
+        metrics:
+            export:
+                enabled: false
+    observations:
+        annotations:
+            enabled: true
+
+logging:
+    pattern:
+        level: "%5p [${spring.application.name:-},%X{traceId:-},%X{spanId:-}]"
 
 resilience4j:
-  circuitbreaker:
-    configs:
-      default:
-        registerHealthIndicator: true
-        slidingWindowType: COUNT_BASED
-        slidingWindowSize: 10
-        minimumNumberOfCalls: 5
-        failureRateThreshold: 50
-        slowCallRateThreshold: 80
-        slowCallDurationThreshold: 5s
-        waitDurationInOpenState: 15s
-        permittedNumberOfCallsInHalfOpenState: 3
-        automaticTransitionFromOpenToHalfOpenEnabled: true
-        recordExceptions:
-          - java.io.IOException
-          - java.net.ConnectException
-          - java.net.SocketTimeoutException
-    instances:
-      opensearch-search:
-        baseConfig: default
-      opensearch-aggregations:
-        baseConfig: default
-        slowCallDurationThreshold: 10s
+    circuitbreaker:
+        configs:
+            default:
+                registerHealthIndicator: true
+                slidingWindowType: COUNT_BASED
+                slidingWindowSize: 10
+                minimumNumberOfCalls: 5
+                failureRateThreshold: 50
+                slowCallRateThreshold: 80
+                slowCallDurationThreshold: 5s
+                waitDurationInOpenState: 15s
+                permittedNumberOfCallsInHalfOpenState: 3
+                automaticTransitionFromOpenToHalfOpenEnabled: true
+                recordExceptions:
+                    - java.io.IOException
+                    - java.net.ConnectException
+                    - java.net.SocketTimeoutException
+        instances:
+            opensearch-search:
+                baseConfig: default
+            opensearch-aggregations:
+                baseConfig: default
+                slowCallDurationThreshold: 10s
 
-  retry:
-    configs:
-      default:
-        maxAttempts: 3
-        waitDuration: 500ms
-        enableExponentialBackoff: true
-        exponentialBackoffMultiplier: 2
-        enableRandomizedWait: true
-        randomizedWaitFactor: 0.5
-        failAfterMaxAttempts: true
-    instances:
-      opensearch-search:
-        baseConfig: default
-        retryExceptions:
-          - java.io.IOException
-          - java.net.ConnectException
-          - java.net.SocketTimeoutException
-        ignoreExceptions:
-          - com.logsmith.search.exception.InvalidQueryException
-      opensearch-aggregations:
-        baseConfig: default
-        retryExceptions:
-          - java.io.IOException
-          - java.net.ConnectException
+    retry:
+        configs:
+            default:
+                maxAttempts: 3
+                waitDuration: 500ms
+                enableExponentialBackoff: true
+                exponentialBackoffMultiplier: 2
+                enableRandomizedWait: true
+                randomizedWaitFactor: 0.5
+                failAfterMaxAttempts: true
+        instances:
+            opensearch-search:
+                baseConfig: default
+                retryExceptions:
+                    - java.io.IOException
+                    - java.net.ConnectException
+                    - java.net.SocketTimeoutException
+                ignoreExceptions:
+                    - com.logsmith.search.exception.InvalidQueryException
+            opensearch-aggregations:
+                baseConfig: default
+                retryExceptions:
+                    - java.io.IOException
+                    - java.net.ConnectException
 
-  ratelimiter:
-    configs:
-      default:
-        registerHealthIndicator: true
-        eventConsumerBufferSize: 100
-    instances:
-      opensearch-search:
-        baseConfig: default
-        limitForPeriod: 20
-        limitRefreshPeriod: 1s
-        timeoutDuration: 0s
-      opensearch-aggregations:
-        baseConfig: default
-        limitForPeriod: 10
-        limitRefreshPeriod: 1s
-        timeoutDuration: 0s
+    ratelimiter:
+        configs:
+            default:
+                registerHealthIndicator: true
+                eventConsumerBufferSize: 100
+        instances:
+            opensearch-search:
+                baseConfig: default
+                limitForPeriod: 20
+                limitRefreshPeriod: 1s
+                timeoutDuration: 0s
+            opensearch-aggregations:
+                baseConfig: default
+                limitForPeriod: 10
+                limitRefreshPeriod: 1s
+                timeoutDuration: 0s
 
-  bulkhead:
-    instances:
-      opensearch-search:
-        maxConcurrentCalls: 15
-        maxWaitDuration: 100ms
-      opensearch-aggregations:
-        maxConcurrentCalls: 5
-        maxWaitDuration: 200ms
+    bulkhead:
+        instances:
+            opensearch-search:
+                maxConcurrentCalls: 15
+                maxWaitDuration: 100ms
+            opensearch-aggregations:
+                maxConcurrentCalls: 5
+                maxWaitDuration: 200ms

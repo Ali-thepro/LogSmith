@@ -43,7 +43,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/internal/ingestion-keys/validate").permitAll()
                         .requestMatchers(HttpMethod.GET, "/internal/users/*/permissions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/internal/parser-profiles/*").permitAll()
-                        .requestMatchers("/actuator/health").permitAll()
+                        .requestMatchers("/actuator/health", "/actuator/prometheus", "/actuator/metrics").permitAll()
                         .requestMatchers("/error").permitAll()
                         .anyRequest().authenticated()
                 )

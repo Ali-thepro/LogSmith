@@ -3,6 +3,9 @@ volumes:
   pgadmin:
   minio-data:
   opensearch-data:
+  prometheus-data:
+  tempo-data:
+  grafana-data:
 
 networks:
   logsmith:
@@ -50,6 +53,8 @@ services:
     image: fluent/fluent-bit:latest
     ports:
       - "8686:8686"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     volumes:
       - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
       - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf
@@ -193,56 +198,7 @@ services:
     networks:
       - logsmith
 
-  search:
-    build:
-      context: ./src
-      dockerfile: search/Dockerfile
-    container_name: logsmith-search
-    ports:
-      - "8086:8086"
-    environment:
-      - OPENSEARCH_HOST=opensearch
-      - OPENSEARCH_PORT=9200
-      - KEYCLOAK_ISSUER_URI=http://keycloak:8080/realms/logsmith
-    depends_on:
-      opensearch:
-        condition: service_healthy
-      keycloak:
-        condition: service_healthy
-    networks:
-      - logsmith
 
-  retrieval:
-    build:
-      context: ./src
-      dockerfile: retrieval/Dockerfile
-    container_name: logsmith-retrieval
-    ports:
-      - "8087:8087"
-    environment:
-      - OPENSEARCH_HOST=opensearch
-      - OPENSEARCH_PORT=9200
-      - KEYCLOAK_ISSUER_URI=http://keycloak:8080/realms/logsmith
-      - DB_HOST=postgres
-      - DB_PORT=5432
-      - DB_NAME=logsmith
-      - DB_USER=logsmith
-      - DB_PASSWORD=logsmith
-      - RETRIEVAL_S3_ENDPOINT=http://minio:9000
-      - RETRIEVAL_S3_BUCKET=logsmith-archives
-      - MINIO_ACCESS_KEY=logsmith
-      - MINIO_SECRET_KEY=logsmith
-    depends_on:
-      opensearch:
-        condition: service_healthy
-      keycloak:
-        condition: service_healthy
-      postgres:
-        condition: service_healthy
-      minio:
-        condition: service_started
-    networks:
-      - logsmith
 
   opensearch:
     image: opensearchproject/opensearch:2.19.1
@@ -397,5 +353,57 @@ services:
         echo "Connectors registered:"
         curl -s http://kafka-connect:8083/connectors
         echo ""
+    networks:
+      - logsmith
+
+  prometheus:
+    image: prom/prometheus:latest
+    container_name: prometheus
+    command:
+      - "--config.file=/etc/prometheus/prometheus.yml"
+      - "--storage.tsdb.retention.time=6h"
+      - "--web.enable-lifecycle"
+    ports:
+      - "9090:9090"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./observability/prometheus:/etc/prometheus:ro
+      - prometheus-data:/prometheus
+    networks:
+      - logsmith
+
+  tempo:
+    image: grafana/tempo:2.4.0
+    container_name: tempo
+    command: ["-config.file=/etc/tempo.yaml"]
+    ports:
+      - "3200:3200"
+      - "4317:4317"
+      - "4318:4318"
+    volumes:
+      - ./observability/tempo/tempo.yaml:/etc/tempo.yaml:ro
+      - tempo-data:/var/tempo
+    networks:
+      - logsmith
+
+  grafana:
+    image: grafana/grafana:latest
+    container_name: grafana
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_AUTH_ANONYMOUS_ENABLED=true
+      - GF_AUTH_ANONYMOUS_ORG_ROLE=Viewer
+      - GF_FEATURE_TOGGLES_ENABLE=traceqlEditor
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+      - grafana-data:/var/lib/grafana
+    depends_on:
+      - prometheus
+      - tempo
     networks:
       - logsmith

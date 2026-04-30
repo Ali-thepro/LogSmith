@@ -1,48 +1,75 @@
 server:
-  port: 8082
+    port: 8082
 
 spring:
-  application:
-    name: ingest
-  kafka:
-    producer:
-      bootstrap-servers: localhost:9092
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
-      properties:
-        max.block.ms: 5000
-        request.timeout.ms: 5000
-        delivery.timeout.ms: 10000
+    application:
+        name: ingest
+    kafka:
+        producer:
+            bootstrap-servers: localhost:9092
+            key-serializer: org.apache.kafka.common.serialization.StringSerializer
+            value-serializer: org.springframework.kafka.support.serializer.JacksonJsonSerializer
+            properties:
+                max.block.ms: 5000
+                request.timeout.ms: 5000
+                delivery.timeout.ms: 10000
+        template:
+            observation-enabled: true
 
 logsmith:
-  core:
-    url: http://localhost:8081
+    core:
+        url: http://localhost:8081
 
 management:
-  endpoints:
-    web:
-      exposure:
-        include: "*"
+    endpoints:
+        web:
+            exposure:
+                include: health,info,prometheus,metrics
+    endpoint:
+        prometheus:
+            access: read-only
+    metrics:
+        tags:
+            application: ${spring.application.name}
+    tracing:
+        sampling:
+            probability: 1.0
+    opentelemetry:
+        tracing:
+            export:
+                otlp:
+                    endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+    otlp:
+        metrics:
+            export:
+                enabled: false
+    observations:
+        annotations:
+            enabled: true
+
+logging:
+    pattern:
+        level: "%5p [${spring.application.name:-},%X{traceId:-},%X{spanId:-}]"
 
 resilience4j:
-  circuitbreaker:
-    instances:
-      kafka-producer:
-        registerHealthIndicator: true
-        slidingWindowType: COUNT_BASED
-        slidingWindowSize: 2
-        minimumNumberOfCalls: 2
-        failureRateThreshold: 50
-        waitDurationInOpenState: 5s
-        permittedNumberOfCallsInHalfOpenState: 3
-        automaticTransitionFromOpenToHalfOpenEnabled: true
+    circuitbreaker:
+        instances:
+            kafka-producer:
+                registerHealthIndicator: true
+                slidingWindowType: COUNT_BASED
+                slidingWindowSize: 2
+                minimumNumberOfCalls: 2
+                failureRateThreshold: 50
+                waitDurationInOpenState: 5s
+                permittedNumberOfCallsInHalfOpenState: 3
+                automaticTransitionFromOpenToHalfOpenEnabled: true
 
-  retry:
-    instances:
-      kafka-producer:
-        maxAttempts: 3
-        waitDuration: 500ms
-        enableExponentialBackoff: true
-        exponentialBackoffMultiplier: 2
-        retryExceptions:
-          - java.lang.Exception
+    retry:
+        instances:
+            kafka-producer:
+                maxAttempts: 3
+                waitDuration: 500ms
+                enableExponentialBackoff: true
+                exponentialBackoffMultiplier: 2
+                retryExceptions:
+                    - java.lang.Exception

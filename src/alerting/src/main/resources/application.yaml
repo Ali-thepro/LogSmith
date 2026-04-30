@@ -1,43 +1,76 @@
 spring:
-  application:
-    name: logsmith-alerting
-  datasource:
-    url: jdbc:postgresql://localhost:5432/logsmith
-    username: logsmith
-    password: logsmith
-  jpa:
-    hibernate:
-      ddl-auto: validate
-    show-sql: false
-    properties:
-      hibernate:
-        dialect: org.hibernate.dialect.PostgreSQLDialect
-  mail:
-    host: smtp.ethereal.email
-    port: 587
-    username: ila.rempel@ethereal.email
-    password: UFzkuMhTWqNj88Um19
-    properties:
-      mail.smtp.auth: true
-      mail.smtp.starttls.enable: true
+    application:
+        name: logsmith-alerting
+    datasource:
+        url: jdbc:postgresql://localhost:5432/logsmith
+        username: logsmith
+        password: logsmith
+    jpa:
+        hibernate:
+            ddl-auto: validate
+        show-sql: false
+        properties:
+            hibernate:
+                dialect: org.hibernate.dialect.PostgreSQLDialect
+    mail:
+        host: smtp.ethereal.email
+        port: 587
+        username: ila.rempel@ethereal.email
+        password: UFzkuMhTWqNj88Um19
+        properties:
+            mail.smtp.auth: true
+            mail.smtp.starttls.enable: true
 
 server:
-  port: 8084
+    port: 8084
 
 opensearch:
-  host: ${OPENSEARCH_HOST:localhost}
-  port: ${OPENSEARCH_PORT:9200}
-  scheme: ${OPENSEARCH_SCHEME:http}
+    host: ${OPENSEARCH_HOST:localhost}
+    port: ${OPENSEARCH_PORT:9200}
+    scheme: ${OPENSEARCH_SCHEME:http}
 
 alert:
-  engine:
-    enabled: true
-    interval-ms: 60000
-    search:
-      stub: ${ALERT_SEARCH_STUB:false}
-    evaluation:
-      pool-size: 4
+    engine:
+        enabled: true
+        interval-ms: 60000
+        search:
+            stub: ${ALERT_SEARCH_STUB:false}
+        evaluation:
+            pool-size: 4
 
 logging:
-  pattern:
-    console: "%d{HH:mm:ss.SSS} [%thread] [rule=%X{ruleId}] [tenant=%X{tenant}] %-5level %logger{36} - %msg%n"
+    pattern:
+        console: "%d{HH:mm:ss.SSS} [%thread] [rule=%X{ruleId}] [tenant=%X{tenant}] %-5level %logger{36} - %msg%n"
+        level: "%5p [${spring.application.name:-},%X{traceId:-},%X{spanId:-}]"
+
+management:
+    endpoints:
+        web:
+            exposure:
+                include: health,info,prometheus,metrics
+    endpoint:
+        prometheus:
+            access: read-only
+    metrics:
+        tags:
+            application: ${spring.application.name}
+    tracing:
+        sampling:
+            probability: 1.0
+    opentelemetry:
+        tracing:
+            export:
+                otlp:
+                    endpoint: ${OTEL_EXPORTER_OTLP_ENDPOINT:http://localhost:4318}/v1/traces
+            instrumentation:
+                jdbc:
+                    enabled: false
+                elasticsearch:
+                    enabled: false
+    otlp:
+        metrics:
+            export:
+                enabled: false
+    observations:
+        annotations:
+            enabled: true

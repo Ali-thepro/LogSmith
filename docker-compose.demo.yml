@@ -31,6 +31,8 @@ x-log-gen-base: &log-gen-base
 
 x-fluent-bit-base: &fluent-bit-base
   image: fluent/fluent-bit:latest
+  extra_hosts:
+    - "host.docker.internal:host-gateway"
   volumes:
     - ./shipper-configuration/fluent-bit.conf:/fluent-bit/etc/fluent-bit.conf:ro
     - ./shipper-configuration/parsers.conf:/fluent-bit/etc/parsers.conf

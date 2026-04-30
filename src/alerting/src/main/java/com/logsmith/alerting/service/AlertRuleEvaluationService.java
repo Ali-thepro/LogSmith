@@ -3,6 +3,7 @@ package com.logsmith.alerting.service;
 import com.logsmith.alerting.entity.AlertRule;
 import com.logsmith.alerting.entity.AlertRuleFire;
 import com.logsmith.alerting.entity.NotificationStatus;
+import com.logsmith.alerting.metrics.AlertingMetrics;
 import com.logsmith.alerting.repository.AlertRuleFireRepository;
 import com.logsmith.alerting.repository.AlertRuleRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,6 +25,7 @@ public class AlertRuleEvaluationService {
     private final AlertNotificationDispatcher dispatcher;
     private final AlertRuleRepository alertRuleRepository;
     private final AlertRuleFireRepository fireRepository;
+    private final AlertingMetrics metrics;
 
     @Transactional
     public boolean evaluateRule(AlertRule rule) {
@@ -60,13 +62,19 @@ public class AlertRuleEvaluationService {
                         .build();
                 fireRepository.save(fire);
 
+                metrics.recordEvaluation(rule.getName(), "matched");
+                metrics.recordFired(
+                        rule.getType() != null ? rule.getType().name() : "unknown",
+                        rule.getTenant() != null ? rule.getTenant().getAlias() : "unknown");
                 log.info("FIRED: rule='{}', type={}, count={}, status={}", rule.getName(), rule.getType(), count, status);
                 return true;
             }
 
+            metrics.recordEvaluation(rule.getName(), "no_match");
             log.info("Rule '{}': count={}, threshold={} (THRESHOLD fires when count > threshold)", rule.getName(), count, rule.getThreshold());
             return false;
         } catch (Exception e) {
+            metrics.recordEvaluation(rule.getName(), "error");
             log.warn("Evaluation failed for rule '{}': {}", rule.getName(), e.getMessage());
             return false;
         } finally {
