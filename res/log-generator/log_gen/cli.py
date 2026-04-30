@@ -1,4 +1,5 @@
 """Argparse + subcommand dispatch."""
+
 import argparse
 import random
 import re
@@ -13,7 +14,6 @@ from log_gen.emit import Emitter
 from log_gen.gateway_client import GatewayClient
 from log_gen.lifecycle import Lifecycle
 from log_gen.tail_writer import TailWriter, parse_split_by
-
 
 _DUR_RE = re.compile(r"^(\d+(?:\.\d+)?)\s*(ms|s|m|h)?$")
 
@@ -71,6 +71,7 @@ def cmd_live(args):
 
     def on_sigint(_signum, _frame):
         stop_flag["stop"] = True
+
     signal.signal(signal.SIGINT, on_sigint)
     signal.signal(signal.SIGTERM, on_sigint)
 
@@ -149,7 +150,11 @@ def cmd_backfill(args):
     emitter = Emitter(fmt)
     client = GatewayClient(args.gateway, args.key, batch_size=args.batch_size)
 
-    bursts_per_day = tuple(args.bursts_per_day) if isinstance(args.bursts_per_day, (list, tuple)) else (args.bursts_per_day, args.bursts_per_day)
+    bursts_per_day = (
+        tuple(args.bursts_per_day)
+        if isinstance(args.bursts_per_day, (list, tuple))
+        else (args.bursts_per_day, args.bursts_per_day)
+    )
     burst_size_range = args.burst_size
 
     total_days = max(1, (args.to - args.from_).days + 1)
@@ -158,7 +163,9 @@ def cmd_backfill(args):
     cur_day_idx = 0
     last_day = None
     try:
-        for ts, kind in plan_backfill_range(args.from_, args.to, bursts_per_day, burst_size_range):
+        for ts, kind in plan_backfill_range(
+            args.from_, args.to, bursts_per_day, burst_size_range
+        ):
             day = ts.date()
             if last_day != day:
                 cur_day_idx += 1
@@ -169,17 +176,23 @@ def cmd_backfill(args):
             elif kind == "restart_startup":
                 phase = "startup"
             line = emitter.emit(phase, ts)
-            for sub in line.split("\n"):
-                if sub.strip():
-                    client.add(sub)
+            # Send each log event as one message (preserves multiline entries
+            # like stack traces as a single Kafka record instead of N broken ones).
+            stripped = line.strip()
+            if stripped:
+                client.add(stripped)
             now_t = time.time()
             if now_t - last_progress > 1.0:
-                sys.stdout.write(f"\rday {cur_day_idx} of {total_days} — {client.total_posted / 1000:.1f}k lines posted")
+                sys.stdout.write(
+                    f"\rday {cur_day_idx} of {total_days} — {client.total_posted / 1000:.1f}k lines posted"
+                )
                 sys.stdout.flush()
                 last_progress = now_t
         client.flush()
         elapsed = time.time() - start
-        sys.stdout.write(f"\rdone: {client.total_posted} lines posted in {elapsed:.1f}s across {total_days} days\n")
+        sys.stdout.write(
+            f"\rdone: {client.total_posted} lines posted in {elapsed:.1f}s across {total_days} days\n"
+        )
     finally:
         client.close()
     return 0
@@ -209,12 +222,16 @@ def build_parser():
     sp.add_argument("--rate", choices=("bursty", "steady"), default="bursty")
     sp.add_argument("--delay", help="real wall-clock delay between lines (e.g. 200ms)")
     sp.add_argument("--sleep", help="synthetic timestamp gap between emitted lines")
-    sp.add_argument("--split-by", help="rotate at threshold, e.g. 1000lines or 5000000bytes")
+    sp.add_argument(
+        "--split-by", help="rotate at threshold, e.g. 1000lines or 5000000bytes"
+    )
     sp.add_argument("--overwrite", action="store_true")
     sp.add_argument("--loop", action=argparse.BooleanOptionalAction, default=True)
     sp.set_defaults(func=cmd_live)
 
-    sp = sub.add_parser("backfill", help="POST historical lines directly to the gateway")
+    sp = sub.add_parser(
+        "backfill", help="POST historical lines directly to the gateway"
+    )
     sp.add_argument("--format", required=True)
     sp.add_argument("--from", dest="from_", required=True, type=parse_date)
     sp.add_argument("--to", required=True, type=parse_date)
